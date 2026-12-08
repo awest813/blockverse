@@ -237,6 +237,14 @@ A bot played new worlds from the first tree to the dragon and home (95 runs: 91 
 - [x] Burning was the second-biggest source of damage (no water to put it out there): fireballs burn for a second; knights, the Knight Captain and the dragon hit a little softer
 - [x] Dying in the Scorchlands, or reloading on its death screen, wakes you at home by your bed; arrivals never land inside a castle, the roost or a build
 
+## The Scorchlands: more to find (Scorchlands version 3)
+An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves) found the caves pitch black and empty, the wastes a flat grey with little to break them up, and the monsters mostly the overworld's
+- [x] Ember crystals glow on cave floors (some caves glitter, others have few) and break into ember shards; scorched gold ore veins the rock (about 13 a chunk)
+- [x] Ember shards: furnace fuel (120 s, coal is 80), eight torches with a stick, four make glowstone
+- [x] Cinder vents on the ash wastes: a cone of scorched stone flecked with charred stone round a throat of lava, sometimes with crystals at the foot
+- [x] Cinder wisps, the Scorchlands' own monster (a quarter of its monster spawns, taken from the zombies, skeletons and spiders): circles at a distance, darts in to sear and set you alight, retreats; frail; drops ember shards
+- [x] Older Scorchlands keep their land exactly (version 3's rolls all come from seeds of their own; checked block for block against version 2)
+
 ## Compared with other open-source voxel games (Luanti/Minetest Game, VoxeLibre, ClassiCube…)
 - [x] Weather: showers come and go (rain, snow where it's cold, none over deserts); grey skies, closer fog, the sound of rain; rain puts out fires and burning players, stops the undead burning and keeps farmland wet; `/weather`
 - [x] Sand and gravel fall when nothing holds them up (and stack when they land)

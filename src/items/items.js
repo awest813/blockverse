@@ -133,6 +133,7 @@ item(I.DRAGON_HORSE_ARMOR, 'dragon_horse_armor', 'Dragon Scale Horse Armour', { 
 item(I.BEETROOT, 'beetroot', 'Beetroot', { food: 1, sat: 1.2 });
 item(I.BEETROOT_SEEDS, 'beetroot_seeds', 'Beetroot Seeds', { places: B.BEETROOTS_0 });
 item(I.PUMPKIN_SEEDS, 'pumpkin_seeds', 'Pumpkin Seeds', { places: B.PUMPKIN_STEM_0 });
+item(I.EMBER_SHARD, 'ember_shard', 'Ember Shard', { burnTime: 120 });
 item(I.SCORCH_PEPPER, 'scorch_pepper', 'Scorch Pepper', { food: 1, sat: 0.6, places: B.PEPPERS_0, warms: 30 });
 item(I.HONEY_BOWL, 'honey_bowl', 'Bowl of Honey', { food: 6, sat: 2.4, stack: 1, returns: I.BOWL, cures: true });
 item(I.HONEY_BREAD, 'honey_bread', 'Honey Bread', { food: 7, sat: 8 });
@@ -321,6 +322,9 @@ const USES = new Map([
   [I.RICE, 'Plant it on farmland right next to water. In a pot with an egg, meat or vegetables: fried rice; with raw fish and dried kelp: sushi'],
   [B.CORNFLOWER, 'Makes blue dye'],
   [B.BED, 'Use it to set where you wake after dying; at night, close by and with no monsters about, sleep till morning. Breaks a fall'],
+  [I.EMBER_SHARD, 'From ember crystals in the Scorchlands\u2019 caves, and cinder wisps. Burns half as long again as coal; with a stick makes eight torches; four make glowstone'],
+  [B.EMBER_CRYSTAL, 'Glows on the floors of the Scorchlands\u2019 caves. Breaks into ember shards'],
+  [B.SCORCHED_GOLD_ORE, 'Gold in the Scorchlands\u2019 rock, richer than at home. Smelts into gold ingots'],
   [B.GLOWCAP, 'Grows deep in caves and glows softly; plant it on any block for a dim light. Makes cyan dye'],
   [B.STALACTITE, 'Hangs from the underside of a block'],
   [B.STALAGMITE, 'Stands on any block'],

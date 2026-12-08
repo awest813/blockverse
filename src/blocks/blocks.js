@@ -164,6 +164,8 @@ export const B = {
   STALACTITE: 179,       // (generator 13) a spike of stone hanging from a cave's ceiling
   STALAGMITE: 180,       // ... and one rising from its floor
   GLOWCAP: 181,          // (generator 13) a pale mushroom that glows, deep in caves
+  EMBER_CRYSTAL: 182,    // (Scorchlands 3) glowing crystals on the floors of its caves: ember shards
+  SCORCHED_GOLD_ORE: 183, // (Scorchlands 3) gold in scorched stone
 };
 
 // Tool classes
@@ -574,6 +576,13 @@ reg(def(B.SMOULDERING_STUMP, 'smouldering_stump', 'Smouldering Stump', {
 reg(def(B.CHARRED_STONE, 'charred_stone', 'Charred Stone', { hardness: 4, tool: TOOL_PICKAXE, minTier: 2 }));
 // the dark red brick of the Scorchlands' ruined castles
 reg(def(B.SCORCHED_BRICKS, 'scorched_bricks', 'Scorched Bricks', { hardness: 2, tool: TOOL_PICKAXE, minTier: 1 }));
+// down in the Scorchlands' caves: crystals of ember light (they break into
+// shards), and gold, richer there than at home
+reg(def(B.EMBER_CRYSTAL, 'ember_crystal', 'Ember Crystal', {
+  solid: false, render: R_CROSS, opacity: 0, lightEmit: 11, hardness: 0.8, tool: TOOL_PICKAXE, minTier: 1, sound: 'glass',
+  drop: (rng) => [{ id: I.EMBER_SHARD, count: 1 + ((rng() * 2.2) | 0) }],
+}));
+reg(def(B.SCORCHED_GOLD_ORE, 'scorched_gold_ore', 'Scorched Gold Ore', { hardness: 3, tool: TOOL_PICKAXE, minTier: 3 }));
 // the shimmer inside a lit portal frame: walk in and wait to be taken across
 reg(def(B.EMBER_PORTAL, 'ember_portal', 'Ember Portal', {
   solid: false, render: R_SHAPE, shape: 'portal', opacity: 0, lightEmit: 11, hardness: -1, drop: null, noTarget: true, sound: 'glass',

@@ -435,6 +435,34 @@ tile('scorched_bricks', (ctx, rng) => {
   }
   for (let i = 0; i < 5; i++) px(ctx, (rng() * TILE) | 0, (rng() * TILE) | 0, [20, 16, 16]);   // soot and cracks
 });
+// gold in scorched stone: brighter and thicker than at home
+tile('scorched_gold_ore', (ctx, rng) => {
+  generators['scorched_stone'](ctx, rng);
+  for (let i = 0; i < 6; i++) blob(ctx, rng, 2 + ((rng() * 12) | 0), 2 + ((rng() * 12) | 0), 6, [[250, 204, 64], [226, 160, 40], [255, 236, 130]]);
+});
+// a cluster of ember crystals: angular spikes of orange light, white-hot at
+// the core (a cross sprite, standing on a cave floor)
+tile('ember_crystal', (ctx) => {
+  const spikes = [[3, 8, 3, 1], [7, 3, 4, 0], [11, 6, 3, -1], [13, 10, 2, 1]];
+  for (const [x0, top, w, lean] of spikes) {
+    for (let y = top; y < TILE; y++) {
+      const t = (y - top) / (TILE - top);
+      const half = Math.max(0.5, (w / 2) * Math.min(1, t * 2.2));
+      const cx = x0 + lean * (1 - t) * 1.5;
+      for (let x = Math.floor(cx - half); x <= Math.ceil(cx + half); x++) {
+        if (x < 0 || x >= TILE || Math.abs(x + 0.5 - cx) > half + 0.2) continue;
+        const core = Math.abs(x + 0.5 - cx) < half * 0.45;
+        px(ctx, x, y, y === top ? [255, 244, 200] : core ? [255, 214, 120] : x + 0.5 < cx ? [236, 120, 36] : [196, 78, 24]);
+      }
+    }
+  }
+});
+// a broken-off shard, glowing
+tile('ember_shard', (ctx) => {
+  const rows = ['....W', '...WY', '..YYO', '.YYOO', 'YYOOR', 'YOOR.', 'OOR..', 'OR...', 'R....'];
+  const c = { W: [255, 246, 210], Y: [255, 210, 110], O: [238, 128, 40], R: [170, 64, 24] };
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (c[ch]) { px(ctx, x + 5, y + 3, c[ch]); if (ch !== 'W') px(ctx, x + 6, y + 3, c[ch]); } }));
+});
 tile('charred_stone', (ctx, rng) => {
   fillNoise(ctx, rng, [[[34, 30, 34], 8], [[24, 22, 26], 4], [[48, 42, 46], 3]]);
   // thin veins of ember

@@ -17,8 +17,11 @@ import { WorldGen, BIOME } from './worldgen.js';
 // Versions: 1 = the Scorchlands as they first opened; 2 = the seed stirred
 // before it's hashed with a chunk (featureSeed), so castles, trees, stumps,
 // spires and bedrock no longer repeat a few chunks over in worlds whose seeds
-// differ only in their low bits.
-export const SCORCH_LATEST = 2;
+// differ only in their low bits; 3 = ember crystals glowing on cave floors,
+// veins of gold in the rock, and cinder vents (small cones with a glowing
+// throat of lava) out on the ash wastes. (Every roll the new things make
+// comes from seeds of their own, so nothing older moves.)
+export const SCORCH_LATEST = 3;
 export const LAVA_LEVEL = 38;   // lava lakes fill up to here
 
 // castles: at most one per CELL×CELL chunks, its middle kept well inside
@@ -207,6 +210,7 @@ export class ScorchGen {
         }
       }
     }
+    if (this.version >= 3) this.underground(blocks, cx, cz, heightMap);
     // trees, stumps, spires and castles reach out of the chunk they're
     // rooted in: take them from this chunk and its neighbours, each written
     // where it falls in this one
@@ -251,7 +255,52 @@ export class ScorchGen {
       const s = spot();
       if (s) out.push({ type: 'spire', wx: s.wx, wy: s.h, wz: s.wz, size: 3 + ((rng() * 7) | 0), seed: (rng() * 1e9) | 0 });
     }
+    // (version 3) a cinder vent now and then out on the open wastes
+    if (this.version >= 3 && centre.wastes > 0.4) {
+      const vr = coordRng(this.featureSeed, cx, cz, 905);
+      if (vr() < 0.3) {
+        const wx = cx * CHUNK_X + 4 + ((vr() * 8) | 0), wz = cz * CHUNK_Z + 4 + ((vr() * 8) | 0);
+        const col = this.columnAt(wx, wz), h = Math.floor(col.h);
+        if (!col.lava && h > LAVA_LEVEL + 2 && col.wastes > 0.35 && this.groundOk(wx, h, wz) && !this.nearStructure(wx, wz)) {
+          out.push({ type: 'vent', wx, wy: h + 1, wz, r: 3 + ((vr() * 3) | 0), height: 6 + ((vr() * 5) | 0), seed: (vr() * 1e9) | 0 });
+        }
+      }
+    }
     return out;
+  }
+
+  // (version 3) what's down in the rock: veins of gold, and ember crystals
+  // on the floors of the caves (thick in some, few or none in others)
+  underground(blocks, cx, cz, heightMap) {
+    const rng = coordRng(this.featureSeed, cx, cz, 333);
+    for (let a = 0; a < 3; a++) {
+      let x = (rng() * CHUNK_X) | 0, z = (rng() * CHUNK_Z) | 0;
+      const top = heightMap[x * CHUNK_Z + z] - 5;
+      if (top <= 8) { rng(); continue; }
+      let y = 8 + ((rng() * (top - 8)) | 0);
+      for (let k = 0; k < 6; k++) {
+        if (x >= 0 && x < CHUNK_X && z >= 0 && z < CHUNK_Z && y > 2) {
+          const i = blockIndex(x, y, z);
+          if (blocks[i] === B.SCORCHED_STONE) blocks[i] = B.SCORCHED_GOLD_ORE;
+        }
+        const d = (rng() * 6) | 0;
+        if (d === 0) x++; else if (d === 1) x--; else if (d === 2) y++; else if (d === 3) y--; else if (d === 4) z++; else z--;
+      }
+    }
+    const crng = coordRng(this.featureSeed, cx, cz, 334);
+    const rich = crng();
+    const chance = 0.012 + 0.09 * rich * rich;
+    for (let x = 0; x < CHUNK_X; x++) {
+      for (let z = 0; z < CHUNK_Z; z++) {
+        const h = heightMap[x * CHUNK_Z + z];
+        for (let y = 11; y < h - 3; y++) {
+          const i = blockIndex(x, y, z);
+          if (blocks[i] !== B.AIR) continue;
+          const below = blocks[blockIndex(x, y - 1, z)];
+          if ((below === B.SCORCHED_STONE || below === B.SCORCHED_GOLD_ORE) && crng() < chance) blocks[i] = B.EMBER_CRYSTAL;
+        }
+      }
+    }
   }
 
   // A ruined castle: a curtain wall with a gate and four corner towers,
@@ -476,6 +525,43 @@ export class ScorchGen {
       if (rng() < 0.5) put(f.wx, f.wy + h, f.wz, B.CHARRED_LEAVES);
     } else if (f.type === 'stump') {
       for (let i = 0; i < f.tall; i++) put(f.wx, f.wy + i, f.wz, i === f.tall - 1 ? B.SMOULDERING_STUMP : B.CHARRED_LOG, false);
+    } else if (f.type === 'vent') {
+      // a cinder vent: a squat cone of scorched stone, flecked with charred
+      // stone, round a throat of lava open to the sky
+      const { r, height } = f, top = f.wy + height - 1, throat = r > 3 ? 2 : 1;
+      for (let dx = -r - 1; dx <= r + 1; dx++) {
+        for (let dz = -r - 1; dz <= r + 1; dz++) {
+          const d = Math.hypot(dx, dz) + rng() * 0.6;
+          if (d > r + 0.8) continue;
+          // its height here: highest at the rim of the crater
+          const rimD = Math.max(0, d - 1);
+          // (the cells round the throat stand full height: no lava showing at the side)
+          const hh = Math.abs(dx) + Math.abs(dz) <= throat + 1 ? height : Math.round(height * (1 - rimD / (r + 0.8)) ** 1.6);
+          if (hh <= 0) continue;
+          const wx = f.wx + dx, wz = f.wz + dz;
+          // (filled down to the ground, so the edge never overhangs a dip)
+          for (let yy = f.wy - 1; yy > f.wy - 6; yy--) { const cur = get(wx, yy, wz); if (cur !== B.AIR) break; put(wx, yy, wz, B.SCORCHED_STONE); }
+          for (let i = 0; i < hh; i++) put(wx, f.wy + i, wz, rng() < 0.14 ? B.CHARRED_STONE : B.SCORCHED_STONE, false);
+        }
+      }
+      // the throat: lava a few deep, a step below the rim
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dz = -1; dz <= 1; dz++) {
+          if (Math.abs(dx) + Math.abs(dz) > throat) continue;
+          put(f.wx + dx, top, f.wz + dz, B.AIR, false);
+          for (let yy = top - 1; yy >= top - 3 && yy > f.wy - 1; yy--) put(f.wx + dx, yy, f.wz + dz, B.LAVA, false);
+        }
+      }
+      // now and then a crystal or two at its foot, pushed up from below
+      for (let i = 0, n = rng() < 0.35 ? 1 + ((rng() * 2) | 0) : 0; i < n; i++) {
+        const a = rng() * Math.PI * 2, dd = r + 1.5 + rng() * 1.5;
+        const wx = Math.round(f.wx + Math.cos(a) * dd), wz = Math.round(f.wz + Math.sin(a) * dd);
+        for (let yy = f.wy + 2; yy > f.wy - 5; yy--) {
+          const cur = get(wx, yy, wz);
+          if (cur === -1) break;
+          if (cur !== B.AIR) { if (cur === B.ASH || cur === B.SCORCHED_STONE || cur === B.ASHEN_GRASS) put(wx, yy + 1, wz, B.EMBER_CRYSTAL); break; }
+        }
+      }
     } else if (f.type === 'spire') {
       // a jagged column of charred stone, wide at the foot
       for (let i = -1; i < f.size; i++) {

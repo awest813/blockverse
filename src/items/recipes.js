@@ -35,6 +35,7 @@ shaped(I.STICK, 4, ['X', 'X'], { X: ANY_PLANKS });
 shaped(B.CRAFTING_TABLE, 1, ['XX', 'XX'], { X: ANY_PLANKS });
 shaped(B.FURNACE, 1, ['XXX', 'X.X', 'XXX'], { X: [B.COBBLESTONE] });
 shaped(B.TORCH, 4, ['C', 'S'], { C: [I.COAL, I.CHARCOAL], S: [I.STICK] });
+shaped(B.TORCH, 8, ['E', 'S'], { E: [I.EMBER_SHARD], S: [I.STICK] });
 shaped(B.TORCH, 6, ['O', 'S'], { O: [I.WHALE_OIL], S: [I.STICK] });
 shaped(B.LANTERN, 1, ['.I.', 'GOG', '.I.'], { I: [I.IRON_INGOT], G: [B.GLASS_PANE], O: [I.WHALE_OIL] });
 
@@ -204,6 +205,7 @@ shaped(I.EMBER_BLADE, 1, ['F', 'D', 'S'], { F: [I.DRAGON_FANG], D: [I.DRAGON_SCA
 shaped(I.GOLDEN_APPLE, 1, ['GGG', 'GAG', 'GGG'], { G: [I.GOLD_INGOT], A: [I.APPLE] });
 shaped(B.BRICKS, 1, ['XX', 'XX'], { X: [I.BRICK_ITEM] });
 shaped(B.GLOWSTONE, 1, ['XX', 'XX'], { X: [I.REDSTONE_DUST] });
+shaped(B.GLOWSTONE, 1, ['XX', 'XX'], { X: [I.EMBER_SHARD] });
 shapeless(B.MOSSY_COBBLE, 1, [[B.COBBLESTONE], [I.WHEAT_SEEDS]]);
 shaped(B.CLAY, 1, ['XX', 'XX'], { X: [I.CLAY_BALL] });
 
@@ -335,6 +337,7 @@ export function recipeAvailability(r, countOf) {
 export const SMELTING = new Map([
   [B.IRON_ORE, { id: I.IRON_INGOT, count: 1 }],
   [B.GOLD_ORE, { id: I.GOLD_INGOT, count: 1 }],
+  [B.SCORCHED_GOLD_ORE, { id: I.GOLD_INGOT, count: 1 }],
   [B.SAND, { id: B.GLASS, count: 1 }],
   [B.KELP, { id: I.DRIED_KELP, count: 1 }],
   [B.COBBLESTONE, { id: B.STONE, count: 1 }],

@@ -197,4 +197,5 @@ export const I = {
   FISH_AND_CHIPS: 439,
   RICE_BALL: 440,
   MUSHROOM_SOUP: 441,      // creamy: mushrooms with butter or cheese, in the pot
+  EMBER_SHARD: 442,        // from ember crystals and cinder wisps: long-burning fuel, torches, glowstone
 };

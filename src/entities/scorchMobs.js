@@ -3,7 +3,7 @@
 //   Skeleton Knight  armoured bones with a sword and a shield. The shield
 //                    turns blows and arrows from the front; it drops while
 //                    the knight swings, and enough battering knocks it aside.
-//   Ash Drake, Scorch Dragon  (fliers: below)
+//   Ash Drake, Scorch Dragon, Cinder Wisp  (fliers: below)
 //   Cinder Hound, Ember Whelp  (pets: at the end)
 
 import { Mob } from './mob.js';
@@ -263,6 +263,110 @@ export class AshDrake extends Flier {
     if (Math.random() < 0.25) drops.push(makeStack(I.DRAGON_SCALE, 1));
     if (Math.random() < 0.04) drops.push(makeStack(I.DRAKE_EGG, 1));
     this.dropFn?.(drops);
+  }
+}
+
+//   Cinder Wisp  a knot of live embers that drifts through the burnt forest
+//                and the caves. It hangs about at a distance, then darts in
+//                to sear you (setting you alight) and drifts back out of
+//                reach. Frail: two or three blows put it out, and it leaves
+//                an ember shard.
+export class CinderWisp extends Flier {
+  constructor(scene, world, x, y, z) {
+    super(scene, world, x, y, z);
+    this.kind = 'wisp';
+    this.w = 0.5; this.h = 0.55;
+    this.health = 6;
+    this.speed = 1.4;
+    this.fleeSpeed = 5.5;
+    this.knockScale = 1.6;     // (light as ash: a blow sends it tumbling)
+    this.ambientSound = 'wisp';
+    this.dartCooldown = 1.5 + Math.random() * 2;
+    this.circle = Math.random() * Math.PI * 2;
+  }
+
+  buildModel() {
+    this.glowPart(0.3, 0.3, 0.3, 0xffb040, 0, 0.28, 0, 1);              // the white-hot heart
+    this.glowPart(0.42, 0.18, 0.42, 0xe0581c, 0, 0.26, 0, 0.8);          // a skirt of flame round it
+    this.glowPart(0.18, 0.16, 0.18, 0xfff0b0, 0, 0.46, 0, 1);            // its flickering crown
+    this.part(0.06, 0.06, 0.02, 0x2a1008, -0.07, 0.32, -0.155);         // two dark eyes
+    this.part(0.06, 0.06, 0.02, 0x2a1008, 0.07, 0.32, -0.155);
+    // motes of ember wheeling round it
+    this.motes = [0, 1, 2].map((i) => this.glowPart(0.07, 0.07, 0.07, i === 1 ? 0xffd070 : 0xf07028, 0, 0.3, 0, 1));
+  }
+
+  think(dt, player, playerDist) {
+    this.dartCooldown -= dt;
+    this.stateTime -= dt;
+    this.moving = true;
+    if (this.state === 'dart') {
+      // straight in at your chest; a touch sears and sets you alight
+      this.dashSpeed = 7;
+      this.flyTo(player.x, player.y + 1, player.z, 6);
+      if (this.dist3(player) < 1.2 + this.w && this.meleeHit(player, this.meleeDamage ?? 2, this.kind)) {
+        if (player.mode !== GAMEMODE_CREATIVE) player.fireTime = Math.max(player.fireTime ?? 0, 3);
+        this.endDart();
+      } else if (this.stateTime <= 0) this.endDart();
+      return;
+    }
+    this.dashSpeed = 0;
+    if (this.state === 'retreat' && this.stateTime > 0) {
+      // drift back out of reach, and up
+      this.targetYaw = Math.atan2(this.x - player.x, this.z - player.z);
+      this.targetVy = 1.5;
+      return;
+    }
+    if (this.senses(player, 18, dt)) {
+      // hang about a few blocks off, weaving, then dart
+      this.state = 'chase';
+      this.circle += dt * 0.9;
+      const r = 4.5;
+      this.flyTo(player.x + Math.cos(this.circle) * r, player.y + 1.6 + Math.sin(this.age * 2.3) * 0.6, player.z + Math.sin(this.circle) * r, 3);
+      if (Math.hypot(this.x - player.x, this.z - player.z) < 2.5) this.targetYaw = Math.atan2(this.x - player.x, this.z - player.z);
+      if (this.dartCooldown <= 0 && playerDist < 9 && this.canSee(player, 0.3)) {
+        this.state = 'dart';
+        this.stateTime = 1.4;
+        this.fx?.sound?.('wisp', { pos: this, pitch: 1.5 });
+      }
+      return;
+    }
+    if (this.state !== 'wander') this.state = 'wander';
+    if (this.stateTime <= 0) {
+      // drift about low over the ash, now and then turning
+      this.stateTime = 1.5 + Math.random() * 3;
+      this.targetYaw = this.yaw + (Math.random() - 0.5) * 3;
+      const want = this.groundBelow() + 2 + Math.random() * 2.5;
+      this.targetVy = clamp((want - this.y) * 0.6, -1.5, 1.5);
+    }
+  }
+
+  endDart() {
+    this.state = 'retreat';
+    this.stateTime = 1.2 + Math.random() * 0.6;
+    this.dartCooldown = 2.5 + Math.random() * 2;
+    this.dashSpeed = 0;
+  }
+
+  // a blow knocks it out of its dart
+  damage(amount, source) {
+    const hit = super.damage(amount, source);
+    if (this.state === 'dart' && !this.dead) this.endDart();
+    return hit;
+  }
+
+  animate(dt) {
+    // the motes wheeling round it
+    const a = this.age * 4;
+    this.motes.forEach((m, i) => {
+      const t = a + (i * Math.PI * 2) / 3;
+      m.position.set(Math.cos(t) * 0.32, 0.3 + Math.sin(t * 1.7 + i) * 0.14, Math.sin(t) * 0.32);
+    });
+  }
+
+  // an ember shard (sometimes two)
+  onDeath() {
+    const n = (Math.random() < 0.75 ? 1 : 0) + (Math.random() < 0.25 ? 1 : 0);
+    if (n) this.dropFn?.([makeStack(I.EMBER_SHARD, n)]);
   }
 }
 
