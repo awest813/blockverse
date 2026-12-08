@@ -474,6 +474,28 @@ tile('ember_shard', (ctx) => {
   const c = { W: [255, 246, 210], Y: [255, 210, 110], O: [238, 128, 40], R: [170, 64, 24] };
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (c[ch]) { px(ctx, x + 5, y + 3, c[ch]); if (ch !== 'W') px(ctx, x + 6, y + 3, c[ch]); } }));
 });
+// slag: glassy black rock with dull bubbles and a few bright cracks
+tile('slag', (ctx, rng) => {
+  fillNoise(ctx, rng, [[[34, 30, 36], 6], [[26, 22, 28], 3], [[48, 42, 52], 2]]);
+  for (let i = 0; i < 9; i++) {
+    const x = (rng() * 15) | 0, y = (rng() * 15) | 0;
+    px(ctx, x, y, [18, 16, 20]); px(ctx, x + 1, y, [58, 52, 64]);
+  }
+  for (let i = 0; i < 3; i++) {
+    let x = (rng() * 16) | 0, y = (rng() * 16) | 0;
+    for (let j = 0; j < 4; j++) { px(ctx, x & 15, y & 15, [150, 60, 30]); x += rng() < 0.5 ? 1 : 0; y += 1; }
+  }
+});
+// slag bricks: cut slag laid in courses, dark mortar
+tile('slag_bricks', (ctx, rng) => {
+  fillNoise(ctx, rng, [[[42, 38, 46], 6], [[34, 30, 38], 3], [[52, 46, 56], 2]]);
+  for (let y = 0; y < 16; y += 4) {
+    rect(ctx, 0, y + 3, 16, 1, [16, 14, 18]);
+    const off = (y / 4) % 2 ? 4 : 0;
+    for (let x = off; x < 16; x += 8) rect(ctx, x, y, 1, 3, [16, 14, 18]);
+    rect(ctx, 0, y, 16, 1, [62, 56, 68]);
+  }
+});
 tile('charred_stone', (ctx, rng) => {
   fillNoise(ctx, rng, [[[34, 30, 34], 8], [[24, 22, 26], 4], [[48, 42, 46], 3]]);
   // thin veins of ember
@@ -1077,6 +1099,8 @@ tile('porkchop_raw', (ctx, rng) => meat(ctx, rng, [238, 140, 140], [216, 110, 11
 tile('porkchop_cooked', (ctx, rng) => meat(ctx, rng, [180, 112, 60], [150, 88, 44], [214, 152, 96]));
 tile('mutton_raw', (ctx, rng) => meat(ctx, rng, [210, 90, 90], [180, 66, 66], [232, 150, 140]));
 tile('mutton_cooked', (ctx, rng) => meat(ctx, rng, [160, 96, 48], [132, 74, 36], [196, 134, 82]));
+tile('cinder_pork_raw', (ctx, rng) => meat(ctx, rng, [200, 96, 84], [120, 52, 48], [236, 150, 120]));
+tile('cinder_pork_roast', (ctx, rng) => meat(ctx, rng, [150, 74, 34], [96, 44, 22], [220, 130, 60]));
 
 tile('apple', (ctx) => {
   const r = [212, 50, 44], rD = [170, 34, 30], rL = [238, 96, 84];
@@ -1316,6 +1340,15 @@ tile('lantern', (ctx) => {
   rect(ctx, 7, 0, 2, 7, [80, 80, 90]);            // chain
   rect(ctx, 6, 7, 4, 2, iron); rect(ctx, 6, 7, 4, 1, ironL);   // cap
   rect(ctx, 5, 9, 6, 7, iron);                     // body frame
+  rect(ctx, 6, 10, 4, 5, glow);
+  rect(ctx, 7, 11, 2, 3, glowL);
+});
+// ember lantern: a charred-iron frame round an ember's orange glow
+tile('ember_lantern', (ctx) => {
+  const iron = [44, 38, 38], ironL = [86, 70, 64], glow = [255, 128, 40], glowL = [255, 206, 110];
+  rect(ctx, 7, 0, 2, 7, [64, 56, 56]);
+  rect(ctx, 6, 7, 4, 2, iron); rect(ctx, 6, 7, 4, 1, ironL);
+  rect(ctx, 5, 9, 6, 7, iron);
   rect(ctx, 6, 10, 4, 5, glow);
   rect(ctx, 7, 11, 2, 3, glowL);
 });

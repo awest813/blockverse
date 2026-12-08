@@ -134,6 +134,8 @@ item(I.BEETROOT, 'beetroot', 'Beetroot', { food: 1, sat: 1.2 });
 item(I.BEETROOT_SEEDS, 'beetroot_seeds', 'Beetroot Seeds', { places: B.BEETROOTS_0 });
 item(I.PUMPKIN_SEEDS, 'pumpkin_seeds', 'Pumpkin Seeds', { places: B.PUMPKIN_STEM_0 });
 item(I.EMBER_SHARD, 'ember_shard', 'Ember Shard', { burnTime: 120 });
+item(I.CINDER_PORK_RAW, 'cinder_pork_raw', 'Raw Cinder Pork', { food: 3, sat: 1.8 });
+item(I.CINDER_PORK_ROAST, 'cinder_pork_roast', 'Cinder Pork Roast', { food: 9, sat: 14 });
 item(I.SCORCH_PEPPER, 'scorch_pepper', 'Scorch Pepper', { food: 1, sat: 0.6, places: B.PEPPERS_0, warms: 30 });
 item(I.HONEY_BOWL, 'honey_bowl', 'Bowl of Honey', { food: 6, sat: 2.4, stack: 1, returns: I.BOWL, cures: true });
 item(I.HONEY_BREAD, 'honey_bread', 'Honey Bread', { food: 7, sat: 8 });
@@ -322,7 +324,12 @@ const USES = new Map([
   [I.RICE, 'Plant it on farmland right next to water. In a pot with an egg, meat or vegetables: fried rice; with raw fish and dried kelp: sushi'],
   [B.CORNFLOWER, 'Makes blue dye'],
   [B.BED, 'Use it to set where you wake after dying; at night, close by and with no monsters about, sleep till morning. Breaks a fall'],
-  [I.EMBER_SHARD, 'From ember crystals in the Scorchlands\u2019 caves, and cinder wisps. Burns half as long again as coal; with a stick makes eight torches; four make glowstone'],
+  [I.EMBER_SHARD, 'From ember crystals in the Scorchlands\u2019 caves, and cinder wisps. Burns half as long again as coal; with a stick makes eight torches; four make glowstone; one lights an ember lantern'],
+  [I.CINDER_PORK_RAW, 'From cinder boars in the Scorchlands\u2019 burnt forests. Better roasted'],
+  [I.CINDER_PORK_ROAST, 'Smoky and filling: more than a porkchop'],
+  [B.SLAG, 'Glassy black rock round the rims of cinder vents; slag brutes are made of it. Four make slag bricks'],
+  [B.SLAG_BRICKS, 'A dark building stone'],
+  [B.EMBER_LANTERN, 'Burns an ember shard instead of oil: stands on a block or hangs under one'],
   [B.SMOULDERING_ASH, 'Ash with embers still alive underneath, out on the Scorchlands\u2019 wastes: it glows faintly'],
   [B.EMBER_CRYSTAL, 'Glows on the floors of the Scorchlands\u2019 caves. Breaks into ember shards'],
   [B.SCORCHED_GOLD_ORE, 'Gold in the Scorchlands\u2019 rock, richer than at home. Smelts into gold ingots'],

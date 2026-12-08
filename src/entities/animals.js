@@ -18,7 +18,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 
 // shared helpers on top of Mob
-class Animal extends Mob {
+export class Animal extends Mob {
   face(x, z, away = false) {
     this.targetYaw = Math.atan2(-(x - this.x), -(z - this.z)) + (away ? Math.PI : 0);
   }

@@ -2,12 +2,12 @@
 
 import { inVillage } from '../world/villages.js';
 import { Pig, Sheep, Zombie, Husk, Drowned, Rimewalker, BogToad, Skeleton, Spider, Creeper, Scorpion } from './mobs.js';
-import { SkeletonKnight, AshDrake, CinderHound, CinderWisp } from './scorchMobs.js';
+import { SkeletonKnight, AshDrake, CinderHound, CinderWisp, SlagBrute, EmberMoth, CinderBoar } from './scorchMobs.js';
 import { Cow, Chicken, Fox, Bird, Fish, Whale, Dog, Cat, Dolphin, Manatee, Goat, Horse, Duck, Panda, Sloth, Capybara, PolarBear, Camel, Seagull, Pelican, Crab, Tortoise } from './animals.js';
 
 // night spawn mix: [class, weight]
 const HOSTILE_TABLE = [[Zombie, 40], [Skeleton, 25], [Spider, 20], [Creeper, 15]];
-// the Scorchlands' monsters (no animals live there)
+// the Scorchlands' monsters (its few animals, and its slag brutes, get passes of their own)
 // (cinder wisps are the Scorchlands' own: they drift out of the caves and the burnt forest)
 const SCORCH_HOSTILES = [[Skeleton, 30], [SkeletonKnight, 20], [CinderWisp, 25], [Spider, 20], [Zombie, 10]];
 function pickHostile(table = HOSTILE_TABLE) {
@@ -33,6 +33,9 @@ const PELICAN_CAP = 4;
 const CRAB_CAP = 5;
 const DRAKE_CAP = 2;
 const HOUND_CAP = 2;
+const BOAR_CAP = 4;
+const BRUTE_CAP = 2;
+const MOTH_CAP = 6;
 // a desert has few kinds of animal: don't let one fill the cap
 const KIND_CAP = new Map([[Camel, 4], [Tortoise, 2]]);
 // these live on sand rather than grass
@@ -106,6 +109,20 @@ export class MobSpawner {
       const hounds = mobs.filter((m) => m instanceof CinderHound && !m.tamed).length;
       if (hounds < HOUND_CAP && Math.random() < 0.15) {
         this.trySpawnLocal(player, CinderHound, (wx, wz, ground) => ground === B.ASHEN_GRASS || ground === B.ASH || ground === B.SMOULDERING_ASH, Math.min(HOUND_CAP - hounds, 1 + (Math.random() < 0.4 ? 1 : 0)));
+      }
+      // cinder boars root about the burnt forest in sounders of two or three
+      const boars = mobs.filter((m) => m instanceof CinderBoar && !m.persistent).length;
+      if (boars < BOAR_CAP && Math.random() < 0.15) {
+        this.trySpawnLocal(player, CinderBoar, (wx, wz, ground) => ground === B.ASHEN_GRASS, Math.min(BOAR_CAP - boars, 2 + (Math.random() < 0.4 ? 1 : 0)));
+      }
+      // slag brutes lumber over the open wastes and round the vents
+      if (this.difficulty > 0 && hostiles < cap && count(mobs, SlagBrute) < BRUTE_CAP && Math.random() < 0.06) {
+        this.trySpawnLocal(player, SlagBrute, (wx, wz, ground) => ground === B.ASH || ground === B.SMOULDERING_ASH || ground === B.SCORCHED_STONE || ground === B.SLAG);
+      }
+      // ember moths flutter over lava, slag and live ash
+      const moths = count(mobs, EmberMoth);
+      if (moths < MOTH_CAP && Math.random() < 0.2) {
+        this.trySpawnLocal(player, EmberMoth, (wx, wz, ground) => ground === B.LAVA || ground === B.SLAG || ground === B.SMOULDERING_ASH, Math.min(MOTH_CAP - moths, 1 + ((Math.random() * 3) | 0)));
       }
       return;
     }

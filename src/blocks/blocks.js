@@ -167,6 +167,9 @@ export const B = {
   EMBER_CRYSTAL: 182,    // (Scorchlands 3) glowing crystals on the floors of its caves: ember shards
   SCORCHED_GOLD_ORE: 183, // (Scorchlands 3) gold in scorched stone
   SMOULDERING_ASH: 184,  // (Scorchlands 3) ash with embers still alive underneath: patches on the wastes
+  SLAG: 185,             // (Scorchlands 3) glassy black rock on vent rims; slag brutes are made of it
+  SLAG_BRICKS: 186,      // slag, cut and laid
+  EMBER_LANTERN: 187,    // a lantern burning an ember shard: needs no oil
 };
 
 // Tool classes
@@ -586,6 +589,8 @@ reg(def(B.EMBER_CRYSTAL, 'ember_crystal', 'Ember Crystal', {
   drop: (rng) => [{ id: I.EMBER_SHARD, count: 1 + ((rng() * 2.2) | 0) }],
 }));
 reg(def(B.SCORCHED_GOLD_ORE, 'scorched_gold_ore', 'Scorched Gold Ore', { hardness: 3, tool: TOOL_PICKAXE, minTier: 3 }));
+reg(def(B.SLAG, 'slag', 'Slag', { hardness: 2.5, tool: TOOL_PICKAXE, minTier: 1, sound: 'glass' }));
+reg(def(B.SLAG_BRICKS, 'slag_bricks', 'Slag Bricks', { hardness: 3, tool: TOOL_PICKAXE, minTier: 1 }));
 // the shimmer inside a lit portal frame: walk in and wait to be taken across
 reg(def(B.EMBER_PORTAL, 'ember_portal', 'Ember Portal', {
   solid: false, render: R_SHAPE, shape: 'portal', opacity: 0, lightEmit: 11, hardness: -1, drop: null, noTarget: true, sound: 'glass',
@@ -599,6 +604,11 @@ reg(def(B.CAKE, 'cake', 'Cake', {
 // an iron lantern burning whale oil: stands on a block, or hangs under one (meta 1)
 reg(def(B.LANTERN, 'lantern', 'Lantern', {
   solid: false, render: R_SHAPE, shape: 'lantern', opacity: 0, lightEmit: 15, hardness: 0.5, tool: TOOL_PICKAXE, sound: 'glass', icon: 'lantern',
+}));
+// the same lantern with an ember shard for a wick: an orange glow
+reg(def(B.EMBER_LANTERN, 'ember_lantern', 'Ember Lantern', {
+  solid: false, render: R_SHAPE, shape: 'lantern', opacity: 0, lightEmit: 15, hardness: 0.5, tool: TOOL_PICKAXE, sound: 'glass',
+  textures: 'ember_lantern', icon: 'ember_lantern',
 }));
 reg(def(B.LILY_PAD, 'lily_pad', 'Lily Pad', { solid: false, render: R_SHAPE, shape: 'pad', opacity: 0, hardness: 0, sound: 'leaf', icon: 'lily_pad' }));
 reg(def(B.SNOW_LAYER, 'snow_layer', 'Snow', {

@@ -683,6 +683,14 @@ export class ScorchGen {
           for (let yy = top - 1; yy >= top - 3 && yy > f.wy - 1; yy--) put(f.wx + dx, yy, f.wz + dz, B.LAVA, false);
         }
       }
+      // slag cooled round the lip, where the lava spills over (no roll: every vent has its ring)
+      for (let dx = -throat - 1; dx <= throat + 1; dx++) {
+        for (let dz = -throat - 1; dz <= throat + 1; dz++) {
+          if (Math.abs(dx) + Math.abs(dz) !== throat + 1) continue;
+          put(f.wx + dx, top, f.wz + dz, B.SLAG, false);
+          if (dx === 0 || dz === 0) put(f.wx + dx, top - 1, f.wz + dz, B.SLAG, false);
+        }
+      }
       // now and then a crystal or two at its foot, pushed up from below
       for (let i = 0, n = rng() < 0.35 ? 1 + ((rng() * 2) | 0) : 0; i < n; i++) {
         const a = rng() * Math.PI * 2, dd = r + 1.5 + rng() * 1.5;

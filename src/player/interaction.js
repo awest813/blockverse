@@ -20,6 +20,7 @@ import { mulberry32 } from '../core/rng.js';
 const USABLE = new Set([B.CRAFTING_TABLE, B.FURNACE, B.FURNACE_LIT, B.CHEST, B.BED]);
 const SAPLINGS = new Set([B.OAK_SAPLING, B.BIRCH_SAPLING, B.SPRUCE_SAPLING, B.PALM_SAPLING]);
 const SOIL = new Set([B.GRASS, B.DIRT, B.SNOWY_GRASS, B.ASH, B.ASHEN_GRASS, B.SMOULDERING_ASH]);   // (a hoe makes farmland of the Scorchlands' ash too)
+const LANTERNS = new Set([B.LANTERN, B.EMBER_LANTERN]);
 const SAND_SOIL = new Set([B.SAND, B.GRASS, B.DIRT]);   // a palm takes root on sand (or ordinary ground)
 const BUSH_GROUND = new Set([B.GRASS, B.DIRT, B.SNOWY_GRASS]);   // where a berry bush takes root
 const BOW_DRAW_TIME = 1;     // seconds to full draw
@@ -288,7 +289,7 @@ export class Interaction {
     const w = this.world;
     for (let yy = y + 1; yy < y + 32; yy++) {
       const above = w.getBlockW(x, yy, z);
-      const standing = (above === B.OAK_SIGN && !(w.getMetaW(x, yy, z) & 4)) || (above === B.LANTERN && !(w.getMetaW(x, yy, z) & 1));
+      const standing = (above === B.OAK_SIGN && !(w.getMetaW(x, yy, z) & 4)) || (LANTERNS.has(above) && !(w.getMetaW(x, yy, z) & 1));
       if (!NEEDS_GROUND.has(above) && above !== B.OAK_DOOR && !standing) break;
       const ainfo = blockInfo(above);
       if (above === B.OAK_DOOR) w.setBlock(x, yy + 1, z, B.AIR);
@@ -299,9 +300,10 @@ export class Interaction {
       if (drops) this.spawnBlockDrops(x, yy, z, ainfo, true);
       if (!STACKING.has(above)) break;   // whole stalks: kelp, cane, cactus
     }
-    if (w.getBlockW(x, y - 1, z) === B.LANTERN && (w.getMetaW(x, y - 1, z) & 1)) {   // a hanging lantern
+    const hung = w.getBlockW(x, y - 1, z);
+    if (LANTERNS.has(hung) && (w.getMetaW(x, y - 1, z) & 1)) {   // a hanging lantern
       w.setBlock(x, y - 1, z, B.AIR);
-      if (drops) this.spawnBlockDrops(x, y - 1, z, blockInfo(B.LANTERN), true);
+      if (drops) this.spawnBlockDrops(x, y - 1, z, blockInfo(hung), true);
     }
     if (w.getBlockW(x, y - 1, z) === B.STALACTITE) {   // (and one hung from it)
       w.setBlock(x, y - 1, z, B.AIR);
@@ -479,7 +481,7 @@ export class Interaction {
 
     // lanterns hang under a block (clicked from below) or stand on one
     let hang = false;
-    if (info.id === B.LANTERN) {
+    if (LANTERNS.has(info.id)) {
       hang = t.ny === -1 && isSolid(this.world.getBlockW(px, py + 1, pz));
       if (!hang && !this.supportsTop(px, py - 1, pz)) return;
     }
@@ -510,7 +512,7 @@ export class Interaction {
     }
 
     if (info.id === B.LADDER) meta = wallMeta(t.nx, t.nz);
-    if (info.id === B.LANTERN) meta = hang ? 1 : 0;
+    if (LANTERNS.has(info.id)) meta = hang ? 1 : 0;
     if (PLACED_LEAVES.has(info.id)) meta = 1;   // (a player's leaves never wither: blockUpdates.js)
     const yawQuad = Math.round((((p.yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 2)) % 4;
     if (STAIRS.has(info.id)) {

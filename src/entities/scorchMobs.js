@@ -3,14 +3,20 @@
 //   Skeleton Knight  armoured bones with a sword and a shield. The shield
 //                    turns blows and arrows from the front; it drops while
 //                    the knight swings, and enough battering knocks it aside.
+//   Slag Brute       a lumbering heap of cooled slag on the wastes. Slow,
+//                    hard to hurt and hard to shift; it raises both fists
+//                    and slams the ground, throwing you clear.
 //   Ash Drake, Scorch Dragon, Cinder Wisp  (fliers: below)
+//   Ember Moth       harmless glowing moths that flutter over lava and vents
+//   Cinder Boar      the burnt forests' game: grazes, but hit one and the
+//                    whole sounder charges you
 //   Cinder Hound, Ember Whelp  (pets: at the end)
 
 import { Mob } from './mob.js';
 import { Zombie } from './mobs.js';
 import { I } from '../items/itemIds.js';
 import { B, isSolid } from '../blocks/blocks.js';
-import { Dog, PET_CLASSES } from './animals.js';
+import { Animal, Dog, PET_CLASSES } from './animals.js';
 import { makeStack } from '../items/items.js';
 import { GAMEMODE_CREATIVE } from '../core/constants.js';
 
@@ -138,6 +144,115 @@ export class SkeletonKnight extends Zombie {
       if (sword.dur !== undefined) sword.dur = Math.max(1, Math.floor(sword.dur * (0.2 + Math.random() * 0.5)));
       drops.push(sword);
     }
+    this.dropFn?.(drops);
+  }
+}
+
+const SLAM_TIME = 0.8;      // a slag brute's fists going up before they fall
+const SLAM_REACH = 2.7;
+
+export class SlagBrute extends Zombie {
+  constructor(scene, world, x, y, z) {
+    super(scene, world, x, y, z);
+    this.kind = 'slagbrute';
+    this.ambientSound = 'slagbrute';
+    this.undead = false;
+    this.fireproof = true;     // (it was lava once)
+    this.w = 1.1; this.h = 2.2;
+    this.health = 40;
+    this.speed = 0.7;
+    this.fleeSpeed = 1.7;      // (its chase: you can walk away from it)
+    this.meleeDamage = 6;
+    this.knockScale = 0.25;    // a blow barely rocks it
+    this.safeFall = 6;
+    this.slam = 0;             // >0: fists up, coming down
+  }
+
+  makeBaby() { return this; }   // (never small)
+
+  // a hunched heap of black glass, cracks glowing where it's still hot inside
+  buildModel() {
+    const slag = 0x3a3440, slagL = 0x544c5c, hot = 0xff6a20;
+    this.part(1.0, 0.9, 0.7, slag, 0, 1.3, 0.05);               // chest
+    this.part(0.8, 0.5, 0.6, slagL, 0, 1.85, 0.12);             // hunched shoulders
+    this.part(0.46, 0.4, 0.44, slag, 0, 1.9, -0.28);            // head, low between them
+    this.glowPart(0.1, 0.06, 0.02, 0xffb040, -0.11, 1.92, -0.51, 1);   // eyes
+    this.glowPart(0.1, 0.06, 0.02, 0xffb040, 0.11, 1.92, -0.51, 1);
+    this.glowPart(0.04, 0.5, 0.02, hot, -0.2, 1.3, -0.36, 0.8);   // cracks, still hot inside
+    this.glowPart(0.3, 0.04, 0.02, hot, 0.12, 1.45, -0.36, 0.8);
+    this.glowPart(0.04, 0.3, 0.02, hot, 0.26, 1.18, -0.36, 0.8);
+    this.glowPart(0.02, 0.4, 0.3, hot, -0.51, 1.35, 0.1, 0.8);
+    this.part(0.7, 0.3, 0.5, slagL, 0, 0.82, 0.05);             // hips
+    // long arms ending in great fists (pivot at the shoulder)
+    this.arms = [-1, 1].map((side) => {
+      const a = this.part(0.3, 1.1, 0.3, slag, side * 0.62, 1.85, 0);
+      a.geometry = a.geometry.clone();
+      a.geometry.translate(0, -0.55, 0);
+      a.position.y = 1.95;
+      const fist = this.part(0.42, 0.4, 0.42, slagL, 0, -1.2, 0);
+      this.group.remove(fist); a.add(fist);
+      return a;
+    });
+    this.legs = [this.legPart(slag, -0.24), this.legPart(slag, 0.24)];
+  }
+
+  legPart(color, x) {
+    const leg = this.part(0.34, 0.68, 0.36, color, x, 0.68, 0.05);
+    leg.geometry = leg.geometry.clone();
+    leg.geometry.translate(0, -0.34, 0);
+    leg.position.y = 0.68;
+    return leg;
+  }
+
+  // slag turns a good part of every blow
+  damage(amount, source) {
+    return super.damage(source?.kind === 'explosion' ? amount : amount * 0.6, source);
+  }
+
+  think(dt, player, playerDist) {
+    if (this.slam > 0) {
+      this.slam -= dt;
+      this.moving = false;
+      this.steer(player, 1);
+      if (this.slam <= 0) this.slamDown(player);
+      return;
+    }
+    const close = this.state === 'chase' && this.dist3(player) < SLAM_REACH - 0.6;
+    if (close && this.attackCooldown <= 0 && this.canSee(player)) {
+      this.slam = SLAM_TIME;
+      this.fx?.sound?.('slagbrute', { pos: this, pitch: 0.7 });
+      return;
+    }
+    const cd = this.attackCooldown;
+    this.attackCooldown = Infinity;   // (no zombie's grab: it slams)
+    super.think(dt, player, playerDist);
+    this.attackCooldown = Math.max(0, cd - dt);
+  }
+
+  // the fists come down: anyone close is thrown clear
+  slamDown(player) {
+    this.attackCooldown = 2.2;
+    this.fx?.sound?.('hit', { pos: this });
+    this.fx?.spark?.(this.x - Math.sin(this.yaw) * 1.1, this.y + 0.2, this.z - Math.cos(this.yaw) * 1.1, 0xff8a30, 10);
+    if (this.dist3(player) >= SLAM_REACH || !this.meleeHit(player, this.meleeDamage, this.kind)) return;
+    const dx = player.x - this.x, dz = player.z - this.z, d = Math.hypot(dx, dz) || 1;
+    player.vx += (dx / d) * 7;
+    player.vz += (dz / d) * 7;
+    player.vy = Math.max(player.vy, 7);
+  }
+
+  animate(dt) {
+    super.animate(dt);
+    const up = this.slam > 0 ? 1 - this.slam / SLAM_TIME : 0;
+    const swingA = this.moving ? Math.sin(this.age * 3) * 0.25 : 0;
+    this.arms.forEach((a, i) => { a.rotation.x = up > 0 ? 2.6 * up : (i ? swingA : -swingA); });
+  }
+
+  // lumps of slag, and the heat at its heart now and then
+  onDeath() {
+    const drops = [{ id: B.SLAG, count: 1 + ((Math.random() * 3) | 0) }];
+    if (Math.random() < 0.35) drops.push(makeStack(I.EMBER_SHARD, 1));
+    if (Math.random() < 0.08) drops.push(makeStack(I.GOLD_INGOT, 1));
     this.dropFn?.(drops);
   }
 }
@@ -371,6 +486,84 @@ export class CinderWisp extends Flier {
   }
 }
 
+//   Ember Moth  harmless: a glowing moth that flutters over lava and vents
+//               (and round any light you carry). Shows where the heat is.
+const LIGHTS = new Set([B.TORCH, B.LANTERN, B.EMBER_LANTERN, B.GLOWSTONE, B.CANDLE]);
+
+export class EmberMoth extends Flier {
+  constructor(scene, world, x, y, z) {
+    super(scene, world, x, y, z);
+    this.kind = 'embermoth';
+    this.hostile = false;
+    this.w = 0.4; this.h = 0.3;
+    this.health = 2;
+    this.speed = 1.6;
+    this.fleeSpeed = 4;
+    this.knockScale = 2;
+    this.home = { x, y, z };
+    this.flutter = Math.random() * 10;
+  }
+
+  buildModel() {
+    this.part(0.08, 0.08, 0.3, 0x5a2a14, 0, 0.16, 0);                // body
+    this.glowPart(0.06, 0.06, 0.1, 0xffc060, 0, 0.16, 0.16, 1);      // glowing tail
+    this.wings = [-1, 1].map((side) => wing(this, side, 0.26, 0.24, 0xe8742a, side * 0.04, 0.18, -0.02));
+    this.spots = [-1, 1].map((side) => {
+      const sp = this.glowPart(0.08, 0.02, 0.08, 0xffd890, side * 0.17, 0.19, -0.02, 1);
+      this.group.remove(sp); this.wings[side < 0 ? 0 : 1].add(sp);
+      sp.position.set(side * 0.13, 0.01, 0);
+      return sp;
+    });
+  }
+
+  // drawn to a light in your hand
+  drawnTo(player, playerDist) {
+    if (playerDist > 10 || player.dead) return false;
+    return LIGHTS.has(player.heldStack?.()?.id);
+  }
+
+  think(dt, player, playerDist) {
+    this.stateTime -= dt;
+    this.moving = true;
+    if (this.state === 'flee' && this.stateTime > 0) { this.targetVy = 2.5; return; }
+    this.hurry = false;
+    if (this.drawnTo(player, playerDist)) {
+      // a lazy orbit round your head (hurrying in from further off; it stays where you leave it)
+      this.hurry = playerDist > 3;
+      this.home = { x: this.x, y: this.y, z: this.z };
+      this.flutter += dt * 1.6;
+      this.flyTo(player.x + Math.cos(this.flutter) * 1.6, player.y + 1.9 + Math.sin(this.flutter * 2.3) * 0.3, player.z + Math.sin(this.flutter) * 1.6, 2);
+      this.state = 'wander';
+      return;
+    }
+    if (this.stateTime <= 0) {
+      // loops about home, never far: a few blocks over the ground
+      this.stateTime = 0.6 + Math.random() * 1.6;
+      const hx = this.home.x - this.x, hz = this.home.z - this.z;
+      this.targetYaw = Math.hypot(hx, hz) > 6 ? Math.atan2(-hx, -hz) : this.yaw + (Math.random() - 0.5) * 3;
+      const want = this.groundBelow() + 1.5 + Math.random() * 3;
+      this.targetVy = clamp((want - this.y) * 0.8, -1.5, 1.5);
+    }
+  }
+
+  damage(amount, source) {
+    const hit = super.damage(amount, source);
+    if (hit && !this.dead) { this.state = 'flee'; this.stateTime = 2; }
+    return hit;
+  }
+
+  animate() {
+    const flap = Math.sin(this.age * 26) * 0.9;
+    this.wings[0].rotation.z = flap;
+    this.wings[1].rotation.z = -flap;
+  }
+
+  // (nothing to show for it, but now and then a mote of ember)
+  onDeath() {
+    if (Math.random() < 0.15) this.dropFn?.([makeStack(I.EMBER_SHARD, 1)]);
+  }
+}
+
 //   Scorch Dragon  the Scorchlands' master, roosting on its crown of spires.
 //                  It wheels overhead loosing fire, and dives at you; hurt
 //                  to half, it calls its drakes, and comes down low to
@@ -550,6 +743,114 @@ export class ScorchDragon extends Flier {
     const roll = (lo, hi) => lo + ((Math.random() * (hi - lo + 1)) | 0);
     this.dropFn?.([makeStack(I.DRAGON_SCALE, roll(8, 12)), makeStack(I.DRAGON_FANG, 1), makeStack(I.DIAMOND, roll(2, 4)),
       makeStack(I.GOLD_INGOT, roll(4, 8)), makeStack(I.GOLDEN_APPLE, 1), makeStack(I.DRAKE_EGG, 1)]);
+  }
+}
+
+// ---------- the Scorchlands' game ----------
+
+//   Cinder Boar  bristly, soot-black hogs with a smouldering ridge down the
+//                back, rooting about the burnt forest in sounders of two or
+//                three. Left be, they're harmless; hit one and every boar
+//                near it lowers its tusks and charges. Scorch peppers breed
+//                them (they're the only thing they'll come to).
+const BOAR_HEALTH = 14;
+
+export class CinderBoar extends Animal {
+  constructor(scene, world, x, y, z) {
+    super(scene, world, x, y, z);
+    this.kind = 'cinderboar';
+    this.w = 0.9; this.h = 0.95;
+    this.health = BOAR_HEALTH;
+    this.speed = 1.3;
+    this.fleeSpeed = 3.2;
+    this.fireproof = true;
+    this.ambientSound = 'boar';
+    this.hurtSound = 'boar';
+    this.breedItem = I.SCORCH_PEPPER;
+    this.charge = null;    // {phase: 'aim' | 'run', t, dir}
+    this.grudge = 0;       // seconds left wanting to charge whoever hit it (or one of its sounder)
+  }
+
+  buildModel() {
+    const hide = 0x2e2624, hideD = 0x1e1816, snout = 0x4a3430, tusk = 0xe8dcc0, ember = 0xff7a26;
+    this.part(0.68, 0.6, 1.05, hide, 0, 0.66, 0.05);                 // body
+    this.part(0.5, 0.24, 0.6, hideD, 0, 1.0, -0.12);                 // bristly hump
+    this.glowPart(0.1, 0.06, 0.8, ember, 0, 1.14, 0.0, 0.9);         // the smouldering ridge
+    this.head = this.part(0.46, 0.44, 0.42, hide, 0, 0.72, -0.62);
+    this.part(0.26, 0.2, 0.12, snout, 0, 0.62, -0.88);              // snout
+    this.part(0.05, 0.16, 0.05, tusk, -0.15, 0.66, -0.86);           // tusks
+    this.part(0.05, 0.16, 0.05, tusk, 0.15, 0.66, -0.86);
+    this.glowPart(0.06, 0.06, 0.02, 0xffa040, -0.13, 0.82, -0.84, 0.9);   // ember eyes
+    this.glowPart(0.06, 0.06, 0.02, 0xffa040, 0.13, 0.82, -0.84, 0.9);
+    this.quadLegs(hideD, 0.16, 0.38, 0.2, 0.32, 0.38);
+  }
+
+  damage(amount, source) {
+    const hit = super.damage(amount, source);
+    if (hit && source && !source.kind && this.health > 0) {
+      // the whole sounder takes it up
+      this.grudge = 10; this.state = 'idle';
+      for (const m of this.fx?.mobs() ?? []) {
+        if (m.kind === this.kind && m !== this && !m.baby && !m.dead && this.dist(m) < 10) { m.grudge = 10; if (m.state === 'flee') m.state = 'idle'; }
+      }
+    }
+    return hit;
+  }
+
+  think(dt, player, playerDist) {
+    this.grudge = Math.max(0, this.grudge - dt);
+    if (this.charge) return this.chargeTick(dt, player);
+    const target = !this.baby && this.grudge > 0 && !player.dead && player.mode !== GAMEMODE_CREATIVE && playerDist < 12 && this.canSee(player);
+    if (target && playerDist < 9 && Math.random() < dt * 2) {
+      this.charge = { phase: 'aim', t: 0.7 };
+      this.moving = false;
+      this.fx?.sound('boar', { vol: 1, pos: this, pitch: 0.7 });
+      return;
+    }
+    if (target) {
+      // close in to charging range
+      this.state = 'flee';
+      this.face(player.x, player.z);
+      this.moving = playerDist > 6;
+      return;
+    }
+    super.think(dt, player, playerDist);
+  }
+
+  chargeTick(dt, player) {
+    const c = this.charge;
+    c.t -= dt;
+    if (c.phase === 'aim') {
+      this.steer(player, 1);
+      this.moving = false;
+      this.head.rotation.x = Math.min(0.4, this.head.rotation.x + dt * 2);
+      if (c.t <= 0) {
+        const dx = player.x - this.x, dz = player.z - this.z, d = Math.hypot(dx, dz) || 1;
+        Object.assign(c, { phase: 'run', t: 1.5, dir: [dx / d, dz / d] });
+        this.yaw = this.targetYaw;
+      }
+      return;
+    }
+    this.moving = true;
+    this.state = 'flee';   // (moves at fleeSpeed)
+    this.fleeSpeed = 6.5;
+    const hitPlayer = !player.dead && Math.hypot(player.x - this.x, player.z - this.z) < (this.w + 0.6) / 2 + 0.35 && Math.abs(player.y - this.y) < 1.2
+      && this.clearTo(player);
+    if (hitPlayer) {
+      if (player.hurtCooldown <= 0 && player.mode !== GAMEMODE_CREATIVE) player.damage(3, 'cinderboar');
+      player.vx += c.dir[0] * 8; player.vz += c.dir[1] * 8; player.vy = Math.max(player.vy, 5);
+      this.fx?.sound('hit', { pos: this });
+    }
+    if (hitPlayer || c.t <= 0 || this.lastHitWall) {
+      this.charge = null;
+      this.fleeSpeed = 3.2;
+      this.state = 'idle'; this.stateTime = 1.2; this.moving = false;
+      this.head.rotation.x = 0;
+    }
+  }
+
+  onDeath() {
+    this.dropFn?.([{ id: I.CINDER_PORK_RAW, count: this.baby ? 0 : 1 + ((Math.random() * 2.4) | 0) }]);
   }
 }
 

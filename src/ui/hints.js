@@ -10,7 +10,7 @@ const SEEN_KEY = 'blockverse-hints';
 const LOGS = [B.OAK_LOG, B.BIRCH_LOG, B.SPRUCE_LOG, B.PALM_LOG];
 const PLANKS = [B.OAK_PLANKS, B.BIRCH_PLANKS, B.SPRUCE_PLANKS];
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
-const RAW_FOOD = [I.PORKCHOP_RAW, I.MUTTON_RAW, I.BEEF_RAW, I.CHICKEN_RAW, I.FISH_RAW];
+const RAW_FOOD = [I.PORKCHOP_RAW, I.CINDER_PORK_RAW, I.MUTTON_RAW, I.BEEF_RAW, I.CHICKEN_RAW, I.FISH_RAW];
 const SAPLINGS = () => [B.OAK_SAPLING, B.BIRCH_SAPLING, B.SPRUCE_SAPLING, B.PALM_SAPLING];
 
 function loadSeen() {
@@ -100,6 +100,10 @@ export class Hints {
         'Cinder wisp', 'It hangs back, then darts in to sear you and set you alight. Strike it as it comes: it\u2019s frail, and leaves an ember shard.'],
       ['ember-shard', () => has([I.EMBER_SHARD]), I.EMBER_SHARD,
         'Ember shards', 'From ember crystals in the caves here (and cinder wisps). They burn half as long again as coal; with a stick they make 8 torches; 4 make glowstone.'],
+      ['cinderboar', () => g.entities.mobs.some((m) => m.kind === 'cinderboar' && !m.dead && Math.hypot(m.x - p.x, m.z - p.z) < 14), I.CINDER_PORK_RAW,
+        'Cinder boars', 'Good eating, roasted. But hit one and the whole sounder charges you. Scorch peppers breed them.'],
+      ['slagbrute', () => g.entities.mobs.some((m) => m.kind === 'slagbrute' && !m.dead && Math.hypot(m.x - p.x, m.z - p.z) < 16), B.SLAG,
+        'Slag brute', 'Slow and very hard to hurt. When its fists go up, step back: the slam throws you clear. You can walk away from it.'],
       ['drake-egg', () => has([I.DRAKE_EGG]), I.DRAKE_EGG,
         'Drake egg', `${cap(k('use'))} it on the ground to hatch an ember whelp: a little drake that flies at your shoulder and spits fire at monsters.`],
       ['tame', () => g.entities.mobs.some((m) => (m.kind === 'dog' || m.kind === 'cat') && !m.tamed && Math.hypot(m.x - p.x, m.z - p.z) < 12), I.BONE,

@@ -247,6 +247,12 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Castle chests (version 3 castles only) can hold ember shards and scorched gold ore
 - [x] Watchtowers between the castles (about one in 35 chunks): a 5x5 shaft of scorched brick 12-16 tall with arrow slits, a ladder up the inside, a platform with broken battlements, a lantern and a chest on top, and a skeleton cage at the foot (two archers at most, not a dungeon's four); trees, spires and vents keep clear, and arrivals never land in one
 - [x] Hints for the first cinder wisp and the first ember shard
+- [x] Slag rings each vent's throat (no roll of its own, so it changes nothing else); four slag make slag bricks
+- [x] Ember lanterns (an ember shard for the whale oil, charred planks for the bottom bar: two at a time), stand or hang like lanterns
+- [x] Slag brutes on the wastes (two at most, any light, not on peaceful): 40 health, blows do 60%, slow chase, a wound-up two-fisted slam for 6 that throws you clear; drop slag, an ember shard now and then
+- [x] Cinder boars in the burnt forest (sounders of two or three, any difficulty): hit one and every boar within 10 blocks charges; cinder pork (roasts to 9 food, more than a porkchop; sells, cooks in pots); scorch peppers breed them; penned ones are kept
+- [x] Ember moths over lava, slag and smouldering ash: harmless, glowing, gather round a torch, lantern, candle or glowstone in your hand
+- [x] Hints for the first cinder boar and slag brute
 - [x] Older Scorchlands keep their land exactly (version 3's rolls all come from seeds of their own; checked block for block against version 2)
 
 ## Compared with other open-source voxel games (Luanti/Minetest Game, VoxeLibre, ClassiCube…)

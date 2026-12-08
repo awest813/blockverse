@@ -5,6 +5,7 @@ import { chunkKey } from '../world/chunk.js';
 import { Arrow, Fireball } from './projectile.js';
 import { moveEntity } from '../core/physics.js';
 import { Pig, Sheep } from './mobs.js';
+import { CinderBoar } from './scorchMobs.js';
 import { Cow, Chicken, Goat, Horse, Duck, Panda, Sloth, Capybara, PolarBear, Camel, Pelican, Crab } from './animals.js';
 import { isRare, isKnownItem } from '../items/items.js';
 import { worldClock } from '../core/clock.js';
@@ -12,7 +13,7 @@ import { traitsOf, cleanTraits } from './traits.js';
 
 // animals that can be kept (stashed while far away, saved with the world)
 const KEPT = { pig: Pig, sheep: Sheep, cow: Cow, chicken: Chicken, goat: Goat, horse: Horse, duck: Duck,
-  panda: Panda, sloth: Sloth, capybara: Capybara, polarbear: PolarBear, camel: Camel, pelican: Pelican, crab: Crab };
+  panda: Panda, sloth: Sloth, capybara: Capybara, polarbear: PolarBear, camel: Camel, pelican: Pelican, crab: Crab, cinderboar: CinderBoar };
 const STASH_LIMIT = 300;
 
 export class EntityManager {
