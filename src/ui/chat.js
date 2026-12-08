@@ -12,9 +12,14 @@ import { arrivalPoint } from '../world/dimensions.js';
 
 // /summon names -> classes (every exported mob class with a lower-case name)
 const SUMMONABLE = {};
+const SUMMON_NAME = {};   // 'ashdrake' -> 'an ash drake' (export names survive minifying; class names don't)
 for (const mod of [MOBS, ANIMALS, BOSSES, SCORCH_MOBS]) {
   for (const [name, Cls] of Object.entries(mod)) {
-    if (typeof Cls === 'function' && /^[A-Z]/.test(name) && Cls.prototype?.think && name !== 'PrimedTnt') SUMMONABLE[name.toLowerCase()] = Cls;
+    if (typeof Cls === 'function' && /^[A-Z]/.test(name) && Cls.prototype?.think && name !== 'PrimedTnt') {
+      SUMMONABLE[name.toLowerCase()] = Cls;
+      const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+      SUMMON_NAME[name.toLowerCase()] = `${/^[aeiou]/.test(words) ? 'an' : 'a'} ${words}`;
+    }
   }
 }
 
@@ -157,8 +162,8 @@ export class Chat {
         this.message('/seed  /spawn  /kill  /clear  /rd <2-16>  /heal');
         this.message('/dimension <overworld|scorchlands>');
         this.message('/weather <clear|rain> [seconds]');
-        this.message('Tab completes commands, items and mobs', '#aaa');
         this.message('/difficulty <peaceful|easy|normal|hard>');
+        this.message('Tab completes commands, items and mobs', '#aaa');
         break;
       case 'tp': {
         if (args.length < 3) throw new Error('usage: /tp x y z');
@@ -267,15 +272,16 @@ export class Chat {
         break;
       }
       case 'summon': {
-        const Cls = SUMMONABLE[(args[0] ?? '').toLowerCase()];
+        const key = (args[0] ?? '').toLowerCase();
+        const Cls = SUMMONABLE[key];
         if (!Cls) throw new Error(`usage: /summon <${Object.keys(SUMMONABLE).slice(0, 6).join('|')}|…>`);
-        if (g.difficulty === 0 && HOSTILE_NAMES.has(args[0].toLowerCase())) {
+        if (g.difficulty === 0 && HOSTILE_NAMES.has(key)) {
           throw new Error('monsters can\'t be summoned in Peaceful');
         }
         const dir = p.lookDir();
         const mob = g.mobSpawner.spawnMob(Cls, p.x + dir.x * 3, p.y + 0.2, p.z + dir.z * 3);
         mob.setDifficulty?.(g.difficulty);   // bosses scale with the world
-        this.message(`Summoned a ${args[0].toLowerCase()}`, '#9fdcff');
+        this.message(`Summoned ${SUMMON_NAME[key]}`, '#9fdcff');
         break;
       }
       default:

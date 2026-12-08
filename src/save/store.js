@@ -179,6 +179,7 @@ export class SaveStore {
       blocks: toB64(bytesOf(v.blocks instanceof Uint16Array ? v.blocks : new Uint16Array(v.blocks))),
       meta: v.meta ? toB64(v.meta instanceof Uint8Array ? v.meta : new Uint8Array(v.meta)) : null,
       blockEntities: v.blockEntities ?? [],
+      t: Number.isFinite(v.t) ? v.t : undefined,   // (growth catches up from it on load)
     }]);
     return { format: 'blockverse-world', version: 1, meta, chunks };
   }
@@ -250,6 +251,7 @@ export class SaveStore {
         blocks: new Uint16Array(blocks.buffer),
         meta: cmeta,
         blockEntities: validEntities(v.blockEntities),
+        t: Number.isFinite(v.t) ? v.t : undefined,
       }];
     });
     await this.putWorld(meta, chunks);

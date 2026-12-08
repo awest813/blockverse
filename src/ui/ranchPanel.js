@@ -24,7 +24,7 @@ function giveOrDrop(g, id, n) {
   if (left > 0) g.entities.spawnDrops(p.x, p.y + 1, p.z, [{ id, count: left }]);
 }
 // an animal kind for people: 'polarbear' -> 'polar bear', and its plural
-const KIND_NAMES = { polarbear: 'polar bear', bonearcher: 'bone archer', cinderhound: 'cinder hound', broodmother: 'brood mother' };
+const KIND_NAMES = { polarbear: 'polar bear', bonearcher: 'bone archer', cinderhound: 'cinder hound', broodmother: 'brood mother', emberwhelp: 'ember whelp' };
 const KIND_PLURALS = { sheep: 'sheep', fish: 'fish', fox: 'foxes', wolf: 'wolves', whelp: 'whelps', sloth: 'sloths', polarbear: 'polar bears', capybara: 'capybaras', cinderhound: 'cinder hounds' };
 const kindName = (k) => KIND_NAMES[k] ?? k;
 const kindPlural = (k, n) => (n === 1 ? kindName(k) : KIND_PLURALS[k] ?? `${kindName(k)}s`);
