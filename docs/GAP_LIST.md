@@ -243,6 +243,9 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Ember shards: furnace fuel (120 s, coal is 80), eight torches with a stick, four make glowstone
 - [x] Cinder vents on the ash wastes: a cone of scorched stone flecked with charred stone round a throat of lava, sometimes with crystals at the foot
 - [x] Cinder wisps, the Scorchlands' own monster (a quarter of its monster spawns, taken from the zombies, skeletons and spiders): circles at a distance, darts in to sear and set you alight, retreats; frail; drops ember shards
+- [x] The ground: the wastes get outcrops of bare rock and patches of smouldering ash (faint light 6, tills like ash); the forest floor bald patches of ash
+- [x] Castle chests (version 3 castles only) can hold ember shards and scorched gold ore
+- [x] Hints for the first cinder wisp and the first ember shard
 - [x] Older Scorchlands keep their land exactly (version 3's rolls all come from seeds of their own; checked block for block against version 2)
 
 ## Compared with other open-source voxel games (Luanti/Minetest Game, VoxeLibre, ClassiCube…)

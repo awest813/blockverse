@@ -41,9 +41,12 @@ const CASTLE_LOOT = [
   [I.DIAMOND_SWORD, 1, 1, 0.08], [I.DIAMOND_CHESTPLATE, 1, 1, 0.05], [I.ANCIENT_SWORD, 1, 1, 0.1],
 ];
 
-function castleLoot(rng) {
+// (version 3 adds to the end of the list, so older castles roll just what they did)
+const CASTLE_LOOT_V3 = [[I.EMBER_SHARD, 2, 6, 0.5], [B.SCORCHED_GOLD_ORE, 2, 5, 0.25]];
+
+function castleLoot(rng, version) {
   const slots = new Array(27).fill(null);
-  for (const [id, lo, hi, chance] of CASTLE_LOOT) {
+  for (const [id, lo, hi, chance] of version >= 3 ? [...CASTLE_LOOT, ...CASTLE_LOOT_V3] : CASTLE_LOOT) {
     if (rng() > chance) continue;
     let i = (rng() * 27) | 0;
     while (slots[i]) i = (i + 1) % 27;
@@ -75,6 +78,7 @@ export class ScorchGen {
     this.basin = new Noise(s + 4);
     this.cave1 = new Noise(s + 5);
     this.cave2 = new Noise(s + 6);
+    this.patches = new Noise(s + 7);   // (version 3) the ground's patchwork
     // sampled off the noise lattice (where it's pinned to zero)
     const orng = coordRng(s, 3, 7, 77);
     this.o = [0.25 + orng() * 0.5, 0.25 + orng() * 0.5];
@@ -165,6 +169,21 @@ export class ScorchGen {
     return { h: Math.max(6, Math.min(CHUNK_Y - 20, h)), t: 0.95, m: 0.05, wastes, lava: h < LAVA_LEVEL, mMask: 0, river: 0, pool: false };
   }
 
+  // (version 3) the top block of dry land: the wastes are broken up by bare
+  // rock and patches of ash still smouldering underneath; the forest floor
+  // has bald patches of ash among the ashen grass
+  groundAt(wx, wz, col) {
+    const [ox, oz] = this.o;
+    const n = this.patches.fbm2(wx / 22 + ox, wz / 22 + oz, 2);
+    if (col.wastes > 0.6) {
+      if (n > 0.3) return B.SCORCHED_STONE;
+      if (this.patches.fbm2(wx / 6 + oz + 40, wz / 6 + ox, 1) > 0.34) return B.SMOULDERING_ASH;
+      return B.ASH;
+    }
+    if (col.wastes > 0.35 && this.patches.fbm2(wx / 6 + oz + 40, wz / 6 + ox, 1) > 0.42) return B.SMOULDERING_ASH;
+    return n < -0.32 ? B.ASH : B.ASHEN_GRASS;
+  }
+
   heightAt(wx, wz) { return this.columnAt(wx, wz).h; }
   biomeOf(col) { return col.wastes > 0.5 ? BIOME.ASH_WASTES : BIOME.SCORCHED_FOREST; }
   biomeAt(wx, wz) { return this.biomeOf(this.columnAt(wx, wz)); }
@@ -203,7 +222,7 @@ export class ScorchGen {
           if (y === 0 || (y < 3 && rockRng() < 0.5)) id = B.BEDROCK;
           else if (y > h) id = B.LAVA;                               // a lava lake
           else if (this.isCave(wx, y, wz, h)) id = y < 10 ? B.LAVA : B.AIR;   // deep tunnels run with lava
-          else if (y === h) id = col.lava || h <= LAVA_LEVEL ? B.SCORCHED_STONE : col.wastes > 0.6 ? B.ASH : B.ASHEN_GRASS;
+          else if (y === h) id = col.lava || h <= LAVA_LEVEL ? B.SCORCHED_STONE : this.version >= 3 ? this.groundAt(wx, wz, col) : col.wastes > 0.6 ? B.ASH : B.ASHEN_GRASS;
           else if (y > h - 4) id = col.lava ? B.SCORCHED_STONE : B.ASH;
           else id = B.SCORCHED_STONE;
           blocks[blockIndex(x, y, z)] = id;
@@ -415,7 +434,7 @@ export class ScorchGen {
     const chests = [[-2, -(K - 1)], [2, -(K - 1)]];
     for (const [a, b] of chests) {
       const [wx, wz] = at(a, b);
-      const loot = castleLoot(rng);   // (rolled whether or not this chunk holds it)
+      const loot = castleLoot(rng, this.version);   // (rolled whether or not this chunk holds it)
       const i = put(wx, y, wz, B.CHEST, false);
       if (i >= 0) entities.push([i, { kind: 'chest', slots: loot }]);
     }

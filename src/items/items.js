@@ -323,6 +323,7 @@ const USES = new Map([
   [B.CORNFLOWER, 'Makes blue dye'],
   [B.BED, 'Use it to set where you wake after dying; at night, close by and with no monsters about, sleep till morning. Breaks a fall'],
   [I.EMBER_SHARD, 'From ember crystals in the Scorchlands\u2019 caves, and cinder wisps. Burns half as long again as coal; with a stick makes eight torches; four make glowstone'],
+  [B.SMOULDERING_ASH, 'Ash with embers still alive underneath, out on the Scorchlands\u2019 wastes: it glows faintly'],
   [B.EMBER_CRYSTAL, 'Glows on the floors of the Scorchlands\u2019 caves. Breaks into ember shards'],
   [B.SCORCHED_GOLD_ORE, 'Gold in the Scorchlands\u2019 rock, richer than at home. Smelts into gold ingots'],
   [B.GLOWCAP, 'Grows deep in caves and glows softly; plant it on any block for a dim light. Makes cyan dye'],

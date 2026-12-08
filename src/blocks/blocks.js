@@ -166,6 +166,7 @@ export const B = {
   GLOWCAP: 181,          // (generator 13) a pale mushroom that glows, deep in caves
   EMBER_CRYSTAL: 182,    // (Scorchlands 3) glowing crystals on the floors of its caves: ember shards
   SCORCHED_GOLD_ORE: 183, // (Scorchlands 3) gold in scorched stone
+  SMOULDERING_ASH: 184,  // (Scorchlands 3) ash with embers still alive underneath: patches on the wastes
 };
 
 // Tool classes
@@ -552,6 +553,8 @@ reg(def(B.COOKING_POT, 'cooking_pot', 'Cooking Pot', {
 // ---- the Scorchlands: a burnt forest under a night that never ends ----
 reg(def(B.SCORCHED_STONE, 'scorched_stone', 'Scorched Stone', { hardness: 1.5, tool: TOOL_PICKAXE, minTier: 1 }));
 reg(def(B.ASH, 'ash', 'Ash', { hardness: 0.5, tool: TOOL_SHOVEL, sound: 'sand' }));
+// ash with embers still alive underneath: a faint red glow through the cracks
+reg(def(B.SMOULDERING_ASH, 'smouldering_ash', 'Smouldering Ash', { hardness: 0.5, tool: TOOL_SHOVEL, sound: 'sand', lightEmit: 6 }));
 reg(def(B.ASHEN_GRASS, 'ashen_grass', 'Ashen Grass', {
   hardness: 0.6, tool: TOOL_SHOVEL, sound: 'dirt', drop: B.ASH,
   textures: { top: 'ashen_grass_top', bottom: 'ash', side: 'ashen_grass_side' },

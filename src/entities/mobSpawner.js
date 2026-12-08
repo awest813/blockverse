@@ -105,7 +105,7 @@ export class MobSpawner {
       // cinder hounds roam the burnt forest in ones and twos (at any difficulty: they're wild animals)
       const hounds = mobs.filter((m) => m instanceof CinderHound && !m.tamed).length;
       if (hounds < HOUND_CAP && Math.random() < 0.15) {
-        this.trySpawnLocal(player, CinderHound, (wx, wz, ground) => ground === B.ASHEN_GRASS || ground === B.ASH, Math.min(HOUND_CAP - hounds, 1 + (Math.random() < 0.4 ? 1 : 0)));
+        this.trySpawnLocal(player, CinderHound, (wx, wz, ground) => ground === B.ASHEN_GRASS || ground === B.ASH || ground === B.SMOULDERING_ASH, Math.min(HOUND_CAP - hounds, 1 + (Math.random() < 0.4 ? 1 : 0)));
       }
       return;
     }

@@ -435,6 +435,17 @@ tile('scorched_bricks', (ctx, rng) => {
   }
   for (let i = 0; i < 5; i++) px(ctx, (rng() * TILE) | 0, (rng() * TILE) | 0, [20, 16, 16]);   // soot and cracks
 });
+// ash with live embers showing through its cracks
+tile('smouldering_ash', (ctx, rng) => {
+  fillNoise(ctx, rng, [[[96, 88, 84], 8], [[78, 72, 70], 4], [[116, 104, 98], 2]]);
+  for (let i = 0; i < 4; i++) {
+    let x = (rng() * TILE) | 0, y = (rng() * TILE) | 0;
+    for (let k = 0; k < 4 + ((rng() * 4) | 0); k++) {
+      px(ctx, x, y, k % 3 === 1 ? [255, 176, 70] : [214, 82, 30]);
+      x = (x + (rng() < 0.5 ? 1 : 0) + TILE) % TILE; y = (y + (rng() < 0.6 ? 1 : -1) + TILE) % TILE;
+    }
+  }
+});
 // gold in scorched stone: brighter and thicker than at home
 tile('scorched_gold_ore', (ctx, rng) => {
   generators['scorched_stone'](ctx, rng);
