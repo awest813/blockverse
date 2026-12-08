@@ -131,7 +131,21 @@ export class EntityManager {
     }
     this.drops = this.drops.filter((d) => !d.dead);
 
-    for (const m of this.mobs) m.update(dt, player);
+    // Mobs well away, or out of sight behind you, think and move less often
+    // (a big ranch or a village is a lot of animals): each saves up its time
+    // and spends it in one step (never more than a frame's 0.1 s, so they
+    // keep pace), and each takes its own turn, so a herd isn't all updated
+    // on the same frame.
+    const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+    for (const m of this.mobs) {
+      const every = updateEvery(m, player, fx, fz);
+      if (!every) { m.lodT = 0; m.update(dt, player); continue; }
+      m.lodT = (m.lodT || Math.random() * every) + dt;
+      if (m.lodT < every) continue;
+      const step = Math.min(0.1, m.lodT);
+      m.lodT -= step;
+      m.update(step, player);
+    }
     this.mobs = this.mobs.filter((m) => !m.dead);
     this.separate(dt, player);
 
@@ -262,6 +276,19 @@ export function restoreAnimal(scene, world, a) {
 }
 
 export const KEPT_KINDS = new Set(Object.keys(KEPT));
+
+// How often a mob is updated: 0 (every frame) close by, in view nearby, or
+// whenever it matters (ridden, on a lead, a pet, a boss, a falling block or
+// lit TNT, something that's just been hurt); else every so many seconds.
+const NEAR = 24, MID = 48;
+export function updateEvery(m, player, fx, fz) {
+  if (m.dying !== undefined || m.rider || m.leash || m.tamed || m.boss || m.kind === 'falling' || m.kind === 'tnt' || m.hurtCooldown > 0) return 0;
+  const dx = m.x - player.x, dz = m.z - player.z, d2 = dx * dx + dz * dz;
+  if (d2 < NEAR * NEAR) return 0;
+  const d = Math.sqrt(d2), inView = (dx * fx + dz * fz) / d > 0.25;
+  if (inView) return d < MID ? 0 : 1 / 15;
+  return 0.1;
+}
 
 // every kept animal, live or stashed, for the save file
 EntityManager.prototype.keptAnimals = function keptAnimals() {

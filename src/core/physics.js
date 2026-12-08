@@ -216,6 +216,26 @@ export function entityInBlock(world, e, blockId) {
   return false;
 }
 
+// which of two blocks the entity's box touches, in one pass: bit 1 for a, bit 2 for b
+export function entityTouches(world, e, a, b) {
+  const hw = e.w / 2;
+  const x0 = Math.floor(e.x - hw), x1 = Math.floor(e.x + hw - EPS);
+  const y0 = Math.floor(e.y), y1 = Math.floor(e.y + e.h - EPS);
+  const z0 = Math.floor(e.z - hw), z1 = Math.floor(e.z + hw - EPS);
+  let hit = 0;
+  for (let bx = x0; bx <= x1; bx++) {
+    for (let by = y0; by <= y1; by++) {
+      for (let bz = z0; bz <= z1; bz++) {
+        const id = world.getBlockW(bx, by, bz);
+        if (id === a) hit |= 1;
+        else if (id === b) hit |= 2;
+        if (hit === 3) return 3;
+      }
+    }
+  }
+  return hit;
+}
+
 export function pointInWater(world, x, y, z) {
   return isWater(world.getBlockW(Math.floor(x), Math.floor(y), Math.floor(z)));
 }

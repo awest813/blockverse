@@ -2,7 +2,7 @@
 // Models are assembled from shaded colored boxes (all original designs).
 
 import * as THREE from 'three';
-import { moveEntity, entityInBlock, entityInWater, nudgeFree, entityCollides } from '../core/physics.js';
+import { moveEntity, entityInWater, entityTouches, nudgeFree, entityCollides } from '../core/physics.js';
 import { B, isSolid } from '../blocks/blocks.js';
 import { GAMEMODE_CREATIVE } from '../core/constants.js';
 import { I } from '../items/itemIds.js';
@@ -357,16 +357,20 @@ export class Mob {
       if (Object.getPrototypeOf(v) === Object.prototype) for (const k in v) visit(v[k], depth + 1);
     };
     for (const k of Object.keys(this)) if (k !== 'materials' && k !== 'group' && k !== 'scene' && k !== 'world') visit(this[k], 0);
+    // (parts that glow merge too, with others of the same glow: a spider's
+    // four eyes are one draw, not four)
     const byParent = new Map();
     for (const e of this.materials) {
       const m = e.mesh, mat = e.mat;
-      if (!m || e.glow || held.has(m) || held.has(mat) || !m.visible || m.children.length || !m.parent || m.material !== mat
+      if (!m || held.has(m) || held.has(mat) || !m.visible || m.children.length || !m.parent || m.material !== mat
         || mat.map || mat.transparent || mat.side !== THREE.FrontSide || !SHARED.has(m.geometry)) continue;
-      if (!byParent.has(m.parent)) byParent.set(m.parent, []);
-      byParent.get(m.parent).push(e);
+      if (!byParent.has(m.parent)) byParent.set(m.parent, new Map());
+      const byGlow = byParent.get(m.parent), g = e.glow ?? 0;
+      if (!byGlow.has(g)) byGlow.set(g, []);
+      byGlow.get(g).push(e);
     }
     const merged = new Set();
-    for (const [parent, parts] of byParent) {
+    for (const [parent, byGlow] of byParent) for (const [glow, parts] of byGlow) {
       if (parts.length < 2) continue;
       let verts = 0, idx = 0;
       for (const { mesh } of parts) { verts += mesh.geometry.attributes.position.count; idx += mesh.geometry.index.count; }
@@ -402,7 +406,7 @@ export class Mob {
       mat.customProgramCacheKey = () => 'mob-merged-flash';
       const one = new THREE.Mesh(geo, mat);
       parent.add(one);
-      this.materials.push({ mat, base: new THREE.Color(0xffffff), mesh: one, flash });
+      this.materials.push({ mat, base: new THREE.Color(0xffffff), mesh: one, flash, ...(glow ? { glow } : {}) });
     }
     if (merged.size) this.materials = this.materials.filter((e) => !merged.has(e.mesh));
   }
@@ -699,13 +703,13 @@ export class Mob {
   // sun), flames on the model; water puts it out.
   updateFire(dt) {
     if (this.fireproof) { this.fireTime = 0; if (this.flames?.visible) this.showFlames(false); return; }   // (the Scorchlands' fliers)
-    const inLava = entityInBlock(this.world, this, B.LAVA);
-    if (inLava) {
+    const touch = entityTouches(this.world, this, B.LAVA, B.FIRE);   // (one look for both)
+    if (touch & 1) {
       this.fireTime = Math.max(this.fireTime ?? 0, 8);
       this.lavaTimer = (this.lavaTimer ?? 0) - dt;
       if (this.lavaTimer <= 0) { this.lavaTimer = 0.5; this.hurtCooldown = 0; this.damage(4, null); }
     }
-    if (entityInBlock(this.world, this, B.FIRE)) this.fireTime = Math.max(this.fireTime ?? 0, 4);
+    if (touch & 2) this.fireTime = Math.max(this.fireTime ?? 0, 4);
     if (this.inWater) this.fireTime = 0;
     const burning = this.fireTime > 0;
     if (burning) {

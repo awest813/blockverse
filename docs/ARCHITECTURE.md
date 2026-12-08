@@ -217,9 +217,14 @@ voxel grid, shared by the player, item drops, and mobs.
   vertex-shaded faces, wander/flee/chase state machines, 1-block hop,
   knockback, and voxel-light-aware tinting. On its first update a mob merges
   the parts that never move on their own into one vertex-coloured mesh per
-  parent, which cuts its draw calls; hurt and death flashes tint the merged
-  mesh through a shader uniform (`tintPart`). The spawner keeps population caps
-  around the player and requires darkness for zombies.
+  parent (glowing parts with others of the same glow), which cuts its draw
+  calls; hurt and death flashes tint the merged mesh through a shader uniform
+  (`tintPart`). `EntityManager.update` updates a mob every frame within 24
+  blocks, or in view within 48; further off (15 times a second in view, 10
+  behind you) it saves up the time and spends it in one step of at most
+  0.1 s, so it keeps pace (`updateEvery`: ridden, leashed, tamed, boss,
+  just-hurt, falling blocks and lit TNT are always updated). The spawner
+  keeps population caps around the player and requires darkness for zombies.
 
 ## 6. Persistence
 
