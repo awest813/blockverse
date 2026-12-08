@@ -120,6 +120,9 @@ function needsSaving(c) {
 }
 const BLAST_GEO = new THREE.SphereGeometry(1, 16, 12);   // shared by every explosion flash
 
+
+// hurts that tick away slowly: no flinch for each one
+const SLOW_HURT = new Set(['poison', 'starve', 'freeze', 'drown', 'fire']);
 export class Game {
   constructor({ canvas, atlas, worldMeta, store = null, sfx = null, onExit = null }) {
     Game.building = this;   // so a constructor that throws part-way can be torn down (main.js)
@@ -358,6 +361,8 @@ export class Game {
       }
       this.hud.renderStats();
       this.flashDamage();
+      // a blow rocks your head (not the slow ticks of venom, hunger or cold)
+      if (!SLOW_HURT.has(e.detail?.cause)) { this._flinch = 1; this._flinchSide = Math.random() < 0.5 ? -1 : 1; }
     });
     // the first chill: say how to warm up
     this.player.events.addEventListener('cold', () => {
@@ -1023,7 +1028,13 @@ export class Game {
     const crit = charge > 0.9 && !p.onGround && !p.flying && p.vy < 0 && !p.inWater && !p.onLadder && !p.inLava && !p.mount;
     if (crit) dmg *= 1.5;
     const onShield = !!best.guards?.(p) && !(best.hurtCooldown > 0);   // (a blow on a knight's shield doesn't set it alight)
-    if (!best.damage(dmg, p)) return true;
+    const targetHostile = best.hostile;   // (read now: dying clears it)
+    // a spammed tap barely shoves it: holding a zombie off by clicking
+    // fast used to work as well as fighting it
+    best.knockScale = 0.4 + 0.6 * charge * charge;
+    const landed = best.damage(dmg, p);
+    best.knockScale = undefined;
+    if (!landed) return true;
     this.sinceAttack = 0;
     // the Ember Blade sets what it strikes alight
     const ignites = held ? itemInfo(held.id)?.tool?.ignites : 0;
@@ -1045,6 +1056,9 @@ export class Game {
       let swept = 0;
       for (const m of this.entities.mobs) {
         if (m === best || m.dead || m.tamed || m.owned || m === p.mount) continue;
+        // (only the target's sort: fighting a zombie in a village doesn't cut
+        // down the villager, flock sheep or named animal beside it)
+        if (!!m.hostile !== !!targetHostile || m.resident || m.flock || m.name || m.leash) continue;
         if (Math.hypot(m.x - best.x, m.z - best.z) > 2.2 || Math.abs(m.y - best.y) > 1.5) continue;
         if (Math.hypot(m.x - p.x, m.z - p.z) > REACH_DISTANCE) continue;
         if (!m.canSee(p)) continue;   // not through a wall
@@ -1818,6 +1832,12 @@ export class Game {
     this.camera.rotation.set(0, 0, 0, 'YXZ');
     this.camera.rotateY(this.player.yaw);
     this.camera.rotateX(this.player.pitch);
+    // the hurt flinch: a quick roll that settles (off with view bobbing, and
+    // so for anyone who asked their system for less motion)
+    if (this._flinch > 0) {
+      if (this.viewModel?.bobbing !== false && !this.player.dead) this.camera.rotateZ(this._flinchSide * 0.07 * Math.sin(this._flinch * Math.PI) * this._flinch);
+      this._flinch = Math.max(0, this._flinch - dt * 3.5);
+    }
     this.updateViewModel(dt, gamePaused);
     // drawing a bow zooms in a little and fills a meter under the crosshair
     // (and sprinting widens it a touch)

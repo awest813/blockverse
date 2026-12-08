@@ -918,9 +918,11 @@ export class Mob {
       // knockback away from the attacker
       const dx = this.x - source.x, dz = this.z - source.z;
       const d = Math.hypot(dx, dz) || 1;
-      this.vx += (dx / d) * 6;
-      this.vz += (dz / d) * 6;
-      this.vy = Math.max(this.vy, 4.5);
+      // (a player's half-hearted swing shoves it less: knockScale, set for the blow)
+      const k = this.knockScale ?? 1;
+      this.vx += (dx / d) * 6 * k;
+      this.vz += (dz / d) * 6 * k;
+      this.vy = Math.max(this.vy, 4.5 * Math.max(0.5, k));
       // passive mobs run away
       if (!this.hostile) {
         this.state = 'flee';
