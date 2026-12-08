@@ -68,6 +68,7 @@ mechanics, swimming and the in-game + launcher UI. `[x]` = done,
 - [x] Burning mobs show flames; burning zombies set you alight
 - [x] Undead burning in the sun head for shade
 - [x] Husks (desert, sun-proof, hits make you hungry), drowned (swim after you, spawn in water at night, zombies drown into them), baby zombies (fast)
+- [x] Rimewalkers (snowy biomes at night, hits chill you), bog toads (swamps at night, crouch-and-leap ambushers)
 - [x] Arrows slow right down in water
 
 ## Survival mechanics

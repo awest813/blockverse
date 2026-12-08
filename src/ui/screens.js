@@ -29,6 +29,8 @@ const DEATH_MESSAGES = {
   lava: 'You tried to swim in lava',
   husk: 'You were slain by a Husk',
   drowned: 'You were slain by a Drowned',
+  rimewalker: 'You were frozen stiff by a Rimewalker',
+  bogtoad: 'You were flattened by a Bog Toad',
   brute: 'You were crushed by a Zombie Brute',
   bonearcher: 'You were shot by the Bone Archer',
   broodmother: 'You were devoured by the Brood Mother',

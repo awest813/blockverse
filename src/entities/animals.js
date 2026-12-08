@@ -1585,6 +1585,81 @@ export class Capybara extends Animal {
   }
 }
 
+// Tortoises: the desert's slow plodders. Harmless and in no hurry; come at
+// one at a run (or hit it) and it pulls head and legs into its shell, where
+// blows mostly glance off, and stays there until things quieten down.
+export class Tortoise extends Animal {
+  constructor(scene, world, x, y, z) {
+    super(scene, world, x, y, z);
+    this.w = 0.8; this.h = 0.55; this.health = 16; this.maxHealth = 16;
+    this.speed = 0.35; this.fleeSpeed = 0.35;   // (it can't run: it hides)
+    this.kind = 'tortoise';
+    this.ambientSound = 'tortoise';
+    this.hurtSound = 'tortoise';
+    this.hiding = 0;          // seconds left tucked into its shell
+  }
+
+  buildModel() {
+    const shell = 0x7a6234, plate = 0x9a7c44, rim = 0x5a4624, skin = 0x9c8a62, dark = 0x2a2218;
+    this.part(0.76, 0.2, 0.86, rim, 0, 0.24, 0);              // the shell's rim
+    this.part(0.66, 0.2, 0.74, shell, 0, 0.42, 0);            // the dome
+    this.part(0.46, 0.1, 0.54, plate, 0, 0.56, 0);            // its top plates
+    for (const [x, z] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18], [0, 0]]) this.part(0.14, 0.03, 0.14, rim, x, 0.62, z);
+    // head and legs, which go in when it hides
+    this.headG = new THREE.Group();
+    this.headG.position.set(0, 0.26, -0.42);
+    this.group.add(this.headG);
+    const toHead = (m) => { this.group.remove(m); this.headG.add(m); return m; };
+    toHead(this.part(0.14, 0.12, 0.22, skin, 0, 0, -0.06));          // neck
+    toHead(this.part(0.2, 0.17, 0.2, skin, 0, 0.04, -0.2));          // head
+    for (const x of [-0.07, 0.07]) toHead(this.part(0.04, 0.04, 0.02, dark, x, 0.08, -0.3));
+    this.quadLegs(skin, 0.16, 0.18, 0.3, 0.3, 0.18);
+  }
+
+  think(dt, player, playerDist) {
+    // something rushing at it: in it goes
+    const rushed = !player.dead && playerDist < 4 && player.sprinting && Math.hypot(player.vx, player.vz) > 4;
+    if (rushed) this.hiding = Math.max(this.hiding, 3);
+    this.hiding = Math.max(0, this.hiding - dt);
+    if (this.hiding > 0) {
+      this.moving = false;
+      this.state = 'idle';
+      this.stateTime = 1 + Math.random() * 2;
+      return;
+    }
+    super.think(dt, player, playerDist);
+    // it doesn't bolt when hurt: it hides (see damage), then plods on
+    if (this.state === 'flee') { this.state = 'idle'; this.moving = false; }
+  }
+
+  animate(dt) {
+    const tuck = this.hiding > 0 ? 1 : 0;
+    this._tuck = (this._tuck ?? 0) + (tuck - (this._tuck ?? 0)) * Math.min(1, dt * 8);
+    const t = this._tuck;
+    this.headG.position.z = -0.42 + t * 0.3;
+    this.headG.scale.setScalar(1 - t * 0.5);
+    const swing = Math.sin(this.walkPhase * 0.8) * (this.moving ? 0.4 : 0);
+    this.legs.forEach((l, i) => { l.rotation.x = (i === 0 || i === 3 ? swing : -swing); l.scale.y = 1 - t * 0.8; });
+  }
+
+  // tucked away, a blow mostly glances off the shell
+  damage(amount, source) {
+    const tucked = this.hiding > 0;
+    const hit = super.damage(tucked ? amount * 0.25 : amount, source);
+    if (hit) {
+      this.hiding = 6;
+      this.moving = false;
+      this.vx *= 0.3; this.vz *= 0.3;   // (heavy: hard to bat about)
+      if (tucked) this.fx?.sound('clang', { pos: this, vol: 0.4 });
+    }
+    return hit;
+  }
+
+  onDeath() {
+    this.dropFn?.([{ id: I.BONE, count: (Math.random() * 2) | 0 }]);
+  }
+}
+
 // Polar bears: neutral. They leave you be unless you hit one or come near
 // its cub, then rear up and swipe. Strong swimmers; they'll eat raw fish.
 export class PolarBear extends Animal {

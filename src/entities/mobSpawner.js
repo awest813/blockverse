@@ -1,9 +1,9 @@
 // Runtime mob spawning and despawning around the player.
 
 import { inVillage } from '../world/villages.js';
-import { Pig, Sheep, Zombie, Husk, Drowned, Skeleton, Spider, Creeper, Scorpion } from './mobs.js';
+import { Pig, Sheep, Zombie, Husk, Drowned, Rimewalker, BogToad, Skeleton, Spider, Creeper, Scorpion } from './mobs.js';
 import { SkeletonKnight, AshDrake, CinderHound } from './scorchMobs.js';
-import { Cow, Chicken, Fox, Bird, Fish, Whale, Dog, Cat, Dolphin, Manatee, Goat, Horse, Duck, Panda, Sloth, Capybara, PolarBear, Camel, Seagull, Pelican, Crab } from './animals.js';
+import { Cow, Chicken, Fox, Bird, Fish, Whale, Dog, Cat, Dolphin, Manatee, Goat, Horse, Duck, Panda, Sloth, Capybara, PolarBear, Camel, Seagull, Pelican, Crab, Tortoise } from './animals.js';
 
 // night spawn mix: [class, weight]
 const HOSTILE_TABLE = [[Zombie, 40], [Skeleton, 25], [Spider, 20], [Creeper, 15]];
@@ -32,10 +32,10 @@ const PELICAN_CAP = 4;
 const CRAB_CAP = 5;
 const DRAKE_CAP = 2;
 const HOUND_CAP = 2;
-// a desert has the one kind of animal: don't let camels fill the cap
-const KIND_CAP = new Map([[Camel, 4]]);
+// a desert has few kinds of animal: don't let one fill the cap
+const KIND_CAP = new Map([[Camel, 4], [Tortoise, 2]]);
 // these live on sand rather than grass
-const SAND_DWELLERS = new Set([Camel]);
+const SAND_DWELLERS = new Set([Camel, Tortoise]);
 
 // land animals per biome: [class, weight]
 const LAND_TABLE = {
@@ -47,7 +47,7 @@ const LAND_TABLE = {
   [BIOME.MOUNTAINS]: [[Goat, 4], [Sheep, 3], [Cow, 1], [Dog, 1]],
   [BIOME.SNOWY]: [[Sheep, 2], [Goat, 2], [Fox, 2], [Dog, 2], [PolarBear, 1]],
   [BIOME.SNOWY_FOREST]: [[Sheep, 1], [Fox, 3], [Dog, 2], [PolarBear, 1]],
-  [BIOME.DESERT]: [[Camel, 1]],
+  [BIOME.DESERT]: [[Camel, 2], [Tortoise, 1]],
 };
 const GROUP = new Map([[Horse, () => 2 + ((Math.random() * 2) | 0)], [Goat, () => 2], [Duck, () => 2 + ((Math.random() * 3) | 0)],
   [Capybara, () => 2 + ((Math.random() * 3) | 0)], [Panda, () => 1 + ((Math.random() * 2) | 0)],
@@ -268,9 +268,13 @@ export class MobSpawner {
         if (light > 7) continue;
         // nor in a village (on its roofs, in its gardens): its lamps keep the night off
         if (this.dimension !== 'scorch' && inVillage(this.world.gen, wx, wz, 4)) continue;   // (4: across its roads too)
-        // deserts breed husks instead of zombies
+        // deserts breed husks instead of zombies, the snows rimewalkers;
+        // swamps have their toads
         let Cls = pickHostile(this.hostileTable());
-        if (Cls === Zombie && this.world.biomeAt(wx, wz) === BIOME.DESERT && Math.random() < 0.8) Cls = Husk;
+        const biome = this.dimension === 'scorch' ? null : this.world.biomeAt(wx, wz);
+        if (Cls === Zombie && biome === BIOME.DESERT && Math.random() < 0.8) Cls = Husk;
+        else if (Cls === Zombie && (biome === BIOME.SNOWY || biome === BIOME.SNOWY_FOREST) && Math.random() < 0.8) Cls = Rimewalker;
+        else if (biome === BIOME.SWAMP && Math.random() < 0.35) Cls = BogToad;
         this.spawnHostile(Cls, wx + 0.5, y, wz + 0.5);
         return;
       }

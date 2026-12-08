@@ -1,5 +1,5 @@
-// Concrete mob types: pig, sheep (passive); zombie, skeleton, spider,
-// scorpion, creeper (hostile); plus primed TNT, which reuses mob physics.
+// Concrete mob types: pig, sheep (passive); zombie (and its husk, drowned
+// and rimewalker kin), bog toad, skeleton, spider, scorpion, creeper (hostile); plus primed TNT, which reuses mob physics.
 // Original box-model designs built from shaded colored parts.
 
 import * as THREE from 'three';
@@ -391,6 +391,179 @@ export class Drowned extends Zombie {
   onDeath() {
     const drops = [{ id: I.ROTTEN_FLESH, count: 1 + ((Math.random() * 2) | 0) }];
     if (Math.random() < 0.04) drops.push(makeStack(I.IRON_SPEAR, 1));
+    this.dropFn?.(drops);
+  }
+}
+
+// Rimewalkers: the snowfields' dead, crusted with frost. A zombie's chase and
+// grab, but the touch is cold: each hit chills you (leather keeps some of it
+// out), and chilled through you stiffen up and slow down, as out in a blizzard.
+export class Rimewalker extends Zombie {
+  constructor(scene, world, x, y, z) {
+    super(scene, world, x, y, z);
+    this.kind = 'rimewalker';
+    this.label = 'rimewalker';
+    this.speed = 1.0;
+    this.fleeSpeed = 2.6;   // (a little stiffer than a zombie)
+  }
+
+  buildModel() {
+    super.buildModel(0x9cc0cf, 0x4e6577, 0x34404e);
+    const frost = 0xe6f3f8, ice = 0xbfe2ee;
+    this.part(0.46, 0.08, 0.46, frost, 0, 1.96, 0);              // a cap of rime on the skull
+    this.part(0.54, 0.06, 0.32, frost, 0, 1.5, 0);               // frost on the shoulders
+    // icicles hanging under the outstretched arms
+    for (const x of [-0.34, 0.34]) {
+      for (const [z, h] of [[-0.12, 0.14], [-0.36, 0.1], [-0.48, 0.16]]) this.part(0.05, h, 0.05, ice, x, 1.28 - h / 2, z);
+    }
+    // pale eyes that show in the dark, over the zombie's
+    for (const x of [-0.1, 0.1]) this.glowPart(0.08, 0.06, 0.02, 0xb8ecff, x, 1.78, -0.225);
+  }
+
+  onHit(player) { player.chill?.(0.3); }
+
+  // rotten flesh, and now and then a snowball or two from its coat
+  onDeath() {
+    const drops = [{ id: I.ROTTEN_FLESH, count: (Math.random() * 2) | 0 }];
+    if (Math.random() < 0.5) drops.push({ id: I.SNOWBALL, count: 1 + ((Math.random() * 3) | 0) });
+    this.dropFn?.(drops);
+  }
+}
+
+// Bog toads: swamp ambushers, big as a sheepdog. One sits still in the reeds,
+// then, catching sight of you, crouches and springs in a long arc, and does it
+// again. Watch for the crouch and step aside. By day they're sluggish: only
+// close up do they bother.
+const TOAD_CROUCH = 0.55;
+export class BogToad extends Mob {
+  constructor(scene, world, x, y, z) {
+    super(scene, world, x, y, z);
+    this.w = 0.9;
+    this.h = 0.7;
+    this.health = 14;
+    this.hostile = true;
+    this.speed = 0;            // it doesn't walk: it hops
+    this.fleeSpeed = 0;
+    this.kind = 'bogtoad';
+    this.label = 'bog toad';
+    this.ambientSound = 'bogtoad';
+    this.hurtSound = 'bogtoad';
+    this.safeFall = 8;         // (built for landing)
+    this.leapCooldown = 1 + Math.random();
+    this.crouch = 0;           // the wind-up: TOAD_CROUCH -> 0, then the spring
+    this.airborne = false;
+    this.struck = false;       // (one hit a leap)
+  }
+
+  buildModel() {
+    const skin = 0x5d6b34, dark = 0x3e4a22, belly = 0xb9b07a, wart = 0x4a5628;
+    this.body = new THREE.Group();
+    this.group.add(this.body);
+    const add = (m) => { this.group.remove(m); this.body.add(m); return m; };
+    add(this.part(0.8, 0.4, 0.8, skin, 0, 0.36, 0.05));            // squat body
+    add(this.part(0.66, 0.1, 0.66, belly, 0, 0.17, 0.0));          // pale belly
+    add(this.part(0.7, 0.28, 0.34, skin, 0, 0.5, -0.38));          // broad head
+    add(this.part(0.6, 0.04, 0.04, dark, 0, 0.42, -0.56));         // the wide mouth
+    for (const x of [-0.24, 0.24]) {
+      add(this.part(0.18, 0.16, 0.18, skin, x, 0.66, -0.36));      // eye bumps
+      add(this.glowPart(0.1, 0.08, 0.02, 0xd8b23a, x, 0.67, -0.455, 0.6));   // golden eyes
+      add(this.part(0.04, 0.06, 0.02, 0x111111, x, 0.67, -0.465)); // slit pupils
+    }
+    for (const [x, z] of [[-0.2, 0.2], [0.18, -0.05], [0.05, 0.3], [-0.12, -0.12]]) add(this.part(0.1, 0.06, 0.1, wart, x, 0.58, z));
+    // big folded hind legs, little front ones
+    this.legs = [];
+    for (const side of [-1, 1]) {
+      const thigh = add(this.part(0.2, 0.26, 0.44, dark, side * 0.42, 0.24, 0.22));
+      add(this.part(0.22, 0.06, 0.3, dark, side * 0.46, 0.04, 0.02));   // the long foot
+      const arm = add(this.part(0.12, 0.26, 0.12, dark, side * 0.3, 0.14, -0.4));
+      this.legs.push(thigh, arm);
+    }
+  }
+
+  // (no walk cycle: the crouch and the spring)
+  animate() {
+    const c = this.crouch > 0 ? 1 - this.crouch / TOAD_CROUCH : 0;
+    this.body.scale.set(1 + c * 0.12, 1 - c * 0.25, 1);
+    const stretch = this.airborne ? 1 : 0;
+    this.legs[0].rotation.x = this.legs[2].rotation.x = -stretch * 0.9;
+    this.legs[1].rotation.x = this.legs[3].rotation.x = stretch * 0.5;
+  }
+
+  think(dt, player, playerDist) {
+    this.leapCooldown = Math.max(0, this.leapCooldown - dt);
+    // in the air: the spring carries it, and it lands on whoever's there
+    if (this.airborne) {
+      if (!this.struck && this.dist3(player) < 1.25 + this.w / 2) {
+        this.struck = true;
+        this.meleeHit(player, this.meleeDamage ?? 3, this.kind);
+      }
+      if (this.onGround || this.inWater) {
+        this.airborne = false;
+        this.moving = false;
+        this.dashSpeed = 0;
+        this.leapCooldown = 1.6 + Math.random() * 0.8;
+      }
+      return;
+    }
+    const day = this.world.materials.uniforms.uDay.value > 0.6;
+    const sees = this.senses(player, day ? 6 : 14, dt);
+    // in the water it paddles (no ground to spring from), toward you if it's seen you
+    if (this.inWater) {
+      this.crouch = 0;
+      this.state = sees ? 'chase' : 'idle';
+      if (sees) this.steer(player, 1);
+      this.moving = sees;
+      this.dashSpeed = this.moving ? 1.8 : 0;
+      if (sees && this.dist3(player) < 1.3 + this.w / 2 && this.leapCooldown <= 0 && this.meleeHit(player, this.meleeDamage ?? 3, this.kind)) this.leapCooldown = 1.5;
+      return;
+    }
+    this.dashSpeed = 0;
+    if (!sees) {
+      this.crouch = 0;
+      this.loseTarget();
+      // now and then a small hop somewhere else
+      if (this.onGround && this.leapCooldown <= 0 && Math.random() < dt / 4) this.spring(this.yaw + (Math.random() - 0.5) * 2.5, 2, 5.5);
+      return;
+    }
+    this.state = 'chase';
+    this.moving = false;
+    this.steer(player, 1);
+    if (this.crouch > 0) {
+      this.crouch -= dt;
+      if (this.crouch <= 0) {
+        // spring at where you are now, far enough to land on you (up to 7 blocks)
+        const d = Math.hypot(player.x - this.x, player.z - this.z);
+        this.spring(Math.atan2(-(player.x - this.x), -(player.z - this.z)), Math.min(7, d) / 0.75, 8 + Math.max(0, Math.min(3, player.y - this.y)) * 1.6);
+        this.struck = false;
+        this.fx?.sound('bogtoad', { pos: this, pitch: 1.4 });
+      }
+      return;
+    }
+    if (this.onGround && this.leapCooldown <= 0 && playerDist < 9 && this.canSee(player)) this.crouch = TOAD_CROUCH;
+  }
+
+  // a jump along heading yaw: forward speed, upward speed
+  spring(yaw, fwd, up) {
+    this.yaw = this.targetYaw = yaw;
+    this.vx = -Math.sin(yaw) * fwd;
+    this.vz = -Math.cos(yaw) * fwd;
+    this.vy = up;
+    this.dashSpeed = fwd;   // (held through the air: the steering doesn't brake it)
+    this.moving = true;
+    this.airborne = true;
+    this.leapCooldown = 0.5;
+  }
+
+  damage(amount, source) {
+    const hit = super.damage(amount, source);
+    if (hit) this.crouch = 0;   // a blow breaks the wind-up
+    return hit;
+  }
+
+  // a lily pad it was sitting on, sometimes; and a little bone meal
+  onDeath() {
+    const drops = [{ id: I.BONE_MEAL, count: (Math.random() * 2) | 0 }];
+    if (Math.random() < 0.3) drops.push({ id: B.LILY_PAD, count: 1 });
     this.dropFn?.(drops);
   }
 }

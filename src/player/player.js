@@ -12,7 +12,7 @@ import { B } from '../blocks/blocks.js';
 import { itemInfo, makeStack, maxStack, isKnownItem } from '../items/items.js';
 
 // damage from monsters scales with difficulty (Game sets mobDamageScale)
-const MOB_DAMAGE = new Set(['zombie', 'husk', 'drowned', 'skeleton', 'spider', 'dog', 'brute', 'bonearcher', 'broodmother', 'spiderling', 'polarbear', 'goat', 'scorpion', 'crab', 'knight', 'captain', 'cinderhound', 'drake', 'fireball', 'dragon', 'dragonfire']);   // (explosions hurt at any difficulty)
+const MOB_DAMAGE = new Set(['zombie', 'husk', 'drowned', 'skeleton', 'spider', 'dog', 'brute', 'bonearcher', 'broodmother', 'spiderling', 'polarbear', 'goat', 'scorpion', 'crab', 'rimewalker', 'bogtoad', 'knight', 'captain', 'cinderhound', 'drake', 'fireball', 'dragon', 'dragonfire']);   // (explosions hurt at any difficulty)
 const UNARMORED_DAMAGE = new Set(['fall', 'starve', 'drown', 'void', 'command', 'fire', 'freeze', 'poison']);
 const LEATHER = new Set([I.LEATHER_HELMET, I.LEATHER_CHESTPLATE, I.LEATHER_LEGGINGS, I.LEATHER_BOOTS]);
 const SOFT_LANDING = new Set([B.HAY_BALE, B.WOOL, B.BED]);
@@ -410,6 +410,19 @@ export class Player {
         if (this.health > floor) this.damage(1, 'freeze');
       }
     } else this.freezeTimer = 0;
+  }
+
+  // A sudden cold (a rimewalker's touch): leather keeps a fifth of it out a
+  // piece, as with the weather's; warns once, as the weather's chill does.
+  chill(amount) {
+    if (this.dead || this.mode === GAMEMODE_CREATIVE) return;
+    amount *= 1 - 0.2 * this.armor.filter((s) => s && LEATHER.has(s.id)).length;
+    const before = this.freeze ?? 0;
+    this.freeze = Math.min(1, before + amount);
+    if (before < 0.3 && this.freeze >= 0.3 && !this.coldWarned) {
+      this.coldWarned = true;
+      this.events.dispatchEvent(new CustomEvent('cold'));
+    }
   }
 
   addExhaustion(v) {

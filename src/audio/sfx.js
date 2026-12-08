@@ -11,7 +11,7 @@ const CATEGORY = {
   zombie: 'mobs', skeleton: 'mobs', spider: 'mobs', mobhurt: 'mobs', mobdeath: 'mobs', shoot: 'mobs', spawner: 'mobs',
   roar: 'mobs', pig: 'mobs', cow: 'mobs', sheep: 'mobs', chicken: 'mobs', dog: 'mobs', cat: 'mobs', dolphin: 'mobs', whale: 'mobs',
   goat: 'mobs', duck: 'mobs', horse: 'mobs', hoof: 'mobs', panda: 'mobs', sloth: 'mobs', capybara: 'mobs', polarbear: 'mobs',
-  camel: 'mobs', seagull: 'mobs', pelican: 'mobs', scorpion: 'mobs', crab: 'mobs',
+  camel: 'mobs', seagull: 'mobs', pelican: 'mobs', scorpion: 'mobs', crab: 'mobs', bogtoad: 'mobs', tortoise: 'mobs',
   clang: 'mobs', shieldbreak: 'mobs', fireball: 'mobs', drake: 'mobs', dragon: 'mobs', wingbeat: 'mobs', breath: 'mobs',
 };
 // how far away a positioned sound can still be heard (blocks)
@@ -522,6 +522,13 @@ export class Sfx {
         break;
       case 'crab':     // a clack-clack of claws
         for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) this.later(() => this.noise({ freq: 2600 * detune, q: 4, dur: 0.03, gain: 0.07, type: 'bandpass' }), i * 110);
+        break;
+      case 'bogtoad':  // a deep, throaty croak: a burst of quick low pulses
+        for (let i = 0; i < 4; i++) this.later(() => this.tone({ freq: 78 * detune, endFreq: 64 * detune, dur: 0.06, gain: 0.16, type: 'square' }), i * 70);
+        this.noise({ freq: 220 * detune, q: 2, dur: 0.3, gain: 0.06, type: 'bandpass' });
+        break;
+      case 'tortoise': // a soft, breathy hiss (quiet: it's a tortoise)
+        this.noise({ freq: 1800 * detune, q: 0.7, dur: 0.4, gain: 0.04, type: 'bandpass' });
         break;
       case 'scorpion': // a dry rattle of claws and legs
         for (let i = 0; i < 5; i++) this.later(() => this.noise({ freq: (4200 + Math.random() * 1500) * detune, q: 2, dur: 0.02, gain: 0.06, type: 'bandpass' }), i * 40 + Math.random() * 20);
