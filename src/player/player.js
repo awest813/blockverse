@@ -651,5 +651,7 @@ export class Player {
     this.fireTime = secs(d.fireTime, 30); this.poisonTime = secs(d.poisonTime, 30);
     this.freeze = secs(d.freeze, 1); this.warmTime = secs(d.warmTime, 600); this.fireWard = secs(d.fireWard, 600);
     this.dead = this.health <= 0;
+    // the HUD drew the hotbar before the save arrived: have it draw again
+    this.events.dispatchEvent(new CustomEvent('inventory', { detail: { loaded: true } }));
   }
 }

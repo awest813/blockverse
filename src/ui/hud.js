@@ -84,7 +84,10 @@ export class Hud {
 
     // remember counts so pickups can flash the slot that grew
     this._counts = new Array(9).fill(0);
-    player.events.addEventListener('inventory', () => this.renderHotbar());
+    player.events.addEventListener('inventory', (e) => {
+      if (e.detail?.loaded) this._primed = false;   // (a save just loaded: nothing was picked up)
+      this.renderHotbar();
+    });
     this.renderHotbar();
     this.renderStats();
   }

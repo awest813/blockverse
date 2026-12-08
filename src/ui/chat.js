@@ -133,7 +133,10 @@ export class Chat {
     this.logEl.appendChild(el);
     while (this.logEl.children.length > 30) this.logEl.firstChild.remove();
     // fade out of the HUD but stay in the log, visible again while chat is open
+    // (and once faded, gives up its row, so a short-lived line between
+    // longer ones doesn't leave a gap)
     setTimeout(() => el.classList.add('faded'), ms);
+    setTimeout(() => el.classList.add('gone'), ms + 1000);
   }
 
   submit(text) {

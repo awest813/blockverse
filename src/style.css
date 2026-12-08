@@ -316,6 +316,7 @@ html, body {
 }
 #chat-log .msg.faded { opacity: 0; }
 #chat-log.open .msg { opacity: 1; transition: none; }
+#chat-log:not(.open) .msg.gone { display: none; }
 
 #chat-input-row {
   position: absolute; left: 8px; right: 8px; bottom: 104px;
@@ -667,6 +668,9 @@ html, body {
 }
 /* #ui-root is zoomed by --gui, so divide the viewport by it to get the real room left */
 .settings-panel { max-height: max(160px, min(680px, calc(100vh / (var(--gui) * var(--mz, 1)) - 190px))); overflow-y: auto; }   /* (tall phones show more at once) */
+/* when there's more below, the list fades out at its foot rather than
+   slicing a row in half */
+.settings-panel.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); }
 /* (the visible height on mobile browsers, whose toolbars come and go) */
 .settings-panel { max-height: max(160px, min(680px, calc(100dvh / (var(--gui) * var(--mz, 1)) - 190px))); }
 .setting-row { display: flex; align-items: center; gap: 12px; min-height: 32px; }
@@ -697,6 +701,8 @@ html, body {
   cursor: pointer;
 }
 .toggle:hover, .keybind:hover { border-color: #999; }
+/* the settings' option buttons all one width, so they line up in a column */
+.setting-row .toggle { min-width: 160px; }
 .toggle[aria-pressed="true"] { background: #3f6e2a; border-color: var(--accent); }
 .keybind.changed { color: #ffd83d; }
 .keybind.conflict { border-color: #e53935; color: #ff8a80; }
@@ -788,6 +794,10 @@ html, body {
 /* menus and containers on top: fade the chat log and toasts behind them */
 #hud:has(~ #ui-root > .screen) #chat-log,
 #hud:has(~ #ui-root > .screen) #toasts { opacity: 0.18; transition: opacity 0.15s; }
+/* (behind a full menu, like pause, settings or death, hidden outright: on a
+   phone the log sits up top, right behind the menu's title and rows) */
+#hud:has(~ #ui-root > .screen:not(.container-screen)) #chat-log,
+#hud:has(~ #ui-root > .screen:not(.container-screen)) #toasts { opacity: 0; }
 .keybind-clash { display: block; font-size: 11px; color: #ff9a8a; }
 
 /* keyboard / gamepad focus on in-game panels */

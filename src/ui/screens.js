@@ -740,12 +740,14 @@ export class Screens {
     const el = this.screen(inGame ? 'screen dim' : 'screen menu-bg');
     this.current = inGame ? 'settings-pause' : 'settings';
     this.settingsBack = back;
+    // key bindings only where there's a keyboard (a touch-only phone has no use for them)
+    const hasKeyboard = !window.matchMedia || window.matchMedia('(any-pointer: fine)').matches;
     this.heading(el, 'Settings');
 
     const tabs = document.createElement('div');
     tabs.className = 'tabs';
     tabs.setAttribute('role', 'tablist');
-    for (const [id, label] of [['general', 'Video & Sound'], ['controls', 'Controls']]) {
+    for (const [id, label] of [['general', 'Video'], ['sound', 'Sound'], ['controls', 'Controls']]) {
       const t = this.btn(label, () => { if (id !== tab) this.showSettings(back, id, '.tab[aria-selected="true"]'); }, 'tab');
       t.setAttribute('role', 'tab');
       t.setAttribute('aria-selected', String(id === tab));
@@ -757,6 +759,10 @@ export class Screens {
     panel.className = 'settings-panel';
     panel.setAttribute('role', 'tabpanel');
     el.appendChild(panel);
+    // (fades out at its foot while there's more to scroll to)
+    const moreBelow = () => panel.classList.toggle('more', panel.scrollTop + panel.clientHeight < panel.scrollHeight - 2);
+    panel.addEventListener('scroll', moreBelow, { passive: true });
+    requestAnimationFrame(moreBelow);
 
     let n = 0;
     const row = (label, control, extra = null) => {
@@ -838,15 +844,13 @@ export class Screens {
       // graphics, Chromebooks) and brings it back when there's headroom
       cycle('Resolution', [['auto', 'Auto'], [1, 'Full'], [0.75, '75%'], [0.5, '50%']],
         () => s.renderScale ?? 'auto', (v) => { s.renderScale = v; });
+      // far chunks meshed lighter (flat light, no grass): a big saving on
+      // the GPU, little to see at that distance
+      cycle('Distant terrain', [['simplified', 'Simplified (faster)'], ['full', 'Full detail']],
+        () => s.farDetail ?? 'simplified', (v) => { s.farDetail = v; });
       cycle('Frame rate limit', [[0, 'Off'], [60, '60 FPS'], [30, '30 FPS (saves battery)']],
         () => s.maxFps ?? 0, (v) => { s.maxFps = v; });
-      const pct = (v) => (v === 0 ? 'Off' : `${Math.round(v * 100)}%`);
       slider('Brightness', 0, 1, 0.05, s.brightness, (v) => (v === 0 ? 'Moody' : v === 1 ? 'Bright' : `${Math.round(v * 100)}%`), (v) => { s.brightness = v; });
-      slider('Volume', 0, 1, 0.05, s.volume, pct, (v) => { s.volume = v; });
-      slider('· Blocks & world', 0, 1, 0.05, s.blockVolume, pct, (v) => { s.blockVolume = v; });
-      slider('· Creatures', 0, 1, 0.05, s.mobVolume, pct, (v) => { s.mobVolume = v; });
-      slider('· Player & menus', 0, 1, 0.05, s.uiVolume, pct, (v) => { s.uiVolume = v; });
-      slider('· Music', 0, 1, 0.05, s.musicVolume ?? 0.5, pct, (v) => { s.musicVolume = v; });
       const gi = Math.max(0, GUI_SCALES.indexOf(s.guiScale));
       slider('GUI scale', 0, GUI_SCALES.length - 1, 1, gi,
         (i) => (GUI_SCALES[i] ? `${GUI_SCALES[i] * 100}%` : `Auto (${Math.round(autoGuiScale() * 100)}%)`),
@@ -869,15 +873,23 @@ export class Screens {
       });
       row('Crosshair', cb);
       if (fullscreenSupported()) toggle('Fullscreen', isFullscreen(), (v) => setFullscreen(v));
+    } else if (tab === 'sound') {
+      const pct = (v) => (v === 0 ? 'Off' : `${Math.round(v * 100)}%`);
+      first = slider('Volume', 0, 1, 0.05, s.volume, pct, (v) => { s.volume = v; });
+      slider('· Blocks & world', 0, 1, 0.05, s.blockVolume, pct, (v) => { s.blockVolume = v; });
+      slider('· Creatures', 0, 1, 0.05, s.mobVolume, pct, (v) => { s.mobVolume = v; });
+      slider('· Player & menus', 0, 1, 0.05, s.uiVolume, pct, (v) => { s.uiVolume = v; });
+      slider('· Music', 0, 1, 0.05, s.musicVolume ?? 0.5, pct, (v) => { s.musicVolume = v; });
     } else {
-      first = slider('Mouse sensitivity', 0.2, 2.5, 0.05, s.sensitivity, (v) => `${(+v).toFixed(2)}×`, (v) => { s.sensitivity = v; });
-      toggle('Invert mouse Y', !!s.invertY, (v) => { s.invertY = v; });
-      this.renderKeybinds(panel, back);
+      // (these steer touch-drag look as well as the mouse)
+      first = slider('Look sensitivity', 0.2, 2.5, 0.05, s.sensitivity, (v) => `${(+v).toFixed(2)}×`, (v) => { s.sensitivity = v; });
+      toggle('Invert look Y', !!s.invertY, (v) => { s.invertY = v; });
+      if (hasKeyboard) this.renderKeybinds(panel, back);
     }
 
     const footer = document.createElement('div');
     footer.className = 'row';
-    if (tab === 'controls') {
+    if (tab === 'controls' && hasKeyboard) {
       footer.appendChild(this.btn('Reset Keys', () => {
         s.keys = {};
         this.applySettings();

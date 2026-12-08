@@ -3,7 +3,8 @@
 All keyboard controls below are defaults. Rebind them in **Settings → Controls**
 (click a key, press the new one; Esc cancels). Conflicting bindings are shown in
 red, and **Reset Keys** restores the defaults. Esc and 1–9 can't be rebound.
-The same tab has mouse sensitivity and **Invert mouse Y**.
+The same tab has **Look sensitivity** and **Invert look Y**, which apply to the
+mouse and to touch-drag look alike (on a touch-only device the tab shows just those).
 
 ## Controller
 
