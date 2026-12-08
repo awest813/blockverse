@@ -135,6 +135,7 @@ item(I.BEETROOT_SEEDS, 'beetroot_seeds', 'Beetroot Seeds', { places: B.BEETROOTS
 item(I.PUMPKIN_SEEDS, 'pumpkin_seeds', 'Pumpkin Seeds', { places: B.PUMPKIN_STEM_0 });
 item(I.EMBER_SHARD, 'ember_shard', 'Ember Shard', { burnTime: 120 });
 item(I.CINDER_PORK_RAW, 'cinder_pork_raw', 'Raw Cinder Pork', { food: 3, sat: 1.8 });
+item(I.GLASS_JAR, 'glass_jar', 'Glass Jar', {});
 item(I.CINDER_PORK_ROAST, 'cinder_pork_roast', 'Cinder Pork Roast', { food: 9, sat: 14 });
 item(I.SCORCH_PEPPER, 'scorch_pepper', 'Scorch Pepper', { food: 1, sat: 0.6, places: B.PEPPERS_0, warms: 30 });
 item(I.HONEY_BOWL, 'honey_bowl', 'Bowl of Honey', { food: 6, sat: 2.4, stack: 1, returns: I.BOWL, cures: true });
@@ -329,6 +330,9 @@ const USES = new Map([
   [I.CINDER_PORK_ROAST, 'Smoky and filling: more than a porkchop'],
   [B.SLAG, 'Glassy black rock round the rims of cinder vents; slag brutes are made of it. Four make slag bricks'],
   [B.SLAG_BRICKS, 'A dark building stone'],
+  [B.EMBERBLOOM, 'Glows faintly in the Scorchlands\u2019 burnt forest. Makes orange dye; cinder boars love it'],
+  [I.GLASS_JAR, 'Use it on an ember moth to catch it'],
+  [B.MOTH_JAR, 'An ember moth in a jar: a small light that stands on a block or hangs under one.'],
   [B.EMBER_LANTERN, 'Burns an ember shard instead of oil: stands on a block or hangs under one'],
   [B.SMOULDERING_ASH, 'Ash with embers still alive underneath, out on the Scorchlands\u2019 wastes: it glows faintly'],
   [B.EMBER_CRYSTAL, 'Glows on the floors of the Scorchlands\u2019 caves. Breaks into ember shards'],

@@ -102,6 +102,8 @@ export class Hints {
         'Ember shards', 'From ember crystals in the caves here (and cinder wisps). They burn half as long again as coal; with a stick they make 8 torches; 4 make glowstone.'],
       ['cinderboar', () => g.entities.mobs.some((m) => m.kind === 'cinderboar' && !m.dead && Math.hypot(m.x - p.x, m.z - p.z) < 14), I.CINDER_PORK_RAW,
         'Cinder boars', 'Good eating, roasted. But hit one and the whole sounder charges you. Scorch peppers breed them.'],
+      ['embermoth', () => g.entities.mobs.some((m) => m.kind === 'embermoth' && !m.dead && Math.hypot(m.x - p.x, m.z - p.z) < 10), I.GLASS_JAR,
+        'Ember moths', `Harmless, and drawn to a torch in your hand. ${cap(k('use'))} a glass jar on one to catch it: a moth jar is a little light to set down or hang.`],
       ['slagbrute', () => g.entities.mobs.some((m) => m.kind === 'slagbrute' && !m.dead && Math.hypot(m.x - p.x, m.z - p.z) < 16), B.SLAG,
         'Slag brute', 'Slow and very hard to hurt. When its fists go up, step back: the slam throws you clear. You can walk away from it.'],
       ['drake-egg', () => has([I.DRAKE_EGG]), I.DRAKE_EGG,

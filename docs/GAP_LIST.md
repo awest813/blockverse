@@ -253,6 +253,9 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Cinder boars in the burnt forest (sounders of two or three, any difficulty): hit one and every boar within 10 blocks charges; cinder pork (roasts to 9 food, more than a porkchop; sells, cooks in pots); scorch peppers breed them; penned ones are kept
 - [x] Ember moths over lava, slag and smouldering ash: harmless, glowing, gather round a torch, lantern, candle or glowstone in your hand
 - [x] Hints for the first cinder boar and slag brute
+- [x] Glass jars (3 glass make 2) catch ember moths: a moth jar, light 12, stands or hangs like a lantern; a hint for the first moth
+- [x] (Scorchlands version 4) emberblooms (light 7) in drifts on the forest floor, from a noise and rolls of their own (version 3 checked unchanged block for block): orange dye, and they breed cinder boars
+- [x] Cinder boars, slag brutes and ember moths named properly in the ledger and when you feed one the wrong food
 - [x] Older Scorchlands keep their land exactly (version 3's rolls all come from seeds of their own; checked block for block against version 2)
 
 ## Compared with other open-source voxel games (Luanti/Minetest Game, VoxeLibre, ClassiCube…)

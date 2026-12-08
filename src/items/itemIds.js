@@ -200,4 +200,5 @@ export const I = {
   EMBER_SHARD: 442,        // from ember crystals and cinder wisps: long-burning fuel, torches, glowstone
   CINDER_PORK_RAW: 443,    // from cinder boars
   CINDER_PORK_ROAST: 444,
+  GLASS_JAR: 445,          // catches an ember moth (a moth jar)
 };

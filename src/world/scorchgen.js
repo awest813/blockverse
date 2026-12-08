@@ -21,7 +21,7 @@ import { WorldGen, BIOME } from './worldgen.js';
 // veins of gold in the rock, and cinder vents (small cones with a glowing
 // throat of lava) out on the ash wastes. (Every roll the new things make
 // comes from seeds of their own, so nothing older moves.)
-export const SCORCH_LATEST = 3;
+export const SCORCH_LATEST = 4;
 export const LAVA_LEVEL = 38;   // lava lakes fill up to here
 
 // castles: at most one per CELL×CELL chunks, its middle kept well inside
@@ -295,6 +295,7 @@ export class ScorchGen {
         for (const f of this.features(ncx, ncz)) this.applyFeature(blocks, cx, cz, f, entities);
       }
     }
+    if (this.version >= 4) this.blooms(blocks, cx, cz, heightMap);
     return { blocks, heightMap, biomeMap, entities };
   }
 
@@ -351,6 +352,27 @@ export class ScorchGen {
 
   // (version 3) what's down in the rock: veins of gold, and ember crystals
   // on the floors of the caves (thick in some, few or none in others)
+  // (version 4) emberblooms in drifts across the burnt forest floor, thick
+  // in some glades and none in others (a noise of their own, and rolls from
+  // a seed of their own: nothing else moves)
+  blooms(blocks, cx, cz, heightMap) {
+    const rng = coordRng(this.featureSeed, cx, cz, 336);
+    const [ox, oz] = this.o;
+    for (let x = 0; x < CHUNK_X; x++) {
+      for (let z = 0; z < CHUNK_Z; z++) {
+        const roll = rng();
+        const wx = cx * CHUNK_X + x, wz = cz * CHUNK_Z + z;
+        const drift = this.patches.fbm2(wx / 14 + oz + 90, wz / 14 + ox + 30, 2);
+        if (drift < 0.24 || roll > (drift - 0.24) * 3.2) continue;
+        const h = heightMap[x * CHUNK_Z + z];
+        if (h + 1 >= CHUNK_Y) continue;
+        const ground = blocks[blockIndex(x, h, z)];
+        if ((ground !== B.ASHEN_GRASS && ground !== B.SMOULDERING_ASH) || blocks[blockIndex(x, h + 1, z)] !== B.AIR) continue;
+        blocks[blockIndex(x, h + 1, z)] = B.EMBERBLOOM;
+      }
+    }
+  }
+
   underground(blocks, cx, cz, heightMap) {
     const rng = coordRng(this.featureSeed, cx, cz, 333);
     for (let a = 0; a < 3; a++) {

@@ -493,7 +493,7 @@ const LIGHTS = new Set([B.TORCH, B.LANTERN, B.EMBER_LANTERN, B.GLOWSTONE, B.CAND
 export class EmberMoth extends Flier {
   constructor(scene, world, x, y, z) {
     super(scene, world, x, y, z);
-    this.kind = 'embermoth';
+    this.kind = 'embermoth'; this.label = 'ember moth';
     this.hostile = false;
     this.w = 0.4; this.h = 0.3;
     this.health = 2;
@@ -544,6 +544,17 @@ export class EmberMoth extends Flier {
       const want = this.groundBelow() + 1.5 + Math.random() * 3;
       this.targetVy = clamp((want - this.y) * 0.8, -1.5, 1.5);
     }
+  }
+
+  // a glass jar catches it: a moth jar, a light to take home
+  interact(player, held) {
+    if (held?.id !== I.GLASS_JAR) return false;
+    if (player.mode !== GAMEMODE_CREATIVE) player.consumeHeld(1);
+    if (player.give(B.MOTH_JAR, 1) > 0) this.dropFn?.([{ id: B.MOTH_JAR, count: 1 }]);
+    player.events?.dispatchEvent(new CustomEvent('inventory'));
+    this.fx?.sound?.('pickup', { pos: this });
+    this.kill();
+    return true;
   }
 
   damage(amount, source) {
@@ -758,7 +769,7 @@ const BOAR_HEALTH = 14;
 export class CinderBoar extends Animal {
   constructor(scene, world, x, y, z) {
     super(scene, world, x, y, z);
-    this.kind = 'cinderboar';
+    this.kind = 'cinderboar'; this.label = 'cinder boar';
     this.w = 0.9; this.h = 0.95;
     this.health = BOAR_HEALTH;
     this.speed = 1.3;
@@ -767,6 +778,7 @@ export class CinderBoar extends Animal {
     this.ambientSound = 'boar';
     this.hurtSound = 'boar';
     this.breedItem = I.SCORCH_PEPPER;
+    this.breedAlso = [B.EMBERBLOOM];
     this.charge = null;    // {phase: 'aim' | 'run', t, dir}
     this.grudge = 0;       // seconds left wanting to charge whoever hit it (or one of its sounder)
   }

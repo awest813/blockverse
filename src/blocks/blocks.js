@@ -170,6 +170,8 @@ export const B = {
   SLAG: 185,             // (Scorchlands 3) glassy black rock on vent rims; slag brutes are made of it
   SLAG_BRICKS: 186,      // slag, cut and laid
   EMBER_LANTERN: 187,    // a lantern burning an ember shard: needs no oil
+  EMBERBLOOM: 188,       // (Scorchlands 4) a glowing flower of the burnt forest: orange dye, boars love it
+  MOTH_JAR: 189,         // an ember moth caught in a glass jar: a little light
 };
 
 // Tool classes
@@ -436,6 +438,7 @@ reg(def(B.BEEHIVE, 'beehive', 'Beehive', {
   hardness: 0.6, tool: TOOL_AXE, sound: 'wood', textures: { top: 'beehive_top', bottom: 'beehive_top', side: 'beehive_side', front: 'beehive_front' },
 }));
 reg(def(B.CORNFLOWER, 'cornflower', 'Cornflower', { solid: false, render: R_CROSS, opacity: 0, hardness: 0.05, sound: 'leaf' }));
+reg(def(B.EMBERBLOOM, 'emberbloom', 'Emberbloom', { solid: false, render: R_CROSS, opacity: 0, lightEmit: 7, hardness: 0.05, sound: 'leaf' }));
 for (let stage = 0; stage < 4; stage++) {
   // a berry bush: picked, not cut down (breaking a ripe one gives its berries too)
   reg(def(B.BERRY_BUSH_0 + stage, `berry_bush_${stage}`, 'Berry Bush', {
@@ -609,6 +612,11 @@ reg(def(B.LANTERN, 'lantern', 'Lantern', {
 reg(def(B.EMBER_LANTERN, 'ember_lantern', 'Ember Lantern', {
   solid: false, render: R_SHAPE, shape: 'lantern', opacity: 0, lightEmit: 15, hardness: 0.5, tool: TOOL_PICKAXE, sound: 'glass',
   textures: 'ember_lantern', icon: 'ember_lantern',
+}));
+// a glass jar with an ember moth fluttering inside: stands or hangs like a lantern
+reg(def(B.MOTH_JAR, 'moth_jar', 'Moth Jar', {
+  solid: false, render: R_SHAPE, shape: 'lantern', opacity: 0, lightEmit: 12, hardness: 0.3, sound: 'glass',
+  textures: 'moth_jar', icon: 'moth_jar',
 }));
 reg(def(B.LILY_PAD, 'lily_pad', 'Lily Pad', { solid: false, render: R_SHAPE, shape: 'pad', opacity: 0, hardness: 0, sound: 'leaf', icon: 'lily_pad' }));
 reg(def(B.SNOW_LAYER, 'snow_layer', 'Snow', {

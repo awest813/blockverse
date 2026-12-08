@@ -652,6 +652,15 @@ function flower(ctx, rng, petal, center) {
 tile('dandelion', (ctx, rng) => flower(ctx, rng, [240, 214, 42], [200, 160, 30]));
 tile('poppy', (ctx, rng) => flower(ctx, rng, [214, 48, 48], [40, 40, 40]));
 tile('cornflower', (ctx, rng) => flower(ctx, rng, [70, 100, 220], [40, 50, 120]));
+// emberbloom: a charred stem under a cup of glowing orange petals
+tile('emberbloom', (ctx) => {
+  const stem = [46, 38, 36], leaf = [70, 54, 48], pet = [255, 120, 36], petL = [255, 196, 90], core = [255, 240, 190];
+  for (let y = 15; y > 7; y--) px(ctx, 8, y, stem);
+  px(ctx, 7, 12, leaf); px(ctx, 6, 11, leaf); px(ctx, 9, 10, leaf); px(ctx, 10, 9, leaf);
+  rect(ctx, 5, 4, 6, 3, pet); rect(ctx, 6, 7, 4, 1, pet);
+  px(ctx, 5, 3, pet); px(ctx, 10, 3, pet); px(ctx, 7, 2, petL); px(ctx, 8, 2, petL);
+  rect(ctx, 7, 4, 2, 2, core); px(ctx, 6, 5, petL); px(ctx, 9, 5, petL);
+});
 // berry bushes: a low tangle of leaves, red berries once ripe; rice: tall
 // thin stalks, nodding heads of grain when ripe
 for (let stage = 0; stage < 4; stage++) {
@@ -1342,6 +1351,21 @@ tile('lantern', (ctx) => {
   rect(ctx, 5, 9, 6, 7, iron);                     // body frame
   rect(ctx, 6, 10, 4, 5, glow);
   rect(ctx, 7, 11, 2, 3, glowL);
+});
+// moth jar: a glass jar with a lid and a glowing moth inside (laid out like a lantern)
+tile('moth_jar', (ctx) => {
+  const glass = [190, 206, 214], glassD = [130, 148, 160], lid = [120, 86, 54], moth = [255, 150, 50], mothL = [255, 222, 140];
+  rect(ctx, 6, 7, 4, 2, lid); rect(ctx, 6, 7, 4, 1, [150, 110, 70]);
+  rect(ctx, 5, 9, 6, 7, glassD);
+  rect(ctx, 6, 9, 4, 6, glass);
+  px(ctx, 6, 11, moth); px(ctx, 9, 11, moth); px(ctx, 7, 12, mothL); px(ctx, 8, 12, mothL); px(ctx, 6, 12, moth); px(ctx, 9, 12, moth);
+});
+tile('glass_jar', (ctx) => {
+  const glass = [190, 206, 214], glassD = [120, 140, 152], glassL = [236, 244, 248];
+  rect(ctx, 5, 3, 6, 2, glassD);
+  rect(ctx, 4, 5, 8, 10, glassD);
+  rect(ctx, 5, 5, 6, 9, glass);
+  rect(ctx, 6, 6, 1, 6, glassL);
 });
 // ember lantern: a charred-iron frame round an ember's orange glow
 tile('ember_lantern', (ctx) => {

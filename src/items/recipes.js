@@ -206,6 +206,8 @@ shaped(I.GOLDEN_APPLE, 1, ['GGG', 'GAG', 'GGG'], { G: [I.GOLD_INGOT], A: [I.APPL
 shaped(B.BRICKS, 1, ['XX', 'XX'], { X: [I.BRICK_ITEM] });
 shaped(B.GLOWSTONE, 1, ['XX', 'XX'], { X: [I.REDSTONE_DUST] });
 shaped(B.GLOWSTONE, 1, ['XX', 'XX'], { X: [I.EMBER_SHARD] });
+shaped(I.GLASS_JAR, 2, ['G.G', '.G.'], { G: [B.GLASS] });
+shapeless(I.ORANGE_DYE, 2, [[B.EMBERBLOOM]]);
 shaped(B.SLAG_BRICKS, 4, ['XX', 'XX'], { X: [B.SLAG] });
 shaped(B.EMBER_LANTERN, 2, ['.I.', 'GEG', '.C.'], { I: [I.IRON_INGOT], G: [B.GLASS_PANE], E: [I.EMBER_SHARD], C: [B.CHARRED_PLANKS] });
 shapeless(B.MOSSY_COBBLE, 1, [[B.COBBLESTONE], [I.WHEAT_SEEDS]]);
