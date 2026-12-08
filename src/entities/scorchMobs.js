@@ -304,7 +304,8 @@ export class CinderWisp extends Flier {
       this.dashSpeed = 7;
       this.flyTo(player.x, player.y + 1, player.z, 6);
       if (this.dist3(player) < 1.2 + this.w && this.meleeHit(player, this.meleeDamage ?? 2, this.kind)) {
-        if (player.mode !== GAMEMODE_CREATIVE) player.fireTime = Math.max(player.fireTime ?? 0, 3);
+        // (a short burn, like a fireball's: there's no water here to put it out)
+        if (player.mode !== GAMEMODE_CREATIVE) player.fireTime = Math.max(player.fireTime ?? 0, 1.5);
         this.endDart();
       } else if (this.stateTime <= 0) this.endDart();
       return;
