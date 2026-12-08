@@ -2068,6 +2068,7 @@ export class Game {
   applySettings(s) {
     this.settings = s;   // (shared with the settings screen; /rd writes to it)
     this.world.renderDistance = s.renderDistance;
+    this.world.farDetail = s.farDetail === 'full' ? 'full' : 'simplified';
     this.world.centerCx = Infinity; // force re-stream at the new radius
     this.baseFov = s.fov;
     this.camera.fov = s.fov;

@@ -17,6 +17,7 @@ export class World {
     this.seed = seed;
     this.atlas = atlas;
     this.renderDistance = renderDistance;
+    this.farDetail = 'simplified';   // or 'full': every chunk at full detail (see lodStart)
     this.loadChunk = loadChunk;           // async (cx, cz) => {blocks, meta, blockEntities}|null
     this.onChunkEvicted = onChunkEvicted; // (chunk) => void  (save hook)
 
@@ -235,6 +236,20 @@ export class World {
       }
     }
 
+    // chunks that have crossed the near/far line since they were meshed are
+    // remeshed at the other level of detail (looked at when you change
+    // chunk; with a chunk's grace either side, so pacing over a chunk border
+    // doesn't remesh it over and over)
+    if (pcx !== this._lodCx || pcz !== this._lodCz || this._lodStartWas !== this.lodStart) {
+      this._lodCx = pcx; this._lodCz = pcz; this._lodStartWas = this.lodStart;
+      const L = this.lodStart;
+      for (const [key, c] of this.chunks) {
+        if (!c.mesh) continue;
+        const d = Math.max(Math.abs(c.cx - pcx), Math.abs(c.cz - pcz));
+        if ((c.meshLod === 1 && d < L) || (c.meshLod === 0 && d > L)) this.dirtyMeshes.add(key);
+      }
+    }
+
     // mesh rebuilds: nearest dirty chunks first, budgeted
     if (this.dirtyMeshes.size) {
       // chunks just outside the view stay queued until they come into range;
@@ -352,9 +367,28 @@ export class World {
     }
   }
 
+  // Chebyshev distance (in chunks) from which chunks are meshed at the far
+  // level of detail: about the farther two fifths of the view (none with
+  // far detail set to full)
+  get lodStart() {
+    return this.farDetail === 'full' ? Infinity : Math.max(4, Math.round(this.renderDistance * 0.6));
+  }
+
+  // the level of detail a chunk is meshed at, from where you are now
+  lodFor(chunk) {
+    const pcx = this.centerCx, pcz = this.centerCz;
+    if (!Number.isFinite(pcx)) return 0;
+    const d = Math.max(Math.abs(chunk.cx - pcx), Math.abs(chunk.cz - pcz));
+    const L = this.lodStart;
+    // (on the line itself it keeps what it has)
+    return d > L || (d === L && chunk.meshLod === 1) ? 1 : 0;
+  }
+
   rebuildMesh(chunk) {
+    const lod = this.lodFor(chunk);
     this.disposeChunkMesh(chunk);
-    const { opaqueGeo, waterGeo } = buildChunkGeometry(this, chunk, this.atlas);
+    const { opaqueGeo, waterGeo } = buildChunkGeometry(this, chunk, this.atlas, lod);
+    chunk.meshLod = lod;
     const mesh = { opaque: null, water: null };
     // geometry bounds are local: the mesh itself sits at the chunk origin
     const sphere = new THREE.Sphere(

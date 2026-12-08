@@ -1,5 +1,12 @@
 // Chunk mesher: culled faces, per-vertex ambient occlusion, smooth lighting
 // sampled from the voxel light grids, texture-array UVs.
+//
+// Far-off chunks are meshed at a lighter level of detail (lod 1): each cube
+// face lit flat from the cell it looks into, with no ambient occlusion (so
+// whole hillsides and walls come out alike and the greedy merge joins them
+// into a few big quads), no grass and flowers, and no faces looking into
+// sealed dark caves (sky and block light both nil: there's no seeing them
+// from that far). Slabs, stairs, torches, water and lava are as up close.
 
 import * as THREE from 'three';
 import { CHUNK_X, CHUNK_Y, CHUNK_Z } from '../core/constants.js';
@@ -207,16 +214,16 @@ function clearMerge() {
   mLayer.fill(-1);
 }
 
-export function buildChunkGeometry(world, chunk, atlas) {
+export function buildChunkGeometry(world, chunk, atlas, lod = 0) {
   try {
-    return buildChunkGeometryInner(world, chunk, atlas);
+    return buildChunkGeometryInner(world, chunk, atlas, lod);
   } catch (err) {
     clearMerge();
     throw err;
   }
 }
 
-function buildChunkGeometryInner(world, chunk, atlas) {
+function buildChunkGeometryInner(world, chunk, atlas, lod) {
   const opaque = opaqueBuilder.reset();
   const water = waterBuilder.reset();
 
@@ -276,6 +283,9 @@ function buildChunkGeometryInner(world, chunk, atlas) {
         const wx = baseX + x, wz = baseZ + z;
 
         if (render === R_CROSS || render === R_TORCH) {
+          // (far off, grass and flowers are left out: kelp still has its water)
+          if (lod && render === R_CROSS) { if (!info.waterlogged) continue; }
+          else {
           // two crossed quads, double-sided, lit from own cell
           const sky = getSky(wx, y, wz) / 15;
           const bl = getBlockLight(wx, y, wz) / 15;
@@ -293,6 +303,7 @@ function buildChunkGeometryInner(world, chunk, atlas) {
             const rev = [q[3], q[2], q[1], q[0]];
             const uvRev = [[0, 1], [1, 1], [1, 0], [0, 0]];
             opaque.quad(x, y, z, rev, uvRev, layer, lights, false, ct);
+          }
           }
           // kelp and seagrass stand in water: draw the water around them too
           if (!info.waterlogged) continue;
@@ -368,6 +379,14 @@ function buildChunkGeometryInner(world, chunk, atlas) {
 
           const layer = atlas.faceLayer(rid, f.face, orient);
 
+          if (lod) {
+            // far off: flat light from the cell it faces, no AO; and a face
+            // into a sealed cave (no light of either kind) isn't drawn
+            const ns = getSky(nx, ny, nz), nb = getBlockLight(nx, ny, nz);
+            if (ns === 0 && nb === 0 && target === opaque) continue;
+            const sky = (ns / 15) * f.shade, bl = (nb / 15) * f.shade;
+            for (let vi = 0; vi < 4; vi++) { lights[vi * 2] = sky; lights[vi * 2 + 1] = bl; aoVals[vi] = 3; }
+          } else
           // Per-vertex AO + smooth light
           for (let vi = 0; vi < 4; vi++) {
             const o = f.offs[vi];

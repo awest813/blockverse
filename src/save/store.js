@@ -305,6 +305,7 @@ export const DEFAULT_SETTINGS = {
   guiScale: 0,       // 0 = auto (fit the window), otherwise a multiplier
   renderScale: 'auto',   // 'auto' (follows the frame rate) | 1 | 0.75 | 0.5
   maxFps: 0,         // 0 = unlimited (display refresh), or 60 / 30
+  farDetail: 'simplified',   // far chunks' level of detail: 'simplified' | 'full'
   keys: {},          // action id -> KeyboardEvent.code overrides (see core/keybinds.js)
 };
 

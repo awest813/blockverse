@@ -180,6 +180,17 @@ same tile. The shader tiles the texture across a merged quad with
 Faces with any lighting gradient stay as single quads, so the image is
 unchanged.
 
+**Level of detail**: chunks at or beyond `world.lodStart` (about 0.6× the
+render distance, where the fog begins, and never closer than 4 chunks) are
+meshed at a far level: flat per-face light with no AO or smoothing (so the
+greedy merge fuses whole hillsides), no grass or flowers, and no faces looking
+into sealed dark pockets (unlit caves you can't see into from there). That
+cuts their triangles by about a third and their mesh time by about 40%, and
+inside the fog it's hard to tell apart. `world.update` remeshes chunks that
+cross the line when you change chunk, with a chunk's grace on the line itself
+so pacing back and forth doesn't churn. **Settings → Video → Distant terrain**
+(`farDetail`) can turn it off.
+
 **Lazy rebuilds**: an edit the player makes remeshes at once, but changes the
 world makes on its own (crops growing, saplings, farm machines) go through
 `world.deferred()` and wait (about a second for nearby chunks, a few seconds
