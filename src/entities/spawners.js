@@ -4,7 +4,7 @@
 // first time a player walks into the room it wakes a mini boss (bosses.js).
 // So does the cage in a Scorchlands castle's keep (guardian: true).
 // Block entity: {kind: 'spawner', mob: 'zombie' | 'skeleton' | 'spider' | 'knight', t,
-//                guardian?: true, boss?: 'awake' | 'defeated'}.
+//                guardian?: true, boss?: 'awake' | 'defeated', cap?: n (how many linger, default 4)}.
 
 import { B, isSolid } from '../blocks/blocks.js';
 import { CHUNK_Y, GAMEMODE_CREATIVE } from '../core/constants.js';
@@ -40,7 +40,7 @@ export function tickSpawners(game, dt) {
       st.t = 8 + Math.random() * 14;
       // (the cage rests while its guardian fights: a duel, not a crowd)
       if (game.entities.mobs.some((m) => m.boss && !m.dead && m.dying === undefined && m.home?.cage === `${x},${y},${z}`)) continue;
-      spawnAround(game, x, y, z, MOBS[st.mob] ?? Zombie);
+      spawnAround(game, x, y, z, MOBS[st.mob] ?? Zombie, st.cap ?? NEARBY_CAP);
     }
   }
 }
@@ -48,11 +48,12 @@ export function tickSpawners(game, dt) {
 // how the world entry names a cage (the Scorchlands' cages apart from home's)
 const cageKey = (game, x, y, z) => `${game.dimension === SCORCH ? 's:' : ''}${x},${y},${z}`;
 
-function spawnAround(game, x, y, z, Cls) {
+// (cap: how many may linger nearby; a watchtower's cage keeps it to two)
+function spawnAround(game, x, y, z, Cls, cap = NEARBY_CAP) {
   const mobs = game.entities.mobs;
   const near = mobs.filter((m) => m instanceof Cls && !m.dead && m.dying === undefined && Math.hypot(m.x - x, m.y - y, m.z - z) < 9).length;
-  if (near >= NEARBY_CAP) return;
-  const want = Math.min(NEARBY_CAP - near, 1 + (Math.random() < 0.5 ? 1 : 0));
+  if (near >= cap) return;
+  const want = Math.min(cap - near, 1 + (Math.random() < 0.5 ? 1 : 0));
   let made = 0;
   for (let attempt = 0; attempt < 10 && made < want; attempt++) {
     const sx = x + Math.round((Math.random() - 0.5) * 6);

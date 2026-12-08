@@ -419,7 +419,7 @@ export class ScorchGen {
     if (ci >= 0) entities.push([ci, { kind: 'chest', slots: loot }]);
     // the cage, in the corner by the door
     const si = put(wx + 1, wy, wz + 1, B.SPAWNER, false);
-    if (si >= 0) entities.push([si, { kind: 'spawner', mob: 'skeleton' }]);
+    if (si >= 0) entities.push([si, { kind: 'spawner', mob: 'skeleton', cap: 2 }]);   // (a lookout's pair of archers, not a dungeon's crowd)
     // fallen stones round its foot
     for (let i = 0; i < 5; i++) {
       const a = rng() * Math.PI * 2, d = 3.5 + rng() * 2.5;
