@@ -245,6 +245,7 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Cinder wisps, the Scorchlands' own monster (a quarter of its monster spawns, taken from the zombies, skeletons and spiders): circles at a distance, darts in to sear and set you alight (a 1.5 s burn, like a fireball's), retreats; frail; drops ember shards
 - [x] The ground: the wastes get outcrops of bare rock and patches of smouldering ash (faint light 6, tills like ash); the forest floor bald patches of ash
 - [x] Castle chests (version 3 castles only) can hold ember shards and scorched gold ore
+- [x] Watchtowers between the castles (about one in 35 chunks): a 5x5 shaft of scorched brick 12-16 tall with arrow slits, a ladder up the inside, a platform with broken battlements, a lantern and a chest on top, and a skeleton cage at the foot; trees, spires and vents keep clear, and arrivals never land in one
 - [x] Hints for the first cinder wisp and the first ember shard
 - [x] Older Scorchlands keep their land exactly (version 3's rolls all come from seeds of their own; checked block for block against version 2)
 

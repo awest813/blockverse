@@ -44,9 +44,16 @@ const CASTLE_LOOT = [
 // (version 3 adds to the end of the list, so older castles roll just what they did)
 const CASTLE_LOOT_V3 = [[I.EMBER_SHARD, 2, 6, 0.5], [B.SCORCHED_GOLD_ORE, 2, 5, 0.25]];
 
-function castleLoot(rng, version) {
+// a watchtower's chest: a lookout's kit, less than a castle's hoard
+const TOWER_LOOT = [
+  [I.ARROW, 4, 12, 0.6], [I.EMBER_SHARD, 2, 5, 0.6], [I.CHARCOAL, 2, 5, 0.5], [I.BREAD, 1, 3, 0.4],
+  [I.GOLD_INGOT, 1, 3, 0.35], [I.IRON_INGOT, 1, 3, 0.35], [I.BONE, 2, 5, 0.4], [I.SCORCH_PEPPER, 1, 3, 0.3],
+  [I.BOW, 1, 1, 0.15], [I.IRON_HELMET, 1, 1, 0.1], [I.GOLDEN_APPLE, 1, 1, 0.06],
+];
+
+function castleLoot(rng, version, table = version >= 3 ? [...CASTLE_LOOT, ...CASTLE_LOOT_V3] : CASTLE_LOOT) {
   const slots = new Array(27).fill(null);
-  for (const [id, lo, hi, chance] of version >= 3 ? [...CASTLE_LOOT, ...CASTLE_LOOT_V3] : CASTLE_LOOT) {
+  for (const [id, lo, hi, chance] of table) {
     if (rng() > chance) continue;
     let i = (rng() * 27) | 0;
     while (slots[i]) i = (i + 1) % 27;
@@ -84,6 +91,7 @@ export class ScorchGen {
     this.o = [0.25 + orng() * 0.5, 0.25 + orng() * 0.5];
     this.overworld = null;   // for a sapling someone plants here
     this.castles = new Map();
+    this.towers = new Map();
   }
 
   // The castle of the cell holding chunk (cx, cz), or null:
@@ -120,12 +128,60 @@ export class ScorchGen {
     return plan;
   }
 
-  // inside a castle's grounds or on the roost (where nothing else is built)
+  // inside a castle's grounds, on the roost or (version 3) by a watchtower
+  // (where nothing else is built, and nobody arrives)
   nearStructure(wx, wz) {
+    return this.nearCastleOrRoost(wx, wz) || (this.version >= 3 && this.nearTower(wx, wz));
+  }
+
+  nearCastleOrRoost(wx, wz) {
     const r = this.roost();
     if (Math.max(Math.abs(wx - r.x), Math.abs(wz - r.z)) <= STAIR_END + 3) return true;
     const c = this.castleIn(Math.floor(wx / CHUNK_X), Math.floor(wz / CHUNK_Z));
     return !!c && Math.max(Math.abs(wx - c.ox), Math.abs(wz - c.oz)) <= CLEAR_R;
+  }
+
+  // (version 3) The watchtower rooted in chunk (cx, cz), or null: a ruined
+  // tower of scorched brick, one in twenty-odd chunks, on dry ground clear of
+  // the castles and the roost. {wx, wz, wy (its floor), height, seed}
+  towerIn(cx, cz) {
+    const key = `${cx},${cz}`;
+    if (this.towers.has(key)) return this.towers.get(key);
+    if (this.towers.size > 2048) this.towers.clear();
+    let plan = null;
+    const rng = coordRng(this.featureSeed, cx, cz, 907);
+    if (rng() < 0.045) {
+      const wx = cx * CHUNK_X + 4 + ((rng() * 8) | 0), wz = cz * CHUNK_Z + 4 + ((rng() * 8) | 0);
+      const height = 12 + ((rng() * 5) | 0), seed = (rng() * 1e9) | 0;
+      // fairly level, dry ground all round its foot
+      const hs = [];
+      let ok = true;
+      for (const [dx, dz] of [[0, 0], [-3, -3], [3, -3], [-3, 3], [3, 3]]) {
+        const col = this.columnAt(wx + dx, wz + dz);
+        if (col.lava || col.h <= LAVA_LEVEL + 1) ok = false;
+        hs.push(Math.floor(col.h));
+      }
+      hs.sort((a, b) => a - b);
+      const wy = hs[2] + 1;
+      if (ok && hs[4] - hs[0] <= 4 && wy + height + 3 < CHUNK_Y && this.groundOk(wx, hs[2], wz)
+        && !this.nearCastleOrRoost(wx, wz) && Math.max(Math.abs(wx - this.roost().x), Math.abs(wz - this.roost().z)) > 40) {
+        plan = { wx, wz, wy, height, seed };
+      }
+    }
+    this.towers.set(key, plan);
+    return plan;
+  }
+
+  // within a few blocks of a watchtower (rooted in this chunk or a neighbour)
+  nearTower(wx, wz) {
+    const cx = Math.floor(wx / CHUNK_X), cz = Math.floor(wz / CHUNK_Z);
+    for (let x = cx - 1; x <= cx + 1; x++) {
+      for (let z = cz - 1; z <= cz + 1; z++) {
+        const t = this.towerIn(x, z);
+        if (t && Math.max(Math.abs(wx - t.wx), Math.abs(wz - t.wz)) <= 5) return true;
+      }
+    }
+    return false;
   }
 
   // The Scorch Dragon's roost: a mesa crowned with spires, 100-140 blocks
@@ -274,6 +330,11 @@ export class ScorchGen {
       const s = spot();
       if (s) out.push({ type: 'spire', wx: s.wx, wy: s.h, wz: s.wz, size: 3 + ((rng() * 7) | 0), seed: (rng() * 1e9) | 0 });
     }
+    // (version 3) now and then a ruined watchtower
+    if (this.version >= 3) {
+      const t = this.towerIn(cx, cz);
+      if (t) out.push({ type: 'tower', ...t });
+    }
     // (version 3) a cinder vent now and then out on the open wastes
     if (this.version >= 3 && centre.wastes > 0.4) {
       const vr = coordRng(this.featureSeed, cx, cz, 905);
@@ -318,6 +379,55 @@ export class ScorchGen {
           const below = blocks[blockIndex(x, y - 1, z)];
           if ((below === B.SCORCHED_STONE || below === B.SCORCHED_GOLD_ORE) && crng() < chance) blocks[i] = B.EMBER_CRYSTAL;
         }
+      }
+    }
+  }
+
+  // A ruined watchtower: a 5x5 shaft of scorched brick, a ladder up the
+  // inside of its back wall to a platform with broken battlements, where a
+  // lantern burns (seen over the dead trees) beside the lookout's chest. A
+  // cage of skeletons at its foot: archers to shoot at you as you climb.
+  // (Built a chunk at a time, like the castles: every chunk replays the same rolls.)
+  buildTower(put, f, rng, entities, get) {
+    const { wx, wz, wy, height: H } = f;
+    const brick = () => (rng() < 0.12 ? B.CHARRED_STONE : B.SCORCHED_BRICKS);
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        const x = wx + dx, z = wz + dz, edge = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+        // its footing, down to the land, and a brick floor
+        for (let yy = wy - 2; yy > wy - 9 && yy > 1; yy--) { const cur = get(x, yy, z); if (cur !== B.AIR && cur !== B.LAVA) break; put(x, yy, z, B.SCORCHED_STONE, false); }
+        put(x, wy - 1, z, B.SCORCHED_BRICKS, false);
+        for (let yy = wy; yy < wy + H; yy++) put(x, yy, z, edge ? brick() : B.AIR, false);
+        put(x, wy + H, z, B.SCORCHED_BRICKS, false);   // the platform
+        for (let yy = wy + H + 1; yy < wy + H + 5; yy++) put(x, yy, z, B.AIR, false);
+        // battlements, with gaps where they've fallen
+        if (edge && (Math.abs(dx) + Math.abs(dz)) % 2 === 0 && rng() < 0.75) put(x, wy + H + 1, z, brick(), false);
+      }
+    }
+    // the door (toward +z) and the way in, and arrow slits up the sides
+    for (let k = 0; k < 2; k++) { put(wx, wy + k, wz + 2, B.AIR, false); put(wx, wy + k, wz + 3, B.AIR, false); }
+    for (let yy = wy + 4; yy < wy + H - 1; yy += 3 + ((rng() * 2) | 0)) {
+      const [dx, dz] = [[2, 0], [-2, 0], [0, 2], [1, -2]][(rng() * 4) | 0];
+      put(wx + dx, yy, wz + dz, B.AIR, false);
+    }
+    // the ladder, up the inside of the back (-z) wall and through the platform
+    for (let yy = wy; yy <= wy + H; yy++) put(wx, yy, wz - 1, B.LADDER, false);
+    // up top: the lantern and the chest
+    put(wx - 1, wy + H + 1, wz + 1, B.LANTERN, false);
+    const loot = castleLoot(rng, this.version, TOWER_LOOT);   // (rolled whether or not this chunk holds it)
+    const ci = put(wx + 1, wy + H + 1, wz + 1, B.CHEST, false);
+    if (ci >= 0) entities.push([ci, { kind: 'chest', slots: loot }]);
+    // the cage, in the corner by the door
+    const si = put(wx + 1, wy, wz + 1, B.SPAWNER, false);
+    if (si >= 0) entities.push([si, { kind: 'spawner', mob: 'skeleton' }]);
+    // fallen stones round its foot
+    for (let i = 0; i < 5; i++) {
+      const a = rng() * Math.PI * 2, d = 3.5 + rng() * 2.5;
+      const x = Math.round(wx + Math.cos(a) * d), z = Math.round(wz + Math.sin(a) * d);
+      for (let yy = wy + 3; yy > wy - 4; yy--) {
+        const cur = get(x, yy, z);
+        if (cur === -1) break;
+        if (cur !== B.AIR) { if (cur !== B.LAVA && cur !== B.CHARRED_LEAVES) put(x, yy + 1, z, brick()); break; }
       }
     }
   }
@@ -544,6 +654,8 @@ export class ScorchGen {
       if (rng() < 0.5) put(f.wx, f.wy + h, f.wz, B.CHARRED_LEAVES);
     } else if (f.type === 'stump') {
       for (let i = 0; i < f.tall; i++) put(f.wx, f.wy + i, f.wz, i === f.tall - 1 ? B.SMOULDERING_STUMP : B.CHARRED_LOG, false);
+    } else if (f.type === 'tower') {
+      this.buildTower(put, f, rng, entities, get);
     } else if (f.type === 'vent') {
       // a cinder vent: a squat cone of scorched stone, flecked with charred
       // stone, round a throat of lava open to the sky
