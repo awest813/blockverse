@@ -19,12 +19,20 @@
 // 12 in a row; not bedrock, chests and the like, doors or beds) and leaves
 // its plate out until the signal goes. Anything fragile in the way (a
 // torch, a flower, wire) breaks off; creatures in the way are shoved too.
-// There's no power through solid blocks: wire runs to the thing it works.
+// Power goes through a solid block (stone, planks, dirt: a plain full block,
+// not glass, a lamp or a machine), one block deep:
+//   - a lever or button on it, a plate on top or a gate facing into it
+//     charges it strongly: wire beside it carries a full signal on
+//   - live wire on top of it, or running up to it and ending there, charges
+//     it weakly: it works what's beside it, but wire beside it doesn't take
+//     the signal up again
+// Anything beside a charged block (a lamp, door, pusher, the back of a gate)
+// is powered as if the wire ran right to it.
 //
 // Power is worked out again only round a change: a switch thrown, a plate
 // stepped on, wire or a lamp laid or broken (BlockUpdates passes changes on).
 
-import { B, blockInfo } from '../blocks/blocks.js';
+import { B, blockInfo, R_SOLID } from '../blocks/blocks.js';
 import { CHUNK_Y } from '../core/constants.js';
 import { nudgeFree, collides } from '../core/physics.js';
 
@@ -51,6 +59,15 @@ const MACHINES = new Set([B.HARVESTER, B.COLLECTOR, B.SHEARER, B.MILKER]);
 const family = (id) => (WIRES.has(id) ? 'wire' : LAMPS.has(id) ? 'lamp' : id === B.OAK_DOOR || id === B.OAK_DOOR_TOP ? 'door' : id);
 const RELEVANT = new Set([...SWITCHES, ...GATES, B.PUSHER, B.PUSHER_HEAD, ...WIRES, ...LAMPS, B.OAK_DOOR, B.OAK_DOOR_TOP, B.OAK_FENCE_GATE, ...MACHINES]);
 
+// blocks a signal goes through: plain full blocks
+const CONDUCTOR = new Uint8Array(256);
+for (let id = 1; id < 256; id++) {
+  const info = blockInfo(id);
+  if (info.id === id && info.solid && info.render === R_SOLID && !info.fluid && !RELEVANT.has(id)) CONDUCTOR[id] = 1;
+}
+// a block that changes beside one of these may make or break a path through it
+const SENDERS = new Set([...SWITCHES, ...GATES, ...WIRES]);
+
 const key = (x, y, z) => `${x},${y},${z}`;
 // what a saved chunk coming back in needs looked at again: gates (a clock
 // stopped mid-tick, an input that changed while it was away) and switches
@@ -73,7 +90,13 @@ export class Signals {
 
   // a block changed (from BlockUpdates)
   changed(x, y, z, old, now) {
-    if (!RELEVANT.has(old) && !RELEVANT.has(now)) return;
+    if (!RELEVANT.has(old) && !RELEVANT.has(now)) {
+      // a block set or taken away between a switch and what it works
+      if (old >= 256 || now >= 256 || CONDUCTOR[old] === CONDUCTOR[now]) return;
+      const w = this.world;
+      if (N6.some(([dx, dy, dz]) => SENDERS.has(w.getBlockW(x + dx, y + dy, z + dz)))) this.touch(x, y, z);
+      return;
+    }
     if (family(old) === family(now) && !SWITCHES.has(now) && !GATES.has(now) && now !== B.PUSHER) return;
     // a pusher taken away takes its plate with it; its plate broken off, it's back in
     if (old === B.PUSHER_HEAD && now !== B.PUSHER_HEAD) this.lostHead(x, y, z);
@@ -106,19 +129,45 @@ export class Signals {
     return sx + fx === tx && sz + fz === tz;
   }
 
-  // is the cell powered: a live switch, gate or live wire beside it
+  // does the live wire at (wx, wy, wz) run into the block a step (dx, dz)
+  // along? (a dot of wire on its own runs every way; a line only out of its end)
+  wireInto(wx, wy, wz, dx, dz) {
+    const more = [];
+    this.wireNeighbours(wx, wy, wz, more);
+    if (more.length === 0) return true;
+    if (more.length > 1) return false;
+    return more[0][0] - wx === -dx && more[0][2] - wz === -dz;
+  }
+
+  // is the block at (x, y, z) charged? strongly: a live switch on it or a
+  // gate facing into it; weakly (if !strongOnly): live wire on it or into it
+  charged(x, y, z, strongOnly = false) {
+    const w = this.world, id = w.getBlockW(x, y, z);
+    if (id >= 256 || !CONDUCTOR[id]) return false;
+    for (const [dx, dy, dz] of N6) {
+      const sx = x + dx, sy = y + dy, sz = z + dz;
+      if (this.feeds(sx, sy, sz, x, y, z)) return true;
+      if (strongOnly || dy < 0 || w.getBlockW(sx, sy, sz) !== B.SIGNAL_WIRE_ON) continue;
+      if (dy > 0 || this.wireInto(sx, sy, sz, -dx, -dz)) return true;
+    }
+    return false;
+  }
+
+  // is the cell powered: a live switch, gate or live wire beside it, or a
+  // block charged by one
   poweredAt(x, y, z) {
     const w = this.world;
     for (const [dx, dy, dz] of N6) {
       if (w.getBlockW(x + dx, y + dy, z + dz) === B.SIGNAL_WIRE_ON || this.feeds(x + dx, y + dy, z + dz, x, y, z)) return true;
     }
+    for (const [dx, dy, dz] of N6) if (this.charged(x + dx, y + dy, z + dz)) return true;
     return false;
   }
 
-  // a gate's input: live wire, a switch or another gate right behind it
+  // a gate's input: live wire, a switch, another gate or a charged block right behind it
   gateInput(x, y, z, meta) {
     const [fx, fz] = EDGE[meta & 3], bx = x - fx, bz = z - fz;
-    return this.world.getBlockW(bx, y, bz) === B.SIGNAL_WIRE_ON || this.feeds(bx, y, bz, x, y, z);
+    return this.world.getBlockW(bx, y, bz) === B.SIGNAL_WIRE_ON || this.feeds(bx, y, bz, x, y, z) || this.charged(bx, y, bz);
   }
 
   gateWants(id, x, y, z, meta) {
@@ -227,7 +276,12 @@ export class Signals {
     const stack = [];
     const seed = (sx, sy, sz) => { if (WIRES.has(w.getBlockW(sx, sy, sz))) stack.push([sx, sy, sz]); };
     seed(x, y, z);
-    for (const [dx, dy, dz] of N6) seed(x + dx, y + dy, z + dz);
+    for (const [dx, dy, dz] of N6) {
+      const nx = x + dx, ny = y + dy, nz = z + dz;
+      seed(nx, ny, nz);
+      // (and wire on the far side of a block the change touches, or is)
+      if (this.isConductor(nx, ny, nz)) for (const [ex, ey, ez] of N6) seed(nx + ex, ny + ey, nz + ez);
+    }
     this.wireNeighbours(x, y, z, stack);
     while (stack.length && net.size < NET_LIMIT) {
       const c = stack.pop(), k = key(...c);
@@ -241,7 +295,7 @@ export class Signals {
     let frontier = [];
     for (const n of net.values()) {
       const [cx, cy, cz] = n.c;
-      if (N6.some(([dx, dy, dz]) => this.feeds(cx + dx, cy + dy, cz + dz, cx, cy, cz))) { n.power = MAX; frontier.push(n); }
+      if (N6.some(([dx, dy, dz]) => this.feeds(cx + dx, cy + dy, cz + dz, cx, cy, cz) || this.charged(cx + dx, cy + dy, cz + dz, true))) { n.power = MAX; frontier.push(n); }
     }
     for (let p = MAX - 1; p > 0 && frontier.length; p--) {
       const next = [];
@@ -262,10 +316,22 @@ export class Signals {
     }
     // then everything beside the wire, the change, and the change itself
     const near = new Map([[key(x, y, z), [x, y, z]]]);
-    const around = (cx, cy, cz) => { for (const [dx, dy, dz] of N6) near.set(key(cx + dx, cy + dy, cz + dz), [cx + dx, cy + dy, cz + dz]); };
-    around(x, y, z);
-    for (const n of net.values()) around(...n.c);
+    // (through a block beside, too: what a charged block works)
+    const around = (cx, cy, cz, deep) => {
+      for (const [dx, dy, dz] of N6) {
+        const nx = cx + dx, ny = cy + dy, nz = cz + dz;
+        near.set(key(nx, ny, nz), [nx, ny, nz]);
+        if (deep && this.isConductor(nx, ny, nz)) for (const [ex, ey, ez] of N6) near.set(key(nx + ex, ny + ey, nz + ez), [nx + ex, ny + ey, nz + ez]);
+      }
+    };
+    around(x, y, z, true);
+    for (const n of net.values()) around(n.c[0], n.c[1], n.c[2], true);
     for (const [cx, cy, cz] of near.values()) this.react(cx, cy, cz);
+  }
+
+  isConductor(x, y, z) {
+    const id = this.world.getBlockW(x, y, z);
+    return id < 256 && CONDUCTOR[id] === 1;
   }
 
   // a lamp, door or gate answers to the power where it is
