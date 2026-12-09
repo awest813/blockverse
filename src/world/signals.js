@@ -24,8 +24,8 @@
 // block in front of the plate back in with it.
 // Power goes through a solid block (stone, planks, dirt: a plain full block,
 // not glass, a lamp or a machine), one block deep:
-//   - a lever or button on it, a plate on top or a gate facing into it
-//     charges it strongly: wire beside it carries a full signal on
+//   - a lever or button set on it, a plate or sensor on top of it or a gate
+//     facing into it charges it strongly: wire beside it carries a full signal on
 //   - live wire on top of it, or running up to it and ending there, charges
 //     it weakly: it works what's beside it, but wire beside it doesn't take
 //     the signal up again
@@ -146,6 +146,19 @@ export class Signals {
     return more[0][0] - wx === -dx && more[0][2] - wz === -dz;
   }
 
+  // a switch charges only the block it's set on (a lever on the floor
+  // charges the floor, not the wall beside it); a gate, what it faces
+  heldBy(sx, sy, sz, x, y, z) {
+    const w = this.world, id = w.getBlockW(sx, sy, sz);
+    if (!SWITCHES.has(id)) return true;
+    const meta = w.getMetaW(sx, sy, sz);
+    if ((id === B.LEVER || id === B.BUTTON) && (meta & 4)) {
+      const [ex, ez] = EDGE[meta & 3];
+      return x === sx + ex && y === sy && z === sz + ez;
+    }
+    return x === sx && y === sy - 1 && z === sz;
+  }
+
   // is the block at (x, y, z) charged? strongly: a live switch on it or a
   // gate facing into it; weakly (if !strongOnly): live wire on it or into it
   charged(x, y, z, strongOnly = false) {
@@ -153,7 +166,7 @@ export class Signals {
     if (id >= 256 || !CONDUCTOR[id]) return false;
     for (const [dx, dy, dz] of N6) {
       const sx = x + dx, sy = y + dy, sz = z + dz;
-      if (this.feeds(sx, sy, sz, x, y, z)) return true;
+      if (this.feeds(sx, sy, sz, x, y, z) && this.heldBy(sx, sy, sz, x, y, z)) return true;
       if (strongOnly || dy < 0 || w.getBlockW(sx, sy, sz) !== B.SIGNAL_WIRE_ON) continue;
       if (dy > 0 || this.wireInto(sx, sy, sz, -dx, -dz)) return true;
     }
@@ -444,6 +457,7 @@ export class Signals {
         if (grip && this.pullable(px, py, pz, pid)) {
           w.setBlock(hx, hy, hz, pid, w.getMetaW(px, py, pz));
           w.setBlock(px, py, pz, B.AIR);
+          this.game.interaction?.dropUnsupported(px, py, pz);   // (a torch on it, say)
         } else w.setBlock(hx, hy, hz, B.AIR);
       }
       this.retracting = false;
