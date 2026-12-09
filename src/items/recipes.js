@@ -219,6 +219,7 @@ shaped(B.PRESSURE_PLATE, 1, ['PP'], { P: ANY_PLANKS });
 shapeless(B.SIGNAL_WIRE, 8, [[I.REDSTONE_DUST]]);
 shaped(B.SIGNAL_RELAY, 1, ['WRW', 'SSS'], { W: [B.SIGNAL_WIRE], R: [I.REDSTONE_DUST], S: [B.STONE] });
 shaped(B.SIGNAL_INVERTER, 1, ['WTW', 'SSS'], { W: [B.SIGNAL_WIRE], T: [B.TORCH], S: [B.STONE] });
+shapeless(B.GRIP_PUSHER, 1, [[B.PUSHER], [I.HONEYCOMB]]);
 shaped(B.PUSHER, 1, ['.P.', 'CIC', 'CRC'], { P: ANY_PLANKS, I: [I.IRON_INGOT], C: [B.COBBLESTONE], R: [I.REDSTONE_DUST] });
 shaped(B.SIGNAL_LAMP, 1, ['.R.', 'RTR', '.R.'], { R: [I.REDSTONE_DUST], T: [B.TORCH] });
 shaped(I.GLASS_JAR, 2, ['G.G', '.G.'], { G: [B.GLASS] });

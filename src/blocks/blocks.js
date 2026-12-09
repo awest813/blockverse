@@ -192,7 +192,8 @@ export const B = {
   SIGNAL_RELAY: 207,     // passes a signal on, one way, after a delay (meta: 0-1 facing, 2-3 delay, bit 4 on)
   SIGNAL_INVERTER: 208,
   PUSHER: 209,           // shoves the blocks in front of it along one, when it gets a signal (meta: 0-2 facing, 3 out)
-  PUSHER_HEAD: 210,      // its plate, out in front while it's pushed out  // gives a signal one way while it has none behind it       // glass smoked with a dusk shard: see through it, but light doesn't pass
+  PUSHER_HEAD: 210,      // its plate, out in front while it's pushed out (meta: 0-2 facing, 3 a gripping one's)
+  GRIP_PUSHER: 211,      // a pusher whose plate holds what it pushed, and pulls it back in
 };
 
 // Tool classes
@@ -662,6 +663,8 @@ reg(def(B.SIGNAL_INVERTER, 'signal_inverter', 'Signal Inverter', { solid: false,
 // the pusher: facing 0-3 like a door's edges, 4 up, 5 down
 reg(def(B.PUSHER, 'pusher', 'Pusher', { render: R_SHAPE, shape: 'pusher', opacity: 0, hardness: 1.5, tool: TOOL_PICKAXE, sound: 'stone',
   textures: { top: 'pusher_face', side: 'pusher_side', bottom: 'pusher_side' } }));
+reg(def(B.GRIP_PUSHER, 'grip_pusher', 'Gripping Pusher', { render: R_SHAPE, shape: 'pusher', opacity: 0, hardness: 1.5, tool: TOOL_PICKAXE, sound: 'stone',
+  textures: { top: 'grip_face', side: 'pusher_side', bottom: 'pusher_side' } }));
 reg(def(B.PUSHER_HEAD, 'pusher_head', 'Pusher', { render: R_SHAPE, shape: 'pusher_head', opacity: 0, hardness: 1.5, tool: TOOL_PICKAXE, sound: 'stone', textures: 'pusher_face', drop: null }));
 // a firefly in a jar: a softer light than a moth's
 reg(def(B.FIREFLY_JAR, 'firefly_jar', 'Firefly Jar', {

@@ -1407,6 +1407,14 @@ tile('pusher_face', (ctx, rng) => {
   for (const [x, y] of [[3, 3], [12, 3], [3, 12], [12, 12]]) { px(ctx, x, y, [210, 212, 216]); px(ctx, x + 1, y + 1, [70, 72, 78]); }
   rect(ctx, 6, 6, 4, 4, [118, 120, 126]);
 });
+// a gripping pusher's plate: the same, smeared with wax and studded to hold on
+tile('grip_face', (ctx, rng) => {
+  fillNoise(ctx, rng, [[[150, 152, 156], 6], [[136, 138, 142], 3]]);
+  rect(ctx, 0, 0, TILE, 2, [96, 98, 104]); rect(ctx, 0, TILE - 2, TILE, 2, [96, 98, 104]);
+  rect(ctx, 0, 0, 2, TILE, [96, 98, 104]); rect(ctx, TILE - 2, 0, 2, TILE, [96, 98, 104]);
+  for (let y = 3; y < 13; y++) for (let x = 3; x < 13; x++) if (rng() < 0.75) px(ctx, x, y, rng() < 0.5 ? [214, 168, 64] : [196, 146, 48]);
+  for (const [x, y] of [[4, 4], [11, 4], [4, 11], [11, 11], [7, 7]]) { px(ctx, x, y, [236, 200, 110]); px(ctx, x + 1, y + 1, [150, 104, 30]); }
+});
 tile('pusher_side', (ctx, rng) => {
   fillNoise(ctx, rng, [[[120, 120, 120], 6], [[104, 104, 104], 3], [[136, 136, 136], 2]]);
   rect(ctx, 6, 9, 4, 3, [190, 50, 34]);                                                 // a red tell-tale

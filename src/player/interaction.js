@@ -532,7 +532,7 @@ export class Interaction {
     }
     if (info.id === B.OAK_FENCE_GATE) meta = yawQuad & 1 ? 1 : 0;
     if (info.id === B.SIGNAL_RELAY || info.id === B.SIGNAL_INVERTER) meta = [0, 3, 2, 1][yawQuad];   // its signal goes the way you face
-    if (info.id === B.PUSHER) meta = p.pitch > 0.8 ? 4 : p.pitch < -0.8 ? 5 : [0, 3, 2, 1][yawQuad];   // it pushes the way you look
+    if (info.id === B.PUSHER || info.id === B.GRIP_PUSHER) meta = p.pitch > 0.8 ? 4 : p.pitch < -0.8 ? 5 : [0, 3, 2, 1][yawQuad];   // it pushes the way you look
     if (WALL_SWITCHES.has(info.id)) {
       if (t.ny === 0) {
         if (!isSolid(t.id)) return;

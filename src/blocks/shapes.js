@@ -66,19 +66,19 @@ export function shapeBoxes(id, meta, nb, collision = false) {
     }
     case 'plate': return [[P, 0, P, 15 * P, (meta & 8) ? 0.5 * P : P, 15 * P]];
     case 'wire': return [[0, 0, 0, 1, P / 2, 1]];
-    // a relay or inverter: a stone slab with a line from back to front (it gives
-    // its signal at edge meta & 3). A relay shows its delay as pips down the
-    // side; an inverter has a dark block across its line. Bit 4: giving a signal
     // a pusher, drawn facing -z: a body and its plate; pushed out, the plate is
     // in the next block (pusher_head) and a rod runs out to it
     case 'pusher': {
-      const out = meta & 8;
+      const out = meta & 8, face = id === B.GRIP_PUSHER ? 'grip_face' : 'pusher_face';
       const boxes = out ? [[0, 0, 4 * P, 1, 1, 1, 'pusher_side'], [6 * P, 6 * P, 0, 10 * P, 10 * P, 4 * P, 'pusher_rod']]
-        : [[0, 0, 4 * P, 1, 1, 1, 'pusher_side'], [0, 0, 0, 1, 1, 4 * P, 'pusher_face']];
+        : [[0, 0, 4 * P, 1, 1, 1, 'pusher_side'], [0, 0, 0, 1, 1, 4 * P, face]];
       return boxes.map((b) => turnBox6(b, meta & 7));
     }
     case 'pusher_head':
-      return [[0, 0, 0, 1, 1, 4 * P, 'pusher_face'], [6 * P, 6 * P, 4 * P, 10 * P, 10 * P, 1, 'pusher_rod']].map((b) => turnBox6(b, meta & 7));
+      return [[0, 0, 0, 1, 1, 4 * P, meta & 8 ? 'grip_face' : 'pusher_face'], [6 * P, 6 * P, 4 * P, 10 * P, 10 * P, 1, 'pusher_rod']].map((b) => turnBox6(b, meta & 7));
+    // a relay or inverter: a stone slab with a line from back to front (it gives
+    // its signal at edge meta & 3). A relay shows its delay as pips down the
+    // side; an inverter has a dark block across its line. Bit 4: giving a signal
     case 'signal_gate': {
       const on = meta & 16, line = on ? 'signal_wire_on' : 'signal_wire', head = on ? 'signal_lamp_on' : 'signal_lamp';
       const boxes = [[0, 0, 0, 1, 2 * P, 1], [7 * P, 2 * P, 3 * P, 9 * P, 2.5 * P, 15 * P, line],
