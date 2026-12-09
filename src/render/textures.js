@@ -1352,6 +1352,35 @@ tile('lantern', (ctx) => {
   rect(ctx, 6, 10, 4, 5, glow);
   rect(ctx, 7, 11, 2, 3, glowL);
 });
+// signals: wire (a cross of dust, see-through between), lamps, and the switches' icons
+function wire(ctx, rng, c, cL) {
+  for (let i = 0; i < 16; i++) {
+    for (const [x, y] of [[i, 7], [i, 8], [7, i], [8, i]]) px(ctx, x, y, rng() < 0.3 ? cL : c);
+  }
+  rect(ctx, 6, 6, 4, 4, c); px(ctx, 7, 7, cL); px(ctx, 8, 8, cL);
+}
+tile('signal_wire', (ctx, rng) => wire(ctx, rng, [110, 28, 24], [150, 44, 36]));
+tile('signal_wire_on', (ctx, rng) => wire(ctx, rng, [240, 70, 40], [255, 170, 110]));
+tile('signal_wire_item', (ctx) => {
+  const c = [180, 40, 32], cL = [230, 90, 70];
+  for (let i = 0; i < 9; i++) { px(ctx, 3 + i, 12 - i, c); px(ctx, 4 + i, 12 - i, cL); }
+  rect(ctx, 2, 12, 3, 2, c); rect(ctx, 12, 3, 2, 2, c);
+});
+function lamp(ctx, rng, glass, glassL) {
+  fillNoise(ctx, rng, [[glass, 6], [glassL, 2]]);
+  const frame = [78, 60, 44], frameD = [56, 42, 30];
+  rect(ctx, 0, 0, 16, 2, frame); rect(ctx, 0, 14, 16, 2, frameD); rect(ctx, 0, 0, 2, 16, frame); rect(ctx, 14, 0, 2, 16, frameD);
+  rect(ctx, 7, 2, 2, 12, frameD); rect(ctx, 2, 7, 12, 2, frameD);
+}
+tile('signal_lamp', (ctx, rng) => lamp(ctx, rng, [92, 70, 52], [110, 86, 62]));
+tile('signal_lamp_on', (ctx, rng) => lamp(ctx, rng, [255, 214, 130], [255, 240, 200]));
+tile('lever', (ctx) => {
+  rect(ctx, 4, 11, 8, 4, [112, 112, 112]); rect(ctx, 4, 11, 8, 1, [150, 150, 150]);
+  for (let i = 0; i < 8; i++) { px(ctx, 7 + (i >> 1), 10 - i, [128, 92, 54]); px(ctx, 8 + (i >> 1), 10 - i, [160, 118, 72]); }
+});
+tile('button', (ctx) => {
+  rect(ctx, 4, 6, 8, 5, [140, 140, 140]); rect(ctx, 4, 6, 8, 1, [176, 176, 176]); rect(ctx, 4, 10, 8, 1, [96, 96, 96]);
+});
 // moth jar: a glass jar with a lid and a glowing moth inside (laid out like a lantern)
 tile('moth_jar', (ctx) => {
   const glass = [190, 206, 214], glassD = [130, 148, 160], lid = [120, 86, 54], moth = [255, 150, 50], mothL = [255, 222, 140];

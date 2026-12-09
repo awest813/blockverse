@@ -52,6 +52,20 @@ export function doorEdge(meta) {
 export function shapeBoxes(id, meta, nb, collision = false) {
   switch (BLOCKS[id]?.shape) {
     case 'slab': return [(meta & 1) ? [0, 0.5, 0, 1, 1, 1] : [0, 0, 0, 1, 0.5, 1]];
+    // signals: on the floor, or on a wall (bit 2: its wall at edge meta & 3); bit 3 = on
+    case 'lever': {
+      const on = meta & 8;
+      const boxes = (meta & 4)
+        ? [[5 * P, 4 * P, 0, 11 * P, 12 * P, 2 * P], [7 * P, on ? 9 * P : 5 * P, 2 * P, 9 * P, on ? 11 * P : 7 * P, 9 * P, 'oak_planks']]
+        : [[5 * P, 0, 4 * P, 11 * P, 2 * P, 12 * P], [7 * P, 2 * P, on ? 9 * P : 5 * P, 9 * P, 9 * P, on ? 11 * P : 7 * P, 'oak_planks']];
+      return boxes.map((b) => turnBox(b, meta & 3));
+    }
+    case 'button': {
+      const d = (meta & 8) ? P : 2 * P;
+      return [turnBox((meta & 4) ? [5 * P, 6 * P, 0, 11 * P, 10 * P, d] : [5 * P, 0, 6 * P, 11 * P, d, 10 * P], meta & 3)];
+    }
+    case 'plate': return [[P, 0, P, 15 * P, (meta & 8) ? 0.5 * P : P, 15 * P]];
+    case 'wire': return [[0, 0, 0, 1, P / 2, 1]];
     case 'ladder': return [edgeBox(meta, P)];
     case 'sign': {
       // the text faces edge (meta & 3); a wall sign sits against the opposite edge

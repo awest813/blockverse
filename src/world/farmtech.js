@@ -382,6 +382,12 @@ function tickMilker(game, x, y, z) {
 
 const PERIOD = { harvester: 3, collector: 0.5, trough: 5, sprinkler: 1.2, hive: 4, shearer: 4, milker: 4 };
 
+const SWITCHED = new Set(['harvester', 'collector', 'shearer', 'milker']);
+const posOf = (chunk, idx) => {
+  const y = idx % CHUNK_Y, rest = (idx - y) / CHUNK_Y, lz = rest % 16, lx = (rest - lz) / 16;
+  return [chunk.cx * 16 + lx, y, chunk.cz * 16 + lz];
+};
+
 export function tickFarmTech(game, dt) {
   const { world, player } = game;
   for (const chunk of world.chunks.values()) {
@@ -392,6 +398,7 @@ export function tickFarmTech(game, dt) {
       st.t = (st.t ?? Math.random() * period) - dt;
       if (st.t > 0) continue;
       st.t = period;
+      if (SWITCHED.has(st.kind) && game.signals?.poweredAt(...posOf(chunk, idx))) continue;   // a powered machine stands idle (world/signals.js)
       const y = idx % CHUNK_Y;
       const rest = (idx - y) / CHUNK_Y;
       const lz = rest % 16, lx = (rest - lz) / 16;

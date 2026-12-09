@@ -17,6 +17,7 @@ const ICON_BOXES = {
   carpet: [[0, 0, 0, 16, 2, 16]],
   stairs: [[0, 0, 0, 16, 8, 16], [0, 8, 0, 8, 16, 16]],
   bed: [[0, 0, 0, 16, 9, 16]],
+  plate: [[1, 0, 1, 15, 2, 15]],
 };
 
 export class Atlas {

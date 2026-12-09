@@ -180,6 +180,13 @@ export const B = {
   BRICK_STAIRS: 195,
   SANDSTONE_SLAB: 196,
   SANDSTONE_STAIRS: 197,
+  LEVER: 198,            // signals (world/signals.js): meta bits 0-1 facing, 2 on a wall, 3 on
+  BUTTON: 199,           // (on for a second)
+  PRESSURE_PLATE: 200,   // (on while something stands on it)
+  SIGNAL_WIRE: 201,      // carries a signal up to 15 blocks
+  SIGNAL_WIRE_ON: 202,
+  SIGNAL_LAMP: 203,      // lights while powered
+  SIGNAL_LAMP_ON: 204,
 };
 
 // Tool classes
@@ -635,6 +642,14 @@ reg(def(B.SNOW_LAYER, 'snow_layer', 'Snow', {
 reg(def(B.OAK_STAIRS, 'oak_stairs', 'Oak Stairs', { render: R_SHAPE, shape: 'stairs', opacity: 1, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'oak_planks' }));
 reg(def(B.COBBLE_STAIRS, 'cobble_stairs', 'Cobblestone Stairs', { render: R_SHAPE, shape: 'stairs', opacity: 1, hardness: 2, tool: TOOL_PICKAXE, minTier: 1, textures: 'cobblestone' }));
 reg(def(B.STONE_BRICK_STAIRS, 'stone_brick_stairs', 'Stone Brick Stairs', { render: R_SHAPE, shape: 'stairs', opacity: 1, hardness: 1.5, tool: TOOL_PICKAXE, minTier: 1, textures: 'stone_bricks' }));
+// signals: switches, wire and lamps (world/signals.js)
+reg(def(B.LEVER, 'lever', 'Lever', { solid: false, render: R_SHAPE, shape: 'lever', opacity: 0, hardness: 0.5, sound: 'stone', textures: 'cobblestone', icon: 'lever' }));
+reg(def(B.BUTTON, 'button', 'Button', { solid: false, render: R_SHAPE, shape: 'button', opacity: 0, hardness: 0.5, sound: 'stone', textures: 'stone', icon: 'button' }));
+reg(def(B.PRESSURE_PLATE, 'pressure_plate', 'Pressure Plate', { solid: false, render: R_SHAPE, shape: 'plate', opacity: 0, hardness: 0.5, tool: TOOL_AXE, sound: 'wood', textures: 'oak_planks' }));
+reg(def(B.SIGNAL_WIRE, 'signal_wire', 'Signal Wire', { solid: false, render: R_SHAPE, shape: 'wire', opacity: 0, hardness: 0, sound: 'stone', icon: 'signal_wire_item' }));
+reg(def(B.SIGNAL_WIRE_ON, 'signal_wire_on', 'Signal Wire', { solid: false, render: R_SHAPE, shape: 'wire', opacity: 0, hardness: 0, sound: 'stone', lightEmit: 3, drop: B.SIGNAL_WIRE }));
+reg(def(B.SIGNAL_LAMP, 'signal_lamp', 'Signal Lamp', { hardness: 0.3, sound: 'glass' }));
+reg(def(B.SIGNAL_LAMP_ON, 'signal_lamp_on', 'Signal Lamp', { hardness: 0.3, sound: 'glass', lightEmit: 15, drop: B.SIGNAL_LAMP }));
 // slabs and stairs of the other building blocks (each as hard as the block it's cut from)
 const SANDSTONE_TEX = { top: 'sandstone_top', bottom: 'sandstone_top', side: 'sandstone' };
 for (const [slab, stairs, full, key, name, tex, hardness] of [
@@ -679,7 +694,7 @@ export function isSolid(id) {
 export function isTechnicalBlock(id) {
   return id === B.FURNACE_LIT || id === B.WATER || id === B.LAVA || (id >= B.WHEAT_0 && id <= B.WHEAT_3) ||
     (id >= B.CARROTS_0 && id <= B.POTATOES_3) || (id >= B.BEETROOTS_0 && id <= B.PEPPERS_3) || (id >= B.BERRY_BUSH_0 && id <= B.RICE_3 && id !== B.BERRY_BUSH_3) || (id >= B.MELON_STEM_0 && id <= B.MELON_STEM_3) ||
-    id === B.CAMPFIRE_OFF || id === B.OAK_DOOR_TOP || id === B.FIRE || id === B.COCONUT || id === B.EMBER_PORTAL;
+    id === B.CAMPFIRE_OFF || id === B.SIGNAL_WIRE_ON || id === B.SIGNAL_LAMP_ON || id === B.OAK_DOOR_TOP || id === B.FIRE || id === B.COCONUT || id === B.EMBER_PORTAL;
 }
 
 export function isWater(id) {

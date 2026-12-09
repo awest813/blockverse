@@ -21,12 +21,13 @@ const USABLE = new Set([B.CRAFTING_TABLE, B.FURNACE, B.FURNACE_LIT, B.CHEST, B.B
 const SAPLINGS = new Set([B.OAK_SAPLING, B.BIRCH_SAPLING, B.SPRUCE_SAPLING, B.PALM_SAPLING]);
 const SOIL = new Set([B.GRASS, B.DIRT, B.SNOWY_GRASS, B.ASH, B.ASHEN_GRASS, B.SMOULDERING_ASH]);   // (a hoe makes farmland of the Scorchlands' ash too)
 const LANTERNS = new Set([B.LANTERN, B.EMBER_LANTERN, B.MOTH_JAR]);
+const WALL_SWITCHES = new Set([B.LEVER, B.BUTTON]);   // (on the floor or on a wall: meta bit 2)
 const SAND_SOIL = new Set([B.SAND, B.GRASS, B.DIRT]);   // a palm takes root on sand (or ordinary ground)
 const BUSH_GROUND = new Set([B.GRASS, B.DIRT, B.SNOWY_GRASS]);   // where a berry bush takes root
 const BOW_DRAW_TIME = 1;     // seconds to full draw
 const CROPS = new Set(CROP_FAMILIES.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)));
 // Cross plants require solid ground below.
-const NEEDS_GROUND = new Set([...COLOURS.map((c) => c.carpet), B.CANDLE, B.CORNFLOWER, B.CAKE, B.FIRE, B.KELP, B.SEAGRASS, B.LILY_PAD, B.SNOW_LAYER, B.TALL_GRASS, B.DANDELION, B.POPPY, B.SUGAR_CANE, B.DEAD_BUSH, B.MUSHROOM_BROWN, B.MUSHROOM_RED, B.GLOWCAP, B.EMBERBLOOM, B.STALAGMITE, B.CACTUS, B.TORCH, ...SAPLINGS, ...CROPS, B.CAMPFIRE, B.CAMPFIRE_OFF]);
+const NEEDS_GROUND = new Set([...COLOURS.map((c) => c.carpet), B.CANDLE, B.CORNFLOWER, B.CAKE, B.FIRE, B.KELP, B.SEAGRASS, B.LILY_PAD, B.SNOW_LAYER, B.TALL_GRASS, B.DANDELION, B.POPPY, B.SUGAR_CANE, B.DEAD_BUSH, B.MUSHROOM_BROWN, B.MUSHROOM_RED, B.GLOWCAP, B.EMBERBLOOM, B.PRESSURE_PLATE, B.SIGNAL_WIRE, B.SIGNAL_WIRE_ON, B.STALAGMITE, B.CACTUS, B.TORCH, ...SAPLINGS, ...CROPS, B.CAMPFIRE, B.CAMPFIRE_OFF]);
 // the four horizontal edges, as in shapes.js: 0 = -z, 1 = +x, 2 = +z, 3 = -x
 const EDGE_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const STACKING = new Set([B.KELP, B.SUGAR_CANE, B.CACTUS]);
@@ -289,7 +290,7 @@ export class Interaction {
     const w = this.world;
     for (let yy = y + 1; yy < y + 32; yy++) {
       const above = w.getBlockW(x, yy, z);
-      const standing = (above === B.OAK_SIGN && !(w.getMetaW(x, yy, z) & 4)) || (LANTERNS.has(above) && !(w.getMetaW(x, yy, z) & 1));
+      const standing = (above === B.OAK_SIGN && !(w.getMetaW(x, yy, z) & 4)) || (LANTERNS.has(above) && !(w.getMetaW(x, yy, z) & 1)) || (WALL_SWITCHES.has(above) && !(w.getMetaW(x, yy, z) & 4));
       if (!NEEDS_GROUND.has(above) && above !== B.OAK_DOOR && !standing) break;
       const ainfo = blockInfo(above);
       if (above === B.OAK_DOOR) w.setBlock(x, yy + 1, z, B.AIR);
@@ -313,9 +314,9 @@ export class Interaction {
       const [dx, dz] = EDGE_DIRS[e];
       const nx = x - dx, nz = z - dz;   // a neighbour hanging on its edge e would face us
       const id = w.getBlockW(nx, y, nz);
-      if (id !== B.LADDER && id !== B.OAK_SIGN) continue;
+      if (id !== B.LADDER && id !== B.OAK_SIGN && !WALL_SWITCHES.has(id)) continue;
       const meta = w.getMetaW(nx, y, nz);
-      const edge = id === B.LADDER ? meta & 3 : (meta & 4) ? ((meta & 3) + 2) & 3 : -1;
+      const edge = id === B.LADDER ? meta & 3 : WALL_SWITCHES.has(id) ? ((meta & 4) ? meta & 3 : -1) : (meta & 4) ? ((meta & 3) + 2) & 3 : -1;
       if (edge !== e) continue;
       w.setBlock(nx, y, nz, B.AIR);
       if (drops) this.spawnBlockDrops(nx, y, nz, blockInfo(id), true);
@@ -381,6 +382,13 @@ export class Interaction {
     if (t && (t.id === B.HARVESTER || t.id === B.COLLECTOR || t.id === B.SPRINKLER || t.id === B.SHEARER || t.id === B.MILKER) && !p.sneaking && !(held && isBlockItem(held.id))) {
       this.cb.notify?.(describeMachine(this.world, t));
       this.useCooldown = 0.3;
+      return;
+    }
+
+    // throw a lever, press a button (world/signals.js)
+    if (t && (t.id === B.LEVER || t.id === B.BUTTON) && !p.sneaking) {
+      this.cb.useSwitch?.(t.x, t.y, t.z);
+      this.useCooldown = 0.25;
       return;
     }
 
@@ -521,6 +529,15 @@ export class Interaction {
       meta = [0, 3, 2, 1][yawQuad] | (t.ny === -1 || (t.ny === 0 && fy > 0.5) ? 4 : 0);
     }
     if (info.id === B.OAK_FENCE_GATE) meta = yawQuad & 1 ? 1 : 0;
+    if (WALL_SWITCHES.has(info.id)) {
+      if (t.ny === 0) {
+        if (!isSolid(t.id)) return;
+        meta = wallMeta(t.nx, t.nz) | 4;   // on the wall clicked
+      } else {
+        if (t.ny !== 1 || !this.supportsTop(px, py - 1, pz)) return;
+        meta = [0, 3, 2, 1][yawQuad];      // on the floor, the lever's throw toward you
+      }
+    }
     if (info.id === B.OAK_SIGN) {
       if (t.ny === 0) {
         // on a wall: text faces out, away from it

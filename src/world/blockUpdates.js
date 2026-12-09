@@ -63,6 +63,7 @@ export class BlockUpdates {
       const cells = q.splice(0, Math.min(q.length, 5 * 600));
       for (let i = 0; i < cells.length; i += 5) {
         const x = cells[i], y = cells[i + 1], z = cells[i + 2], old = cells[i + 3], now = cells[i + 4];
+        g.signals?.changed(x, y, z, old, now);   // (switches, wire, lamps, doors: world/signals.js)
         // a fence, gate or trough changed: the pens about it are looked at again
         if (isSolid(old) || isSolid(now) || isWater(old) !== isWater(now)) penEdited(w, x, z);
         // something gone from under sand or gravel (or sand set down on nothing)

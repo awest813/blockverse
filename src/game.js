@@ -47,6 +47,7 @@ import { BIOME_NAMES, BIOME } from './world/worldgen.js';
 import { dimensionOf, genVersionOf, arrivalPoint, OVERWORLD, SCORCH } from './world/dimensions.js';
 import { ScorchDragon } from './entities/scorchMobs.js';
 import { BlockUpdates } from './world/blockUpdates.js';
+import { Signals } from './world/signals.js';
 import { worldClock } from './core/clock.js';
 import { describeAnimal } from './entities/inspect.js';
 import { catchUpChunk } from './world/saplings.js';
@@ -248,6 +249,7 @@ export class Game {
       throwItem: (kind) => this.throwItem(kind),
       castRod: () => this.castRod(),
       editSign: (x, y, z) => this.signEditor.open(x, y, z),
+      useSwitch: (x, y, z) => (this.signals ??= new Signals(this)).use(x, y, z),
       openMarket: (t) => this.ranchPanel.openMarket(t),
       openLedger: () => this.ranchPanel.openLedger(),
       fireBow: (power) => this.fireBow(power),
@@ -1766,6 +1768,7 @@ export class Game {
         this.updateWeather(dt);
         this.updateInspect(dt);
         (this.blockUpdates ??= new BlockUpdates(this)).update(dt);
+        (this.signals ??= new Signals(this)).update(dt);
         tickRanch(this, dt);   // (after the block updates: a fence just knocked down is seen)
         tickTrader(this, dt);
         tickCustomers(this, dt);

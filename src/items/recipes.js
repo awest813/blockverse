@@ -212,6 +212,12 @@ shaped(I.GOLDEN_APPLE, 1, ['GGG', 'GAG', 'GGG'], { G: [I.GOLD_INGOT], A: [I.APPL
 shaped(B.BRICKS, 1, ['XX', 'XX'], { X: [I.BRICK_ITEM] });
 shaped(B.GLOWSTONE, 1, ['XX', 'XX'], { X: [I.REDSTONE_DUST] });
 shaped(B.GLOWSTONE, 1, ['XX', 'XX'], { X: [I.EMBER_SHARD] });
+// signals (world/signals.js)
+shaped(B.LEVER, 1, ['S', 'C'], { S: [I.STICK], C: [B.COBBLESTONE] });
+shapeless(B.BUTTON, 1, [[B.STONE]]);
+shaped(B.PRESSURE_PLATE, 1, ['PP'], { P: ANY_PLANKS });
+shapeless(B.SIGNAL_WIRE, 8, [[I.REDSTONE_DUST]]);
+shaped(B.SIGNAL_LAMP, 1, ['.R.', 'RTR', '.R.'], { R: [I.REDSTONE_DUST], T: [B.TORCH] });
 shaped(I.GLASS_JAR, 2, ['G.G', '.G.'], { G: [B.GLASS] });
 shapeless(I.ORANGE_DYE, 2, [[B.EMBERBLOOM]]);
 shaped(B.SLAG_BRICKS, 4, ['XX', 'XX'], { X: [B.SLAG] });
