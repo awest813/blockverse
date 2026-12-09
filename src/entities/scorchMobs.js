@@ -236,8 +236,8 @@ export class SlagBrute extends Zombie {
     this.fx?.spark?.(this.x - Math.sin(this.yaw) * 1.1, this.y + 0.2, this.z - Math.cos(this.yaw) * 1.1, 0xff8a30, 10);
     if (this.dist3(player) >= SLAM_REACH || !this.meleeHit(player, this.meleeDamage, this.kind)) return;
     const dx = player.x - this.x, dz = player.z - this.z, d = Math.hypot(dx, dz) || 1;
-    player.vx += (dx / d) * 7;
-    player.vz += (dz / d) * 7;
+    player.vx += (dx / d) * 4;   // (on top of the blow's own shove)
+    player.vz += (dz / d) * 4;
     player.vy = Math.max(player.vy, 7);
   }
 
@@ -488,7 +488,7 @@ export class CinderWisp extends Flier {
 
 //   Ember Moth  harmless: a glowing moth that flutters over lava and vents
 //               (and round any light you carry). Shows where the heat is.
-const LIGHTS = new Set([B.TORCH, B.LANTERN, B.EMBER_LANTERN, B.GLOWSTONE, B.CANDLE]);
+const LIGHTS = new Set([B.TORCH, B.LANTERN, B.EMBER_LANTERN, B.MOTH_JAR, B.JACK_O_LANTERN, B.GLOWSTONE, B.CANDLE]);
 
 export class EmberMoth extends Flier {
   constructor(scene, world, x, y, z) {
@@ -500,7 +500,9 @@ export class EmberMoth extends Flier {
     this.speed = 1.6;
     this.fleeSpeed = 4;
     this.knockScale = 2;
+    this.hurtSound = 'moth';
     this.home = { x, y, z };
+    this.lured = 0;            // seconds it'll keep circling you after the light's put away (time to get a jar out)
     this.flutter = Math.random() * 10;
   }
 
@@ -527,7 +529,9 @@ export class EmberMoth extends Flier {
     this.moving = true;
     if (this.state === 'flee' && this.stateTime > 0) { this.targetVy = 2.5; return; }
     this.hurry = false;
-    if (this.drawnTo(player, playerDist)) {
+    if (this.drawnTo(player, playerDist)) this.lured = 5;
+    else this.lured = playerDist > 10 || player.dead ? 0 : Math.max(0, this.lured - dt);
+    if (this.lured > 0) {
       // a lazy orbit round your head (hurrying in from further off; it stays where you leave it)
       this.hurry = playerDist > 3;
       this.home = { x: this.x, y: this.y, z: this.z };
@@ -762,8 +766,8 @@ export class ScorchDragon extends Flier {
 //   Cinder Boar  bristly, soot-black hogs with a smouldering ridge down the
 //                back, rooting about the burnt forest in sounders of two or
 //                three. Left be, they're harmless; hit one and every boar
-//                near it lowers its tusks and charges. Scorch peppers breed
-//                them (they're the only thing they'll come to).
+//                near it lowers its tusks and charges. Scorch peppers and
+//                emberblooms breed them.
 const BOAR_HEALTH = 14;
 
 export class CinderBoar extends Animal {

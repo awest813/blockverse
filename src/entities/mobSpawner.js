@@ -17,6 +17,7 @@ function pickHostile(table = HOSTILE_TABLE) {
 }
 import { B, isSolid, isWater } from '../blocks/blocks.js';
 import { nudgeFree } from '../core/physics.js';
+import { CHUNK_Y } from '../core/constants.js';
 import { BIOME } from '../world/worldgen.js';
 
 const PASSIVE_CAP = 12;
@@ -122,7 +123,7 @@ export class MobSpawner {
       // ember moths flutter over lava, slag and live ash
       const moths = count(mobs, EmberMoth);
       if (moths < MOTH_CAP && Math.random() < 0.2) {
-        this.trySpawnLocal(player, EmberMoth, (wx, wz, ground) => ground === B.LAVA || ground === B.SLAG || ground === B.SMOULDERING_ASH, Math.min(MOTH_CAP - moths, 1 + ((Math.random() * 3) | 0)));
+        this.trySpawnMoths(player, Math.min(MOTH_CAP - moths, 1 + ((Math.random() * 3) | 0)));
       }
       return;
     }
@@ -196,6 +197,25 @@ export class MobSpawner {
         const ox = k ? Math.round((Math.random() - 0.5) * 4) : 0, oz = k ? Math.round((Math.random() - 0.5) * 4) : 0;
         if (k && (this.world.surfaceHeight(wx + ox, wz + oz) + 1 !== y || !clear(wx + ox, y, wz + oz))) continue;
         this.spawnMob(Cls, wx + ox + 0.5, y, wz + oz + 0.5);
+      }
+      return;
+    }
+  }
+
+  // ember moths: a few in the air over lava (which isn't ground: the usual
+  // checks look for something solid to stand on), slag or live ash
+  trySpawnMoths(player, n) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const col = this.randomColumn(player);
+      if (!col) continue;
+      const [wx, wz] = col;
+      let y = CHUNK_Y - 3;
+      while (y > 1 && this.world.getBlockW(wx, y, wz) === B.AIR) y--;
+      const top = this.world.getBlockW(wx, y, wz);
+      if (top !== B.LAVA && top !== B.SLAG && top !== B.SMOULDERING_ASH) continue;
+      for (let k = 0; k < n; k++) {
+        const x = wx + 0.5 + (Math.random() - 0.5) * 3, z = wz + 0.5 + (Math.random() - 0.5) * 3, yy = y + 2 + Math.random() * 2;
+        if (this.world.getBlockW(Math.floor(x), Math.floor(yy), Math.floor(z)) === B.AIR) this.spawnMob(EmberMoth, x, yy, z);
       }
       return;
     }

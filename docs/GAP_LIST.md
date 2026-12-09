@@ -255,6 +255,7 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Hints for the first cinder boar and slag brute
 - [x] Glass jars (3 glass make 2) catch ember moths: a moth jar, light 12, stands or hangs like a lantern; a hint for the first moth
 - [x] (Scorchlands version 4) emberblooms (light 7) in drifts on the forest floor, from a noise and rolls of their own (version 3 checked unchanged block for block): orange dye, and they breed cinder boars
+- [x] Audit: ember moths never spawned over lava (the spawn checks want solid ground): they get a pass of their own; a lured moth lingers five seconds after you swap the torch for a jar; a hanging moth jar hangs by a cord; a moth's own soft flutter when hit; the slag brute's slam no longer doubles its shove
 - [x] Cinder boars, slag brutes and ember moths named properly in the ledger and when you feed one the wrong food
 - [x] Older Scorchlands keep their land exactly (version 3's rolls all come from seeds of their own; checked block for block against version 2)
 

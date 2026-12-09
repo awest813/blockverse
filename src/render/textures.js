@@ -1355,6 +1355,7 @@ tile('lantern', (ctx) => {
 // moth jar: a glass jar with a lid and a glowing moth inside (laid out like a lantern)
 tile('moth_jar', (ctx) => {
   const glass = [190, 206, 214], glassD = [130, 148, 160], lid = [120, 86, 54], moth = [255, 150, 50], mothL = [255, 222, 140];
+  rect(ctx, 7, 0, 2, 7, [96, 78, 60]);            // the cord it hangs by
   rect(ctx, 6, 7, 4, 2, lid); rect(ctx, 6, 7, 4, 1, [150, 110, 70]);
   rect(ctx, 5, 9, 6, 7, glassD);
   rect(ctx, 6, 9, 4, 6, glass);

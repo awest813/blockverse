@@ -19,8 +19,10 @@ import { WorldGen, BIOME } from './worldgen.js';
 // spires and bedrock no longer repeat a few chunks over in worlds whose seeds
 // differ only in their low bits; 3 = ember crystals glowing on cave floors,
 // veins of gold in the rock, and cinder vents (small cones with a glowing
-// throat of lava) out on the ash wastes. (Every roll the new things make
-// comes from seeds of their own, so nothing older moves.)
+// throat of lava, ringed with slag) out on the ash wastes, a patchwork of
+// ground and ruined watchtowers; 4 = emberblooms on the burnt forest floor.
+// (Every roll the new things make comes from seeds of their own, so nothing
+// older moves.)
 export const SCORCH_LATEST = 4;
 export const LAVA_LEVEL = 38;   // lava lakes fill up to here
 
@@ -350,8 +352,6 @@ export class ScorchGen {
     return out;
   }
 
-  // (version 3) what's down in the rock: veins of gold, and ember crystals
-  // on the floors of the caves (thick in some, few or none in others)
   // (version 4) emberblooms in drifts across the burnt forest floor, thick
   // in some glades and none in others (a noise of their own, and rolls from
   // a seed of their own: nothing else moves)
@@ -373,6 +373,8 @@ export class ScorchGen {
     }
   }
 
+  // (version 3) what's down in the rock: veins of gold, and ember crystals
+  // on the floors of the caves (thick in some, few or none in others)
   underground(blocks, cx, cz, heightMap) {
     const rng = coordRng(this.featureSeed, cx, cz, 333);
     for (let a = 0; a < 3; a++) {
