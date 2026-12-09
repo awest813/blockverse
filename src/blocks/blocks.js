@@ -187,6 +187,8 @@ export const B = {
   SIGNAL_WIRE_ON: 202,
   SIGNAL_LAMP: 203,      // lights while powered
   SIGNAL_LAMP_ON: 204,
+  FIREFLY_JAR: 205,      // a firefly caught in a glass jar: a soft green-gold light
+  DARK_GLASS: 206,       // glass smoked with a dusk shard: see through it, but light doesn't pass
 };
 
 // Tool classes
@@ -650,6 +652,14 @@ reg(def(B.SIGNAL_WIRE, 'signal_wire', 'Signal Wire', { solid: false, render: R_S
 reg(def(B.SIGNAL_WIRE_ON, 'signal_wire_on', 'Signal Wire', { solid: false, render: R_SHAPE, shape: 'wire', opacity: 0, hardness: 0, sound: 'stone', lightEmit: 3, drop: B.SIGNAL_WIRE }));
 reg(def(B.SIGNAL_LAMP, 'signal_lamp', 'Signal Lamp', { hardness: 0.3, sound: 'glass' }));
 reg(def(B.SIGNAL_LAMP_ON, 'signal_lamp_on', 'Signal Lamp', { hardness: 0.3, sound: 'glass', lightEmit: 15, drop: B.SIGNAL_LAMP }));
+// a firefly in a jar: a softer light than a moth's
+reg(def(B.FIREFLY_JAR, 'firefly_jar', 'Firefly Jar', {
+  solid: false, render: R_SHAPE, shape: 'lantern', opacity: 0, lightEmit: 10, hardness: 0.3, sound: 'glass',
+  textures: 'firefly_jar', icon: 'firefly_jar',
+}));
+// dark glass: you see through it, the light doesn't (14: dims light to nothing
+// in a block, but isn't 15, so the faces behind it are still drawn)
+reg(def(B.DARK_GLASS, 'dark_glass', 'Dark Glass', { render: R_CUTOUT, opacity: 14, hardness: 0.3, drop: null, sound: 'glass' }));
 // slabs and stairs of the other building blocks (each as hard as the block it's cut from)
 const SANDSTONE_TEX = { top: 'sandstone_top', bottom: 'sandstone_top', side: 'sandstone' };
 for (const [slab, stairs, full, key, name, tex, hardness] of [

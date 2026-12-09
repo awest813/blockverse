@@ -137,6 +137,9 @@ item(I.EMBER_SHARD, 'ember_shard', 'Ember Shard', { burnTime: 120 });
 item(I.CINDER_PORK_RAW, 'cinder_pork_raw', 'Raw Cinder Pork', { food: 3, sat: 1.8 });
 item(I.GLASS_JAR, 'glass_jar', 'Glass Jar', {});
 item(I.CINDER_PORK_ROAST, 'cinder_pork_roast', 'Cinder Pork Roast', { food: 9, sat: 14 });
+item(I.VENISON_RAW, 'venison_raw', 'Raw Venison', { food: 3, sat: 1.8 });
+item(I.VENISON_COOKED, 'venison_cooked', 'Venison Steak', { food: 8, sat: 12 });
+item(I.DUSK_SHARD, 'dusk_shard', 'Dusk Shard', {});
 item(I.SCORCH_PEPPER, 'scorch_pepper', 'Scorch Pepper', { food: 1, sat: 0.6, places: B.PEPPERS_0, warms: 30 });
 item(I.HONEY_BOWL, 'honey_bowl', 'Bowl of Honey', { food: 6, sat: 2.4, stack: 1, returns: I.BOWL, cures: true });
 item(I.HONEY_BREAD, 'honey_bread', 'Honey Bread', { food: 7, sat: 8 });
@@ -337,7 +340,12 @@ const USES = new Map([
   [B.SIGNAL_WIRE, 'Lay it on the ground from a lever, button or plate to what it should work: it carries a signal 15 blocks, and steps up and down a block'],
   [B.SIGNAL_LAMP, 'Lights while it has a signal'],
   [B.EMBERBLOOM, 'Glows faintly in the Scorchlands\u2019 burnt forest. Makes orange dye; cinder boars love it'],
-  [I.GLASS_JAR, 'Use it on an ember moth to catch it'],
+  [I.GLASS_JAR, 'Use it on an ember moth or a firefly to catch it'],
+  [B.FIREFLY_JAR, 'A firefly in a jar: a soft light that stands on a block or hangs under one.'],
+  [I.VENISON_RAW, 'From deer, who bolt unless you creep up on them. Better cooked'],
+  [I.VENISON_COOKED, 'Lean and rich'],
+  [I.DUSK_SHARD, 'What\u2019s left of a shade. With four glass makes four dark glass'],
+  [B.DARK_GLASS, 'See out through it; light doesn\u2019t pass. Shades keep to the dark it makes'],
   [B.MOTH_JAR, 'An ember moth in a jar: a small light that stands on a block or hangs under one.'],
   [B.EMBER_LANTERN, 'Burns an ember shard instead of oil: stands on a block or hangs under one'],
   [B.SMOULDERING_ASH, 'Ash with embers still alive underneath, out on the Scorchlands\u2019 wastes: it glows faintly'],

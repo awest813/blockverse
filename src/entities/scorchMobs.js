@@ -488,7 +488,7 @@ export class CinderWisp extends Flier {
 
 //   Ember Moth  harmless: a glowing moth that flutters over lava and vents
 //               (and round any light you carry). Shows where the heat is.
-const LIGHTS = new Set([B.TORCH, B.LANTERN, B.EMBER_LANTERN, B.MOTH_JAR, B.JACK_O_LANTERN, B.GLOWSTONE, B.CANDLE]);
+const LIGHTS = new Set([B.TORCH, B.LANTERN, B.EMBER_LANTERN, B.MOTH_JAR, B.FIREFLY_JAR, B.JACK_O_LANTERN, B.GLOWSTONE, B.CANDLE]);
 
 export class EmberMoth extends Flier {
   constructor(scene, world, x, y, z) {

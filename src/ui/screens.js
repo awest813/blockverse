@@ -42,6 +42,7 @@ const DEATH_MESSAGES = {
   wisp: 'You were seared by a Cinder Wisp',
   cinderboar: 'You were gored by a Cinder Boar',
   slagbrute: 'You were flattened by a Slag Brute',
+  shade: 'You were taken by a Shade',
   fireball: 'You were struck by a fireball',
   dragon: 'You were torn apart by the Scorch Dragon',
   dragonfire: 'You were burnt to ashes by the Scorch Dragon',

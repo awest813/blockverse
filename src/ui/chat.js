@@ -8,12 +8,13 @@ import * as MOBS from '../entities/mobs.js';
 import * as ANIMALS from '../entities/animals.js';
 import * as BOSSES from '../entities/bosses.js';
 import * as SCORCH_MOBS from '../entities/scorchMobs.js';
+import * as WILD_MOBS from '../entities/wildMobs.js';
 import { arrivalPoint } from '../world/dimensions.js';
 
 // /summon names -> classes (every exported mob class with a lower-case name)
 const SUMMONABLE = {};
 const SUMMON_NAME = {};   // 'ashdrake' -> 'an ash drake' (export names survive minifying; class names don't)
-for (const mod of [MOBS, ANIMALS, BOSSES, SCORCH_MOBS]) {
+for (const mod of [MOBS, ANIMALS, BOSSES, SCORCH_MOBS, WILD_MOBS]) {
   for (const [name, Cls] of Object.entries(mod)) {
     if (typeof Cls === 'function' && /^[A-Z]/.test(name) && Cls.prototype?.think && name !== 'PrimedTnt') {
       SUMMONABLE[name.toLowerCase()] = Cls;
@@ -23,7 +24,7 @@ for (const mod of [MOBS, ANIMALS, BOSSES, SCORCH_MOBS]) {
   }
 }
 
-const HOSTILE_NAMES = new Set(['zombie', 'husk', 'drowned', 'rimewalker', 'bogtoad', 'skeleton', 'spider', 'creeper', 'scorpion', 'zombiebrute', 'bonearcher', 'broodmother', 'skeletonknight', 'knightcaptain', 'ashdrake', 'cinderwisp', 'slagbrute', 'scorchdragon']);
+const HOSTILE_NAMES = new Set(['zombie', 'husk', 'drowned', 'rimewalker', 'bogtoad', 'skeleton', 'spider', 'creeper', 'scorpion', 'zombiebrute', 'bonearcher', 'broodmother', 'skeletonknight', 'knightcaptain', 'ashdrake', 'cinderwisp', 'slagbrute', 'scorchdragon', 'shade']);
 
 // what Tab can complete, per command argument
 const COMMANDS = ['help', 'tp', 'time', 'give', 'summon', 'gamemode', 'difficulty', 'seed', 'spawn', 'kill', 'heal', 'clear', 'rd', 'dimension', 'weather'];

@@ -112,6 +112,8 @@ BlockVerse is an original, from-scratch implementation of the classic voxel-sand
 - Mobs jostle each other and get shoved aside instead of stacking up inside one another
 - **Dolphins** play in the open ocean in pods: they swim over to you, leap from the waves and give swimmers near them a burst of speed (feed one a fish and it escorts you). Gentle **manatees** graze in warm rivers, swamps and shallow coasts, drifting up to breathe
 - **Wildlife**: foxes (wary of people, hunt chickens), birds that flit between the treetops, fish in any water (they flop and suffocate on land) and whales in the deep ocean (they yield whale oil)
+- **Deer** graze the forests in twos and threes (stags carry antlers) and bolt the moment you come near, the whole herd with them, unless you sneak up or hold out an apple. Fed apples they settle and breed like farm animals; they give **venison**, which cooks into a steak
+- **Fireflies** blink over grass, swamps and riverbanks on warm, dry nights and are gone by morning. Catch one with a glass jar for a **firefly jar**, a soft green-gold light that stands or hangs
 - **Pets**: tame dogs with bones and cats with raw fish. Pets follow you, sit on command, are saved with your world, and catch up if you leave them behind. Dogs fight monsters near you; creepers flee from cats
 - **Zombies** spawn in darkness, chase you, hit hard, and burn in the morning sun
 - **Skeletons** keep their distance and shoot arrows (and burn in daylight); they drop bones
@@ -120,6 +122,7 @@ BlockVerse is an original, from-scratch implementation of the classic voxel-sand
 - **Husks** stalk the desert unburnt by the sun, **drowned** rise from the water at night, and the odd fast **baby zombie** turns up
 - **Rimewalkers** haunt the snowfields at night: frost-crusted dead whose touch chills you through (stiff and slow, then freezing; leather keeps some of it out). They drop rotten flesh and snowballs
 - **Bog toads** lurk in swamps after dark: one sits still, then crouches and springs at you in a long arc. Watch for the crouch and step aside. In the water they paddle after you; by day they only bother you up close
+- **Shades** walk the dark open country at night: thin hooded shadows that drift after you. They can't abide light: hold up a torch (or any light) and they back away, lamplight withers them, and dawn unmakes them. A shade leaves a **dusk shard**; four glass round one make four **dark glass**, which you see through but light doesn't pass
 - **Creepers** sneak up, hiss and explode, blasting holes in the terrain; they drop gunpowder
 - Monsters need to see you (they remember you for a few seconds round a corner), ignore creative players, knock you back when they hit, work their way around walls, haunt dark caves at any hour, and groan, rattle or hiss as they approach
 - **Difficulty** per world — Peaceful, Easy, Normal or Hard — changeable any time with `/difficulty`
@@ -145,6 +148,11 @@ A second dimension, under a night that never ends: a burnt forest of charred tre
 - **Spoils**: dragon scales (from the dragon, and now and then a drake) make **dragon scale armour**, as strong as diamond and turning a fifth of fire and lava damage per piece; the dragon's fang, a scale and a stick make the **Ember Blade**, which sets what it strikes alight. Castles and spires give **scorched bricks** and charred stone to build with
 - **Pets of the Scorchlands**: **cinder hounds** roam the burnt forest in ones and twos. Tame one with bones: fire and lava can't hurt it, it guards you like a dog, and its bite sets monsters alight. The dragon (and, rarely, an ash drake) leaves a **drake egg**: set it down and an **ember whelp** hatches, a little drake that flies at your shoulder and spits fire at monsters. Both follow you through portals
 - `/dimension scorchlands` (and `overworld`) to go straight there
+
+### ⚡ Signals
+- **Levers** (a stick over cobblestone) stay on or off; **buttons** (one stone) give a one-second pulse; **pressure plates** (two planks) are on while you or a mob stands on them. Levers and buttons go on a wall or a floor
+- **Signal wire** (redstone dust makes eight) carries a switch's signal along the ground and up or down a step, fading by one a block: 15 blocks from the switch it's spent. Live wire glows
+- A signal lights a **signal lamp** (redstone round a torch), opens **doors** (both halves) and **fence gates**, and a lever by a harvester, collector, auto-shearer or auto-milker pauses it. A powered door still works by hand; it swings when the signal changes
 
 ### 🌗 Living environment
 - **Weather**: showers come and go: rain (snow where it's cold, nothing over the desert) greys the sky, closes in the fog and drums on the roof; it puts out fires and anyone burning out in the open, keeps the undead from burning and the farmland wet. `/weather clear|rain`
@@ -290,7 +298,7 @@ Key design points (full write-up in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 Ideas that would fit the engine as it stands:
 
 - Flowing water & lava simulation
-- Redstone-style logic circuits
+- Logic gates for the signal system (inverters, repeaters)
 - More structures (strongholds) via the deterministic feature system; villagers, trading and the rest of docs/VILLAGE_PLAN.md
 - Multiplayer over WebRTC
 - Height-4096 worlds with cubic chunks

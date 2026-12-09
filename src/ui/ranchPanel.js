@@ -25,7 +25,7 @@ function giveOrDrop(g, id, n) {
 }
 // an animal kind for people: 'polarbear' -> 'polar bear', and its plural
 const KIND_NAMES = { polarbear: 'polar bear', bonearcher: 'bone archer', cinderhound: 'cinder hound', cinderboar: 'cinder boar', slagbrute: 'slag brute', embermoth: 'ember moth', broodmother: 'brood mother', emberwhelp: 'ember whelp' };
-const KIND_PLURALS = { sheep: 'sheep', fish: 'fish', fox: 'foxes', wolf: 'wolves', whelp: 'whelps', sloth: 'sloths', polarbear: 'polar bears', capybara: 'capybaras', cinderhound: 'cinder hounds', cinderboar: 'cinder boars' };
+const KIND_PLURALS = { sheep: 'sheep', fish: 'fish', fox: 'foxes', wolf: 'wolves', whelp: 'whelps', sloth: 'sloths', polarbear: 'polar bears', capybara: 'capybaras', cinderhound: 'cinder hounds', cinderboar: 'cinder boars', deer: 'deer' };
 const kindName = (k) => KIND_NAMES[k] ?? k;
 const kindPlural = (k, n) => (n === 1 ? kindName(k) : KIND_PLURALS[k] ?? `${kindName(k)}s`);
 const coinsText = (v) => (v >= 10 ? `${Math.round(v)}` : v.toFixed(1).replace(/\.0$/, ''));

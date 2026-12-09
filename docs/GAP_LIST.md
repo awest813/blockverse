@@ -257,6 +257,8 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] (Scorchlands version 4) emberblooms (light 7) in drifts on the forest floor, from a noise and rolls of their own (version 3 checked unchanged block for block): orange dye, and they breed cinder boars
 - [x] Audit: ember moths never spawned over lava (the spawn checks want solid ground): they get a pass of their own; a lured moth lingers five seconds after you swap the torch for a jar; a hanging moth jar hangs by a cord; a moth's own soft flutter when hit; the slag brute's slam no longer doubles its shove
 - [x] Cinder boars, slag brutes and ember moths named properly in the ledger and when you feed one the wrong food
+- [x] Overworld wildlife: deer in the forests (bolt unless you sneak or hold an apple; the herd runs together; apples breed them; venison), fireflies on warm dry nights (blink; catch in a glass jar for a firefly jar, light 10)
+- [x] Shades: night hostiles of the open country that shun light (a held light drives them back, lamplight withers them, dawn unmakes them); dusk shards make dark glass (opacity 14: light stops, faces behind still drawn)
 - [x] Older Scorchlands keep their land exactly (version 3's rolls all come from seeds of their own; checked block for block against version 2)
 
 ## Compared with other open-source voxel games (Luanti/Minetest Game, VoxeLibre, ClassiCube…)
@@ -275,7 +277,8 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Villagers and trading with them: residents by job with a daily round, doors, talk, trades that restock and level up (next: standing and requests, docs/VILLAGE_PLAN.md)
 - [x] Trading audit: the market stall opens whatever you're holding (sneak to build on it); the trader tries every side of a stall (a tree in front used to keep it away for good), comes to a village's stall, and only starts a visit in the morning (one that started late was cut short by nightfall, and every one after it); "Sell all" shows what the lot fetches and the purse shows what's on account; the panel keeps your place and focus after a sale; trade buttons name their item for screen readers; "1 coin" / "0.5 coins"; creative fair prizes no longer count toward coins earned
 - [ ] Boats; minecarts and rails
-- [ ] Redstone-lite: levers, buttons, pressure plates, wire, lamps, powered doors (and switching farm machines)
+- [x] Redstone-lite: levers, buttons, pressure plates, signal wire (fades over 15 blocks, steps up and down), signal lamps, powered doors and gates, and a lever pauses a farm machine
+- [ ] Signal logic: inverters, repeaters, delays
 - [ ] Fire spreading to flammable blocks (with a switch)
 - [x] Dyes, coloured wool and carpets; flowers make dyes
 - [ ] Coloured glass

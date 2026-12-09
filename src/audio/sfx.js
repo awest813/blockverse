@@ -12,7 +12,7 @@ const CATEGORY = {
   roar: 'mobs', pig: 'mobs', cow: 'mobs', sheep: 'mobs', chicken: 'mobs', dog: 'mobs', cat: 'mobs', dolphin: 'mobs', whale: 'mobs',
   goat: 'mobs', duck: 'mobs', horse: 'mobs', hoof: 'mobs', panda: 'mobs', sloth: 'mobs', capybara: 'mobs', polarbear: 'mobs',
   camel: 'mobs', seagull: 'mobs', pelican: 'mobs', scorpion: 'mobs', crab: 'mobs', bogtoad: 'mobs', tortoise: 'mobs',
-  clang: 'mobs', shieldbreak: 'mobs', fireball: 'mobs', drake: 'mobs', wisp: 'mobs', boar: 'mobs', slagbrute: 'mobs', moth: 'mobs', dragon: 'mobs', wingbeat: 'mobs', breath: 'mobs',
+  clang: 'mobs', shieldbreak: 'mobs', fireball: 'mobs', drake: 'mobs', wisp: 'mobs', boar: 'mobs', slagbrute: 'mobs', moth: 'mobs', deer: 'mobs', shade: 'mobs', dragon: 'mobs', wingbeat: 'mobs', breath: 'mobs',
 };
 // how far away a positioned sound can still be heard (blocks)
 const RANGE = { dragon: 96, wingbeat: 48, breath: 32, portalhum: 12, creak: 24, simmer: 8, seagull: 32, roar: 40, explode: 64, fuse: 20, crackle: 10, lavapop: 12, cricket: 20, arrowhit: 16 };
@@ -390,6 +390,14 @@ export class Sfx {
         break;
       case 'moth':       // an ember moth: a dry, papery flutter
         for (let i = 0; i < 3; i++) this.later(() => this.noise({ freq: 2600, q: 1.2, dur: 0.04, gain: 0.03, type: 'bandpass' }), i * 45);
+        break;
+      case 'deer':       // a deer's short, sharp bark of alarm
+        this.tone({ freq: 520 * detune, endFreq: 300, dur: 0.16, gain: 0.07, type: 'triangle' });
+        this.noise({ freq: 1400, q: 1.1, dur: 0.12, gain: 0.04 });
+        break;
+      case 'shade':      // a shade: a cold, hollow exhale
+        this.noise({ freq: 500 * detune, q: 2.5, dur: 0.9, gain: 0.09, type: 'bandpass', pitchDrop: 200 });
+        this.tone({ freq: 110 * detune, endFreq: 82, dur: 0.8, gain: 0.04, type: 'sine' });
         break;
       case 'wisp':       // a cinder wisp: a crackling, breathy whistle
         this.tone({ freq: 980 * detune, endFreq: 1400, dur: 0.3, gain: 0.04, type: 'sine' });

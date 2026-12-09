@@ -3,6 +3,7 @@
 import { inVillage } from '../world/villages.js';
 import { Pig, Sheep, Zombie, Husk, Drowned, Rimewalker, BogToad, Skeleton, Spider, Creeper, Scorpion } from './mobs.js';
 import { SkeletonKnight, AshDrake, CinderHound, CinderWisp, SlagBrute, EmberMoth, CinderBoar } from './scorchMobs.js';
+import { Deer, Firefly, Shade } from './wildMobs.js';
 import { Cow, Chicken, Fox, Bird, Fish, Whale, Dog, Cat, Dolphin, Manatee, Goat, Horse, Duck, Panda, Sloth, Capybara, PolarBear, Camel, Seagull, Pelican, Crab, Tortoise } from './animals.js';
 
 // night spawn mix: [class, weight]
@@ -37,6 +38,10 @@ const HOUND_CAP = 2;
 const BOAR_CAP = 4;
 const BRUTE_CAP = 2;
 const MOTH_CAP = 6;
+const FIREFLY_CAP = 10;
+const SHADE_CAP = 2;
+// fireflies' country: warm, grassy and wet
+const FIREFLY_BIOMES = new Set([BIOME.PLAINS, BIOME.FOREST, BIOME.BIRCH_FOREST, BIOME.SWAMP, BIOME.RIVER]);
 // a desert has few kinds of animal: don't let one fill the cap
 const KIND_CAP = new Map([[Camel, 4], [Tortoise, 2]]);
 // these live on sand rather than grass
@@ -44,18 +49,18 @@ const SAND_DWELLERS = new Set([Camel, Tortoise]);
 
 // land animals per biome: [class, weight]
 const LAND_TABLE = {
-  [BIOME.PLAINS]: [[Pig, 3], [Sheep, 3], [Cow, 3], [Chicken, 3], [Horse, 2], [Duck, 1], [Cat, 1]],
-  [BIOME.FOREST]: [[Pig, 2], [Cow, 2], [Chicken, 2], [Fox, 2], [Dog, 1], [Panda, 1], [Sloth, 1]],
-  [BIOME.BIRCH_FOREST]: [[Pig, 2], [Cow, 2], [Chicken, 2], [Horse, 1], [Fox, 2], [Dog, 1], [Panda, 1]],
+  [BIOME.PLAINS]: [[Pig, 3], [Sheep, 3], [Cow, 3], [Chicken, 3], [Horse, 2], [Duck, 1], [Cat, 1], [Deer, 1]],
+  [BIOME.FOREST]: [[Pig, 2], [Cow, 2], [Chicken, 2], [Fox, 2], [Dog, 1], [Panda, 1], [Sloth, 1], [Deer, 3]],
+  [BIOME.BIRCH_FOREST]: [[Pig, 2], [Cow, 2], [Chicken, 2], [Horse, 1], [Fox, 2], [Dog, 1], [Panda, 1], [Deer, 3]],
   [BIOME.SWAMP]: [[Pig, 2], [Chicken, 2], [Duck, 3], [Cat, 1], [Capybara, 3], [Sloth, 1]],
   [BIOME.RIVER]: [[Duck, 4], [Sheep, 1], [Cow, 1], [Capybara, 3]],   // the grassy banks
   [BIOME.MOUNTAINS]: [[Goat, 4], [Sheep, 3], [Cow, 1], [Dog, 1]],
   [BIOME.SNOWY]: [[Sheep, 2], [Goat, 2], [Fox, 2], [Dog, 2], [PolarBear, 1]],
-  [BIOME.SNOWY_FOREST]: [[Sheep, 1], [Fox, 3], [Dog, 2], [PolarBear, 1]],
+  [BIOME.SNOWY_FOREST]: [[Sheep, 1], [Fox, 3], [Dog, 2], [PolarBear, 1], [Deer, 2]],
   [BIOME.DESERT]: [[Camel, 2], [Tortoise, 1]],
 };
 const GROUP = new Map([[Horse, () => 2 + ((Math.random() * 2) | 0)], [Goat, () => 2], [Duck, () => 2 + ((Math.random() * 3) | 0)],
-  [Capybara, () => 2 + ((Math.random() * 3) | 0)], [Panda, () => 1 + ((Math.random() * 2) | 0)],
+  [Capybara, () => 2 + ((Math.random() * 3) | 0)], [Deer, () => 2 + ((Math.random() * 2) | 0)], [Panda, () => 1 + ((Math.random() * 2) | 0)],
   [PolarBear, () => (Math.random() < 0.5 ? 2 : 1)], [Camel, () => 1 + ((Math.random() * 2) | 0)]]);
 // the rest of these groups are young: a polar bear's cub (keep your distance)
 const YOUNG_IN_GROUP = new Set([PolarBear]);
@@ -148,6 +153,16 @@ export class MobSpawner {
     if (this.difficulty > 0 && count(mobs, Scorpion) < SCORPION_CAP && Math.random() < 0.3) {
       this.trySpawnLocal(player, Scorpion, (wx, wz, ground) => ground === B.SAND && this.world.biomeAt(wx, wz) === BIOME.DESERT);
     }
+    // warm nights: fireflies blink over the grass and the water's edge
+    const fireflies = count(mobs, Firefly);
+    if (dayFactor < 0.35 && !this.world.raining && fireflies < FIREFLY_CAP && Math.random() < 0.3) {
+      this.trySpawnFireflies(player, Math.min(FIREFLY_CAP - fireflies, 3 + ((Math.random() * 4) | 0)));
+    }
+    // shades walk the dark open country, shunning any lamp
+    if (this.difficulty > 0 && dayFactor < 0.3 && hostiles < cap && count(mobs, Shade) < SHADE_CAP && Math.random() < 0.08) {
+      this.trySpawnLocal(player, Shade, (wx, wz, ground) => (ground === B.GRASS || ground === B.DIRT || ground === B.SNOWY_GRASS || ground === B.SNOW_BLOCK)
+        && !inVillage(this.world.gen, wx, wz, 4) && this.world.getBlockLightW(wx, this.world.surfaceHeight(wx, wz) + 1, wz) <= 3);
+    }
     if (count(mobs, Fish) < FISH_CAP) this.trySpawnWater(player, Fish, 1);
     if (count(mobs, Whale) < WHALE_CAP && Math.random() < 0.15) this.trySpawnWater(player, Whale, 7);
     if (count(mobs, Dolphin) < DOLPHIN_CAP && Math.random() < 0.2) this.trySpawnWater(player, Dolphin, 4);
@@ -216,6 +231,23 @@ export class MobSpawner {
       for (let k = 0; k < n; k++) {
         const x = wx + 0.5 + (Math.random() - 0.5) * 3, z = wz + 0.5 + (Math.random() - 0.5) * 3, yy = y + 2 + Math.random() * 2;
         if (this.world.getBlockW(Math.floor(x), Math.floor(yy), Math.floor(z)) === B.AIR) this.spawnMob(EmberMoth, x, yy, z);
+      }
+      return;
+    }
+  }
+
+  // fireflies: a loose cloud a block or two over grass in their biomes
+  trySpawnFireflies(player, n) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const col = this.randomColumn(player);
+      if (!col) continue;
+      const [wx, wz] = col;
+      if (!FIREFLY_BIOMES.has(this.world.biomeAt(wx, wz)) || this.world.gen.columnAt(wx, wz).t < 0.4) continue;   // (not where it's cold)
+      const y = this.world.surfaceHeight(wx, wz);
+      if (this.world.getBlockW(wx, y, wz) !== B.GRASS) continue;
+      for (let k = 0; k < n; k++) {
+        const x = wx + 0.5 + (Math.random() - 0.5) * 5, z = wz + 0.5 + (Math.random() - 0.5) * 5, yy = y + 1.4 + Math.random() * 2;
+        if (this.world.getBlockW(Math.floor(x), Math.floor(yy), Math.floor(z)) === B.AIR) this.spawnMob(Firefly, x, yy, z);
       }
       return;
     }

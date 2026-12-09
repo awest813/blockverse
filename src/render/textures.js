@@ -474,6 +474,12 @@ tile('ember_shard', (ctx) => {
   const c = { W: [255, 246, 210], Y: [255, 210, 110], O: [238, 128, 40], R: [170, 64, 24] };
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (c[ch]) { px(ctx, x + 5, y + 3, c[ch]); if (ch !== 'W') px(ctx, x + 6, y + 3, c[ch]); } }));
 });
+// dusk shard: a splinter of dark glass with a cold sheen
+tile('dusk_shard', (ctx) => {
+  const rows = ['....W', '...WL', '..LLM', '.LLMM', 'LLMMD', 'LMMD.', 'MMD..', 'MD...', 'D....'];
+  const c = { W: [214, 224, 255], L: [120, 116, 168], M: [62, 54, 96], D: [28, 22, 44] };
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (c[ch]) { px(ctx, x + 5, y + 3, c[ch]); if (ch !== 'W') px(ctx, x + 6, y + 3, c[ch]); } }));
+});
 // slag: glassy black rock with dull bubbles and a few bright cracks
 tile('slag', (ctx, rng) => {
   fillNoise(ctx, rng, [[[34, 30, 36], 6], [[26, 22, 28], 3], [[48, 42, 52], 2]]);
@@ -740,6 +746,15 @@ tile('glass', (ctx, rng) => {
   // faint diagonal streak
   for (let i = 0; i < 6; i++) px(ctx, 3 + i, 9 - i, [240, 250, 254, 120]);
   for (let i = 0; i < 4; i++) px(ctx, 9 + i, 13 - i, [240, 250, 254, 90]);
+});
+// dark glass: a smoky frame and a close lattice of dark lines (cutout, so the
+// gaps between stay clear: you see through it)
+tile('dark_glass', (ctx) => {
+  const edge = [44, 38, 58, 255], line = [30, 26, 40, 255], hi = [96, 88, 124, 255];
+  rect(ctx, 0, 0, TILE, 1, edge); rect(ctx, 0, TILE - 1, TILE, 1, edge);
+  rect(ctx, 0, 0, 1, TILE, edge); rect(ctx, TILE - 1, 0, 1, TILE, edge);
+  for (let y = 1; y < TILE - 1; y++) for (let x = 1; x < TILE - 1; x++) if ((x + y) % 3 === 0 || (x - y + 30) % 5 === 0) px(ctx, x, y, line);
+  for (let i = 0; i < 5; i++) px(ctx, 3 + i, 8 - i, hi);
 });
 
 tile('glowstone', (ctx, rng) => {
@@ -1109,6 +1124,8 @@ tile('porkchop_cooked', (ctx, rng) => meat(ctx, rng, [180, 112, 60], [150, 88, 4
 tile('mutton_raw', (ctx, rng) => meat(ctx, rng, [210, 90, 90], [180, 66, 66], [232, 150, 140]));
 tile('mutton_cooked', (ctx, rng) => meat(ctx, rng, [160, 96, 48], [132, 74, 36], [196, 134, 82]));
 tile('cinder_pork_raw', (ctx, rng) => meat(ctx, rng, [200, 96, 84], [120, 52, 48], [236, 150, 120]));
+tile('venison_raw', (ctx, rng) => meat(ctx, rng, [168, 46, 52], [104, 26, 32], [214, 120, 120]));
+tile('venison_cooked', (ctx, rng) => meat(ctx, rng, [110, 58, 34], [70, 34, 20], [168, 104, 64]));
 tile('cinder_pork_roast', (ctx, rng) => meat(ctx, rng, [150, 74, 34], [96, 44, 22], [220, 130, 60]));
 
 tile('apple', (ctx) => {
@@ -1389,6 +1406,15 @@ tile('moth_jar', (ctx) => {
   rect(ctx, 5, 9, 6, 7, glassD);
   rect(ctx, 6, 9, 4, 6, glass);
   px(ctx, 6, 11, moth); px(ctx, 9, 11, moth); px(ctx, 7, 12, mothL); px(ctx, 8, 12, mothL); px(ctx, 6, 12, moth); px(ctx, 9, 12, moth);
+});
+// firefly jar: the same jar, a green-gold glow inside
+tile('firefly_jar', (ctx) => {
+  const glass = [190, 206, 214], glassD = [130, 148, 160], lid = [120, 86, 54], glow = [214, 255, 96], glowL = [246, 255, 190];
+  rect(ctx, 7, 0, 2, 7, [96, 78, 60]);
+  rect(ctx, 6, 7, 4, 2, lid); rect(ctx, 6, 7, 4, 1, [150, 110, 70]);
+  rect(ctx, 5, 9, 6, 7, glassD);
+  rect(ctx, 6, 9, 4, 6, glass);
+  px(ctx, 7, 11, glow); px(ctx, 8, 12, glowL); px(ctx, 7, 12, glow); px(ctx, 8, 13, glow); px(ctx, 6, 13, [232, 255, 150]);
 });
 tile('glass_jar', (ctx) => {
   const glass = [190, 206, 214], glassD = [120, 140, 152], glassL = [236, 244, 248];

@@ -219,6 +219,7 @@ shaped(B.PRESSURE_PLATE, 1, ['PP'], { P: ANY_PLANKS });
 shapeless(B.SIGNAL_WIRE, 8, [[I.REDSTONE_DUST]]);
 shaped(B.SIGNAL_LAMP, 1, ['.R.', 'RTR', '.R.'], { R: [I.REDSTONE_DUST], T: [B.TORCH] });
 shaped(I.GLASS_JAR, 2, ['G.G', '.G.'], { G: [B.GLASS] });
+shaped(B.DARK_GLASS, 4, ['.G.', 'GDG', '.G.'], { G: [B.GLASS], D: [I.DUSK_SHARD] });
 shapeless(I.ORANGE_DYE, 2, [[B.EMBERBLOOM]]);
 shaped(B.SLAG_BRICKS, 4, ['XX', 'XX'], { X: [B.SLAG] });
 shaped(B.EMBER_LANTERN, 2, ['.I.', 'GEG', '.C.'], { I: [I.IRON_INGOT], G: [B.GLASS_PANE], E: [I.EMBER_SHARD], C: [B.CHARRED_PLANKS] });
@@ -370,6 +371,7 @@ export const SMELTING = new Map([
   [I.PORKCHOP_RAW, { id: I.PORKCHOP_COOKED, count: 1 }],
   [I.MUTTON_RAW, { id: I.MUTTON_COOKED, count: 1 }],
   [I.CINDER_PORK_RAW, { id: I.CINDER_PORK_ROAST, count: 1 }],
+  [I.VENISON_RAW, { id: I.VENISON_COOKED, count: 1 }],
   [I.BEEF_RAW, { id: I.BEEF_COOKED, count: 1 }],
   [I.CHICKEN_RAW, { id: I.CHICKEN_COOKED, count: 1 }],
   [I.FISH_RAW, { id: I.FISH_COOKED, count: 1 }],

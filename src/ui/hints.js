@@ -10,7 +10,7 @@ const SEEN_KEY = 'blockverse-hints';
 const LOGS = [B.OAK_LOG, B.BIRCH_LOG, B.SPRUCE_LOG, B.PALM_LOG];
 const PLANKS = [B.OAK_PLANKS, B.BIRCH_PLANKS, B.SPRUCE_PLANKS];
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
-const RAW_FOOD = [I.PORKCHOP_RAW, I.CINDER_PORK_RAW, I.MUTTON_RAW, I.BEEF_RAW, I.CHICKEN_RAW, I.FISH_RAW];
+const RAW_FOOD = [I.PORKCHOP_RAW, I.CINDER_PORK_RAW, I.VENISON_RAW, I.MUTTON_RAW, I.BEEF_RAW, I.CHICKEN_RAW, I.FISH_RAW];
 const SAPLINGS = () => [B.OAK_SAPLING, B.BIRCH_SAPLING, B.SPRUCE_SAPLING, B.PALM_SAPLING];
 
 function loadSeen() {
@@ -76,6 +76,12 @@ export class Hints {
         'Shearing', `${cap(k('use'))} a sheep with shears for wool; its fleece grows back.`],
       ['milk', () => has([I.BUCKET]) && near(['cow', 'goat'], 8), I.MILK_BUCKET,
         'Milk', `${cap(k('use'))} a cow or goat with a bucket. Milk settles venom and puts out fire.`],
+      ['deer', () => near(['deer'], 16), I.VENISON_RAW,
+        'Deer', `Shy: they bolt when you come near. Sneak (${k('sneak')}) up on them, or hold out an apple: fed apples they settle, and breed.`],
+      ['firefly', () => near(['firefly'], 10), I.GLASS_JAR,
+        'Fireflies', `${cap(k('use'))} a glass jar (2 glass over 1) on one to catch it: a firefly jar is a soft light to set down or hang.`],
+      ['shade', () => near(['shade'], 18), B.TORCH,
+        'Shade', 'It can\u2019t abide light: hold up a torch and it backs away; lamplight withers it, and dawn unmakes it. Its dusk shard darkens glass.'],
       ['eggs', () => has([I.EGG]), I.EGG,
         'Eggs', `Throw one (${k('use')}) and now and then a chick hatches, or fry them on a campfire.`],
       ['bone', () => has([I.BONE]), I.BONE_MEAL,

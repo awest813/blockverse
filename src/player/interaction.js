@@ -20,7 +20,7 @@ import { mulberry32 } from '../core/rng.js';
 const USABLE = new Set([B.CRAFTING_TABLE, B.FURNACE, B.FURNACE_LIT, B.CHEST, B.BED]);
 const SAPLINGS = new Set([B.OAK_SAPLING, B.BIRCH_SAPLING, B.SPRUCE_SAPLING, B.PALM_SAPLING]);
 const SOIL = new Set([B.GRASS, B.DIRT, B.SNOWY_GRASS, B.ASH, B.ASHEN_GRASS, B.SMOULDERING_ASH]);   // (a hoe makes farmland of the Scorchlands' ash too)
-const LANTERNS = new Set([B.LANTERN, B.EMBER_LANTERN, B.MOTH_JAR]);
+const LANTERNS = new Set([B.LANTERN, B.EMBER_LANTERN, B.MOTH_JAR, B.FIREFLY_JAR]);
 const WALL_SWITCHES = new Set([B.LEVER, B.BUTTON]);   // (on the floor or on a wall: meta bit 2)
 const SAND_SOIL = new Set([B.SAND, B.GRASS, B.DIRT]);   // a palm takes root on sand (or ordinary ground)
 const BUSH_GROUND = new Set([B.GRASS, B.DIRT, B.SNOWY_GRASS]);   // where a berry bush takes root
