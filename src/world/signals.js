@@ -1,7 +1,8 @@
 // Signals: a simple kind of wiring.
 //
-// Sources: a lever (on or off), a button (on for a second) and a pressure
-// plate (on while a player or animal stands on it). Signal wire, laid on the
+// Sources: a lever (on or off), a button (on for a second), a pressure
+// plate (on while a player or animal stands on it) and a daylight sensor
+// (on while daylight falls on it; turned round, while it doesn't). Signal wire, laid on the
 // ground, carries a signal from a source beside it up to 15 blocks, along
 // the ground and a block up or down a step. Anything beside a live source or
 // a live wire is powered:
@@ -37,6 +38,7 @@
 import { B, blockInfo, R_SOLID } from '../blocks/blocks.js';
 import { CHUNK_Y } from '../core/constants.js';
 import { nudgeFree, collides } from '../core/physics.js';
+import { SCORCH } from './dimensions.js';
 
 const MAX = 15;          // how far a signal runs along wire
 const NET_LIMIT = 2048;  // wire looked at per change
@@ -44,7 +46,7 @@ const BUTTON_TIME = 1;   // seconds a button stays pressed
 const N6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 const H4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-export const SWITCHES = new Set([B.LEVER, B.BUTTON, B.PRESSURE_PLATE]);
+export const SWITCHES = new Set([B.LEVER, B.BUTTON, B.PRESSURE_PLATE, B.SUN_SENSOR]);
 export const WIRES = new Set([B.SIGNAL_WIRE, B.SIGNAL_WIRE_ON]);
 const LAMPS = new Set([B.SIGNAL_LAMP, B.SIGNAL_LAMP_ON]);
 export const GATES = new Set([B.SIGNAL_RELAY, B.SIGNAL_INVERTER]);
@@ -76,7 +78,7 @@ const key = (x, y, z) => `${x},${y},${z}`;
 // stopped mid-tick, an input that changed while it was away) and switches
 // saved mid-press
 const WAKE = new Uint8Array(256);
-for (const id of [B.SIGNAL_RELAY, B.SIGNAL_INVERTER, B.LEVER, B.BUTTON, B.PRESSURE_PLATE, B.PUSHER, B.GRIP_PUSHER]) WAKE[id] = 1;   // (a lever: its wire may run into a chunk that came in first)
+for (const id of [B.SIGNAL_RELAY, B.SIGNAL_INVERTER, B.LEVER, B.BUTTON, B.PRESSURE_PLATE, B.PUSHER, B.GRIP_PUSHER, B.SUN_SENSOR]) WAKE[id] = 1;   // (a lever: its wire may run into a chunk that came in first)
 
 export class Signals {
   constructor(game) {
@@ -87,6 +89,8 @@ export class Signals {
     this.opened = new Map();    // doors and gates: the power each last saw (so a hand can still work them)
     this.plateT = 0;
     this.gateTimers = new Map();   // gates about to change: key -> [x, y, z, seconds left]
+    this.sensors = new Map();      // daylight sensors: key -> [x, y, z]
+    this.sensorT = 0;
   }
 
   get world() { return this.game.world; }
@@ -181,6 +185,15 @@ export class Signals {
   // throw a lever, press a button
   use(x, y, z) {
     const w = this.world, id = w.getBlockW(x, y, z), meta = w.getMetaW(x, y, z);
+    if (id === B.SUN_SENSOR) {
+      // turned round: day for night
+      w.setBlock(x, y, z, id, meta ^ 1);
+      this.sensors.set(key(x, y, z), [x, y, z]);
+      this.sensorCheck(x, y, z);
+      this.game.sfx?.play('click', { pos: { x: x + 0.5, y: y + 0.5, z: z + 0.5 } });
+      this.game.hud?.showLabel(meta & 1 ? 'Daylight sensor: on in daylight' : 'Daylight sensor: on in the dark');
+      return true;
+    }
     if (id === B.SIGNAL_RELAY) {
       // a longer or shorter delay
       w.setBlock(x, y, z, id, (meta & ~12) | ((((meta >> 2) & 3) + 1) & 3) << 2);
@@ -225,6 +238,15 @@ export class Signals {
         if (!GATES.has(id)) continue;
         const meta = w.getMetaW(x, y, z), want = this.gateWants(id, x, y, z, meta);
         if (want !== !!(meta & GATE_ON)) w.setBlock(x, y, z, id, want ? meta | GATE_ON : meta & ~GATE_ON);
+      }
+    }
+    // daylight sensors (once a second: the light changes slowly)
+    this.sensorT -= dt;
+    if (this.sensorT <= 0 && this.sensors.size) {
+      this.sensorT = 1;
+      for (const [k, [x, y, z]] of this.sensors) {
+        if (w.getBlockW(x, y, z) !== B.SUN_SENSOR) { this.sensors.delete(k); continue; }
+        this.sensorCheck(x, y, z);
       }
     }
     // pressure plates: who's standing on one
@@ -353,6 +375,7 @@ export class Signals {
       if (!this.gateTimers.has(k)) this.gateTimers.set(k, [x, y, z, 0.1]);
       return;
     }
+    if (id === B.SUN_SENSOR) { this.sensors.set(key(x, y, z), [x, y, z]); this.sensorCheck(x, y, z); return; }
     // a button or plate saved pressed (a world closed mid-press): let it go
     if (id === B.BUTTON && (w.getMetaW(x, y, z) & 8) && !this.buttons.some((b) => b[0] === x && b[1] === y && b[2] === z)) this.buttons.push([x, y, z, BUTTON_TIME]);
     if (id === B.PRESSURE_PLATE && (w.getMetaW(x, y, z) & 8)) this.plates.set(key(x, y, z), [x, y, z]);
@@ -381,6 +404,18 @@ export class Signals {
       w.setBlock(x, y, z, B.OAK_FENCE_GATE, meta);
       this.game.sfx?.play('door', { open: on, pos: { x: x + 0.5, y: y + 0.5, z: z + 0.5 } });
     }
+  }
+
+  // is it light on the sensor: day, and the sky over it (a roof or deep
+  // shade keeps it dark)
+  sensorCheck(x, y, z) {
+    const w = this.world, meta = w.getMetaW(x, y, z);
+    // (no sun in the Scorchlands)
+    const lit = !this.game.isNight?.() && w.getSkyW(x, y, z) >= 14 && this.game.dimension !== SCORCH;
+    const on = lit !== !!(meta & 1);
+    if (on === !!(meta & 8)) return;
+    w.setBlock(x, y, z, B.SUN_SENSOR, on ? meta | 8 : meta & ~8);
+    this.touch(x, y, z);
   }
 
   // did the power here just come on or go off? (the first look only notes it:

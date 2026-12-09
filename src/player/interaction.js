@@ -388,7 +388,7 @@ export class Interaction {
     }
 
     // throw a lever, press a button, set a relay's delay (world/signals.js)
-    if (t && (t.id === B.LEVER || t.id === B.BUTTON || t.id === B.SIGNAL_RELAY) && !p.sneaking) {
+    if (t && (t.id === B.LEVER || t.id === B.BUTTON || t.id === B.SIGNAL_RELAY || t.id === B.SUN_SENSOR) && !p.sneaking) {
       this.cb.useSwitch?.(t.x, t.y, t.z);
       this.useCooldown = 0.25;
       return;

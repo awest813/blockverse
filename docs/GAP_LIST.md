@@ -284,7 +284,7 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Redstone-lite: levers, buttons, pressure plates, signal wire (fades over 15 blocks, steps up and down), signal lamps, powered doors and gates, and a lever pauses a farm machine
 - [x] Signal logic: relays (delay 0.1-0.4 s, set by using one; restore full strength) and inverters (a loop makes a clock); a button or plate saved mid-press lets go when anything near it changes
 - [x] Pusher: with a signal shoves up to 12 blocks along one (any of six ways, set by where you look), and creatures with them; fragile things in the way drop; bedrock, block-entity blocks, doors, beds and portals stay put; its plate broken off, it goes back in; taken away, its plate goes too
-- [ ] Signals through solid blocks; a pusher that pulls
+- [x] Signals through solid blocks (a switch on a block or a gate into it charges it strongly, for wire beyond; wire on or into it weakly, for what's beside it); a gripping pusher that pulls one block back; a daylight sensor (on by day, or turned round, by night)
 - [ ] Fire spreading to flammable blocks (with a switch)
 - [x] Dyes, coloured wool and carpets; flowers make dyes
 - [ ] Coloured glass

@@ -1430,6 +1430,22 @@ function gateIcon(ctx, inv) {
 }
 tile('signal_relay', (ctx) => gateIcon(ctx, false));
 tile('signal_inverter', (ctx) => gateIcon(ctx, true));
+// a daylight sensor's top: glass panes in a wooden frame, a sun (or, turned
+// round to work in the dark, a moon) behind them
+function sensorTop(ctx, rng, night) {
+  fillNoise(ctx, rng, night ? [[[46, 52, 84], 6], [[58, 64, 100], 2]] : [[[120, 170, 214], 6], [[146, 192, 230], 2]]);
+  const disc = night ? [226, 226, 200] : [255, 214, 80], rim = night ? [170, 170, 150] : [236, 160, 40];
+  for (let y = 4; y < 12; y++) for (let x = 4; x < 12; x++) {
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    if (d < 3.2) px(ctx, x, y, night && Math.hypot(x - 9, y - 6.5) < 2.6 ? [46, 52, 84] : disc);
+    else if (!night && d < 4 && (x + y) % 2) px(ctx, x, y, rim);
+  }
+  const frame = [140, 104, 62], frameD = [100, 72, 42];
+  rect(ctx, 0, 0, 16, 1, frame); rect(ctx, 0, 15, 16, 1, frameD); rect(ctx, 0, 0, 1, 16, frame); rect(ctx, 15, 0, 1, 16, frameD);
+  rect(ctx, 5, 1, 1, 14, frameD); rect(ctx, 10, 1, 1, 14, frameD); rect(ctx, 1, 5, 14, 1, frameD); rect(ctx, 1, 10, 14, 1, frameD);
+}
+tile('sun_sensor', (ctx, rng) => sensorTop(ctx, rng, false));
+tile('moon_sensor', (ctx, rng) => sensorTop(ctx, rng, true));
 tile('lever', (ctx) => {
   rect(ctx, 4, 11, 8, 4, [112, 112, 112]); rect(ctx, 4, 11, 8, 1, [150, 150, 150]);
   for (let i = 0; i < 8; i++) { px(ctx, 7 + (i >> 1), 10 - i, [128, 92, 54]); px(ctx, 8 + (i >> 1), 10 - i, [160, 118, 72]); }

@@ -153,10 +153,11 @@ A second dimension, under a night that never ends: a burnt forest of charred tre
 - `/dimension scorchlands` (and `overworld`) to go straight there
 
 ### ⚡ Signals
-- **Levers** (a stick over cobblestone) stay on or off; **buttons** (one stone) give a one-second pulse; **pressure plates** (two planks) are on while you or a mob stands on them. Levers and buttons go on a wall or a floor
+- **Levers** (a stick over cobblestone) stay on or off; **buttons** (one stone) give a one-second pulse; **pressure plates** (two planks) are on while you or a mob stands on them. Levers and buttons go on a wall or a floor. A **daylight sensor** (three glass over planks and redstone) is on while daylight falls on it (not under a roof); use it to turn it round, and it's on in the dark: lamps that light at dusk
 - **Signal wire** (redstone dust makes eight) carries a switch's signal along the ground and up or down a step, fading by one a block: 15 blocks from the switch it's spent. Live wire glows
 - **Gates** take a signal at their back and give one out of their front, one way only. A **relay** (two wire and redstone over three stone) passes it on after a moment (use it to set the delay, 0.1 to 0.4 s), fresh: the wire after it runs another 15 blocks. An **inverter** (a torch in place of the redstone) gives a signal while it has none; feed its output round to its back and it ticks on and off, a clock
-- A **pusher** (a plank over iron, cobblestone and redstone) shoves the row of blocks in front of it along one when it gets a signal, up to 12, and anyone standing there with them: a hidden door, a lift, a crop-cutter. It pushes the way you look as you set it, up and down too. Torches, flowers and wire in the way break off; bedrock, chests and doors won't budge. It doesn't pull back
+- A **pusher** (a plank over iron, cobblestone and redstone) shoves the row of blocks in front of it along one when it gets a signal, up to 12, and anyone standing there with them: a hidden door, a lift, a crop-cutter. It pushes the way you look as you set it, up and down too. Torches, flowers and wire in the way break off; bedrock, chests and doors won't budge. It doesn't pull back, but a **gripping pusher** (a pusher and a honeycomb) does: when its signal goes, the block in front of its plate comes back with it
+- **Through blocks**: a lever or button on a plain full block (stone, planks, dirt; not glass, lamps or machines), a plate on top of one or a gate facing into one charges it, and the wire on its far side carries the signal on at full strength. Live wire on top of a block, or ending against one, charges it more weakly: it still lights the lamp, opens the door or works the pusher beside it, but wire there doesn't take it up again
 - A signal lights a **signal lamp** (redstone round a torch), opens **doors** (both halves) and **fence gates**, and a lever by a harvester, collector, auto-shearer or auto-milker pauses it. A powered door still works by hand; it swings when the signal changes
 
 ### 🌗 Living environment
@@ -303,7 +304,7 @@ Key design points (full write-up in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 Ideas that would fit the engine as it stands:
 
 - Flowing water & lava simulation
-- Signals through solid blocks; a pusher that pulls
+- Comparators and signal strength read from chests
 - More structures (strongholds) via the deterministic feature system; villagers, trading and the rest of docs/VILLAGE_PLAN.md
 - Multiplayer over WebRTC
 - Height-4096 worlds with cubic chunks

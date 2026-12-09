@@ -194,6 +194,7 @@ export const B = {
   PUSHER: 209,           // shoves the blocks in front of it along one, when it gets a signal (meta: 0-2 facing, 3 out)
   PUSHER_HEAD: 210,      // its plate, out in front while it's pushed out (meta: 0-2 facing, 3 a gripping one's)
   GRIP_PUSHER: 211,      // a pusher whose plate holds what it pushed, and pulls it back in
+  SUN_SENSOR: 212,       // gives a signal in daylight (meta: bit 0 the other way round, in the dark; bit 3 on)
 };
 
 // Tool classes
@@ -665,6 +666,8 @@ reg(def(B.PUSHER, 'pusher', 'Pusher', { render: R_SHAPE, shape: 'pusher', opacit
   textures: { top: 'pusher_face', side: 'pusher_side', bottom: 'pusher_side' } }));
 reg(def(B.GRIP_PUSHER, 'grip_pusher', 'Gripping Pusher', { render: R_SHAPE, shape: 'pusher', opacity: 0, hardness: 1.5, tool: TOOL_PICKAXE, sound: 'stone',
   textures: { top: 'grip_face', side: 'pusher_side', bottom: 'pusher_side' } }));
+reg(def(B.SUN_SENSOR, 'sun_sensor', 'Daylight Sensor', { render: R_SHAPE, shape: 'sensor', opacity: 0, hardness: 0.3, tool: TOOL_AXE, sound: 'wood',
+  textures: { top: 'sun_sensor', side: 'oak_planks', bottom: 'oak_planks' } }));
 reg(def(B.PUSHER_HEAD, 'pusher_head', 'Pusher', { render: R_SHAPE, shape: 'pusher_head', opacity: 0, hardness: 1.5, tool: TOOL_PICKAXE, sound: 'stone', textures: 'pusher_face', drop: null }));
 // a firefly in a jar: a softer light than a moth's
 reg(def(B.FIREFLY_JAR, 'firefly_jar', 'Firefly Jar', {

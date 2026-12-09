@@ -8,7 +8,7 @@ const P = 1 / 16;
 // a cooking pot's contents by meta (1 water, 2+ meals): the tile its surface shows
 const POT_FILL = [null, 'pot_water', 'pot_stew', 'pot_soup', 'pot_chowder'];
 // tiles shapes draw beyond their block's own textures (the atlas needs them)
-export const SHAPE_TILES = [...POT_FILL.filter(Boolean), 'cake_inner', 'nest_egg', 'cheese_round', 'red_wool', 'wool', 'candle_wick', 'pusher_rod'];
+export const SHAPE_TILES = [...POT_FILL.filter(Boolean), 'cake_inner', 'nest_egg', 'cheese_round', 'red_wool', 'wool', 'candle_wick', 'pusher_rod', 'moon_sensor'];
 // the four horizontal edges, indexed like placement meta: 0 = -z, 1 = +x, 2 = +z, 3 = -x
 const EDGE_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
@@ -65,6 +65,7 @@ export function shapeBoxes(id, meta, nb, collision = false) {
       return [turnBox((meta & 4) ? [5 * P, 6 * P, 0, 11 * P, 10 * P, d] : [5 * P, 0, 6 * P, 11 * P, d, 10 * P], meta & 3)];
     }
     case 'plate': return [[P, 0, P, 15 * P, (meta & 8) ? 0.5 * P : P, 15 * P]];
+    case 'sensor': return [[0, 0, 0, 1, 6 * P, 1, meta & 1 ? 'moon_sensor' : 'sun_sensor']];
     case 'wire': return [[0, 0, 0, 1, P / 2, 1]];
     // a pusher, drawn facing -z: a body and its plate; pushed out, the plate is
     // in the next block (pusher_head) and a rod runs out to it

@@ -82,6 +82,8 @@ export class Hints {
         'Relays & inverters', `Set one down facing the way the signal should go: it reads at its back and gives at its front. A relay passes the signal on fresh (${k('use')} it for a longer delay); an inverter gives one while it gets none.`],
       ['pusher', () => has([B.PUSHER, B.GRIP_PUSHER]), B.PUSHER,
         'Pusher', 'It pushes the way you\u2019re looking as you set it down (up and down too). Give it a signal and it shoves up to 12 blocks along one. A gripping pusher (a pusher and a honeycomb) pulls the first one back when the signal goes.'],
+      ['sensor', () => has([B.SUN_SENSOR]), B.SUN_SENSOR,
+        'Daylight sensor', `It gives a signal while daylight falls on it: lamps that light at dawn, doors that open with the sun. ${cap(k('use'))} it to turn it round, to work in the dark instead.`],
       ['deer', () => near(['deer'], 16), I.VENISON_RAW,
         'Deer', `Shy: they bolt when you come near. Sneak (${k('sneak')}) up on them, or hold out an apple: fed apples they settle, and breed.`],
       ['firefly', () => near(['firefly'], 10), I.GLASS_JAR,

@@ -19,6 +19,7 @@ const ICON_BOXES = {
   bed: [[0, 0, 0, 16, 9, 16]],
   plate: [[1, 0, 1, 15, 2, 15]],
   pusher: [[0, 0, 0, 16, 16, 16]],
+  sensor: [[0, 0, 0, 16, 6, 16]],
 };
 
 export class Atlas {
