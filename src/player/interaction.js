@@ -32,8 +32,8 @@ const EDGE_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const STACKING = new Set([B.KELP, B.SUGAR_CANE, B.CACTUS]);
 const CAMPFIRES = new Set([B.CAMPFIRE, B.CAMPFIRE_OFF]);
 const DOORS = new Set([B.OAK_DOOR, B.OAK_DOOR_TOP]);
-const SLABS = new Set([B.OAK_SLAB, B.COBBLE_SLAB, B.STONE_BRICK_SLAB]);
-const STAIRS = new Set([B.OAK_STAIRS, B.COBBLE_STAIRS, B.STONE_BRICK_STAIRS]);
+const SLABS = new Set(BLOCKS.filter((b) => b?.shape === 'slab').map((b) => b.id));
+const STAIRS = new Set(BLOCKS.filter((b) => b?.shape === 'stairs').map((b) => b.id));
 // ladder meta from the face clicked: the wall is behind the ladder
 const wallMeta = (nx, nz) => (nz === 1 ? 0 : nx === -1 ? 1 : nz === -1 ? 2 : 3);
 

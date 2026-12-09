@@ -284,3 +284,12 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Crops, saplings, hives and kept animals catch up when a chunk loads (up to two days)
 - [ ] Furnaces catch up while away
 - [ ] Papercuts: chest sort / quick-stack, sleep blocked by named monsters, crops needing light, a corner coordinate readout, /setblock and /fill
+
+## Crafting audit
+A script checked every recipe: all ids known, every pattern's keys defined, no recipe hidden behind another (each one, with each of its ingredient variants, crafts what it says). What it found missing:
+- [x] Stairs and slabs for bricks, sandstone, scorched bricks and slag bricks (6 slabs or 4 stairs, as for the others); placing them works like the old ones (slabs stack into the full block)
+- [x] Worn iron and gold tools, armour and horse armour melt down to an ingot in a furnace (the guide lists them only for what you carry)
+- [x] Wool of any colour unpicks back into four string
+- [x] Fuel: beehives, churns, cheese presses, market stalls and nests burn like the other wooden things; the furnace's one-click loader also takes palm and charred logs and charred planks, and its hint names ember shards
+- [x] Compost: cornflowers, glowcaps, emberblooms, melons, charred leaves, ash (wood ash feeds a garden) and rotten flesh, cookies, pumpkin pie and baked apples
+

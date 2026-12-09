@@ -172,6 +172,14 @@ export const B = {
   EMBER_LANTERN: 187,    // a lantern burning an ember shard: needs no oil
   EMBERBLOOM: 188,       // (Scorchlands 4) a glowing flower of the burnt forest: orange dye, boars love it
   MOTH_JAR: 189,         // an ember moth caught in a glass jar: a little light
+  SCORCHED_BRICK_SLAB: 190,   // slabs and stairs of the other building blocks
+  SCORCHED_BRICK_STAIRS: 191,
+  SLAG_BRICK_SLAB: 192,
+  SLAG_BRICK_STAIRS: 193,
+  BRICK_SLAB: 194,
+  BRICK_STAIRS: 195,
+  SANDSTONE_SLAB: 196,
+  SANDSTONE_STAIRS: 197,
 };
 
 // Tool classes
@@ -627,6 +635,18 @@ reg(def(B.SNOW_LAYER, 'snow_layer', 'Snow', {
 reg(def(B.OAK_STAIRS, 'oak_stairs', 'Oak Stairs', { render: R_SHAPE, shape: 'stairs', opacity: 1, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'oak_planks' }));
 reg(def(B.COBBLE_STAIRS, 'cobble_stairs', 'Cobblestone Stairs', { render: R_SHAPE, shape: 'stairs', opacity: 1, hardness: 2, tool: TOOL_PICKAXE, minTier: 1, textures: 'cobblestone' }));
 reg(def(B.STONE_BRICK_STAIRS, 'stone_brick_stairs', 'Stone Brick Stairs', { render: R_SHAPE, shape: 'stairs', opacity: 1, hardness: 1.5, tool: TOOL_PICKAXE, minTier: 1, textures: 'stone_bricks' }));
+// slabs and stairs of the other building blocks (each as hard as the block it's cut from)
+const SANDSTONE_TEX = { top: 'sandstone_top', bottom: 'sandstone_top', side: 'sandstone' };
+for (const [slab, stairs, full, key, name, tex, hardness] of [
+  [B.SCORCHED_BRICK_SLAB, B.SCORCHED_BRICK_STAIRS, B.SCORCHED_BRICKS, 'scorched_brick', 'Scorched Brick', 'scorched_bricks', 2],
+  [B.SLAG_BRICK_SLAB, B.SLAG_BRICK_STAIRS, B.SLAG_BRICKS, 'slag_brick', 'Slag Brick', 'slag_bricks', 3],
+  [B.BRICK_SLAB, B.BRICK_STAIRS, B.BRICKS, 'brick', 'Brick', 'bricks', 2],
+  [B.SANDSTONE_SLAB, B.SANDSTONE_STAIRS, B.SANDSTONE, 'sandstone', 'Sandstone', SANDSTONE_TEX, 0.8],
+]) {
+  const opts = { render: R_SHAPE, opacity: 1, hardness, tool: TOOL_PICKAXE, minTier: 1, textures: tex };
+  reg(def(slab, `${key}_slab`, `${name} Slab`, { ...opts, shape: 'slab', full }));
+  reg(def(stairs, `${key}_stairs`, `${name} Stairs`, { ...opts, shape: 'stairs' }));
+}
 reg(def(B.GLASS_PANE, 'glass_pane', 'Glass Pane', { render: R_SHAPE, shape: 'pane', opacity: 0, hardness: 0.3, drop: null, sound: 'glass', textures: 'glass', icon: 'glass' }));
 // fence gates: meta bit 0 = runs along z (else x), bit 2 = open
 reg(def(B.OAK_FENCE_GATE, 'oak_fence_gate', 'Oak Fence Gate', {

@@ -3,7 +3,7 @@
 // right-click split, shift-click quick move, and tooltips.
 
 import { itemInfo, maxStack, makeStack, WEAPON_STATS, itemUse } from '../items/items.js';
-import { matchRecipe, SMELTING, SMELT_TIME, RECIPES, recipeSize, recipeCells, recipeNeeds, recipeAvailability, CRAFT_REMAINDER } from '../items/recipes.js';
+import { matchRecipe, SMELTING, SMELT_TIME, RECIPES, recipeSize, recipeCells, recipeNeeds, recipeAvailability, CRAFT_REMAINDER, MELT_DOWN } from '../items/recipes.js';
 import { furnaceState } from '../items/furnace.js';
 import { B, BLOCKS, R_CROSS, R_TORCH, isTechnicalBlock } from '../blocks/blocks.js';
 import { GAMEMODE_CREATIVE } from '../core/constants.js';
@@ -13,7 +13,8 @@ import { keyLabel } from '../core/keybinds.js';
 
 // fuels the smelting guide may load automatically
 const AUTO_FUELS = new Set([
-  I.COAL, I.CHARCOAL, I.STICK, B.OAK_LOG, B.BIRCH_LOG, B.SPRUCE_LOG, B.OAK_PLANKS, B.BIRCH_PLANKS, B.SPRUCE_PLANKS,
+  I.COAL, I.CHARCOAL, I.STICK, B.OAK_LOG, B.BIRCH_LOG, B.SPRUCE_LOG, B.PALM_LOG, B.CHARRED_LOG,
+  B.OAK_PLANKS, B.BIRCH_PLANKS, B.SPRUCE_PLANKS, B.CHARRED_PLANKS,
 ]);
 
 // how many of this stack the player's inventory could take
@@ -632,7 +633,9 @@ export class Containers {
     const h3 = document.createElement('h3');
     h3.textContent = 'Smelting';
     book.appendChild(h3);
+    // (melting gear down is listed only for what you're carrying)
     const entries = [...SMELTING].map(([input, out], order) => ({ input, out, have: this.player.countOf(input), order }))
+      .filter((e) => e.have > 0 || !MELT_DOWN.has(e.input))
       .sort((a, b) => (b.have > 0) - (a.have > 0) || a.order - b.order);
     const grid = document.createElement('div');
     grid.className = 'recipe-grid';
@@ -666,7 +669,7 @@ export class Containers {
     book.appendChild(grid);
     const hint = document.createElement('div');
     hint.className = 'inv-hint';
-    hint.textContent = 'Fuel: a lava bucket burns longest (you keep the bucket), then whale oil, coal and charcoal; wood, planks and sticks work too';
+    hint.textContent = 'Fuel: a lava bucket burns longest (you keep the bucket), then whale oil, ember shards, coal and charcoal; wood, planks and sticks work too. Worn iron and gold gear melts down to an ingot';
     book.appendChild(hint);
     return book;
   }

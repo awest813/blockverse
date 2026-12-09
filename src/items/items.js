@@ -279,6 +279,7 @@ const BLOCK_BURN = new Map([
   [B.HAY_BALE, 20], [B.COMPOSTER, 15], [B.TROUGH, 15],
   [B.OAK_SLAB, 7.5], [B.OAK_STAIRS, 15], [B.OAK_FENCE, 15], [B.OAK_FENCE_GATE, 15],
   [B.OAK_DOOR, 10], [B.LADDER, 15], [B.OAK_SIGN, 10], [B.BED, 15],
+  [B.BEEHIVE, 15], [B.CHURN, 15], [B.CHEESE_PRESS, 15], [B.MARKET_STALL, 15], [B.NEST, 5],
 ]);
 
 // Unified item info for any id (block or item).

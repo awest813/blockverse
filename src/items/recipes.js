@@ -116,6 +116,7 @@ shapeless(I.BONE_MEAL, 9, [[B.BONE_BLOCK]]);
 shaped(I.BOW, 1, ['.SX', 'S.X', '.SX'], { S: [I.STICK], X: [I.STRING] });
 shaped(I.ARROW, 6, ['F', 'S', 'E'], { F: [I.FLINT], S: [I.STICK], E: [I.FEATHER] });
 shaped(B.WOOL, 1, ['SS', 'SS'], { S: [I.STRING] });
+shapeless(I.STRING, 4, [ALL_WOOL]);   // (wool of any colour unpicks back to string)
 // dyes, from flowers and the like (white is bone meal), and the ones mixed from them
 shapeless(I.RED_DYE, 2, [[B.POPPY]]);
 shapeless(I.YELLOW_DYE, 2, [[B.DANDELION]]);
@@ -154,6 +155,11 @@ shaped(B.OAK_SIGN, 3, ['XXX', 'XXX', '.S.'], { X: ANY_PLANKS, S: [I.STICK] });
 shaped(B.OAK_STAIRS, 4, ['X..', 'XX.', 'XXX'], { X: ANY_PLANKS });
 shaped(B.COBBLE_STAIRS, 4, ['X..', 'XX.', 'XXX'], { X: [B.COBBLESTONE] });
 shaped(B.STONE_BRICK_STAIRS, 4, ['X..', 'XX.', 'XXX'], { X: [B.STONE_BRICKS] });
+for (const [full, slab, stairs] of [[B.SCORCHED_BRICKS, B.SCORCHED_BRICK_SLAB, B.SCORCHED_BRICK_STAIRS], [B.SLAG_BRICKS, B.SLAG_BRICK_SLAB, B.SLAG_BRICK_STAIRS],
+  [B.BRICKS, B.BRICK_SLAB, B.BRICK_STAIRS], [B.SANDSTONE, B.SANDSTONE_SLAB, B.SANDSTONE_STAIRS]]) {
+  shaped(slab, 6, ['XXX'], { X: [full] });
+  shaped(stairs, 4, ['X..', 'XX.', 'XXX'], { X: [full] });
+}
 shaped(B.GLASS_PANE, 16, ['XXX', 'XXX'], { X: [B.GLASS] });
 shaped(B.OAK_FENCE_GATE, 1, ['SXS', 'SXS'], { X: ANY_PLANKS, S: [I.STICK] });
 shaped(I.FISHING_ROD, 1, ['..S', '.SX', 'S.X'], { S: [I.STICK], X: [I.STRING] });
@@ -338,6 +344,15 @@ export function recipeAvailability(r, countOf) {
 
 // ---- smelting ----
 
+// worn-out iron and gold gear melts down to an ingot (whatever its wear)
+const MELT_DOWN_PAIRS = [
+  [I.IRON_INGOT, [I.IRON_PICKAXE, I.IRON_AXE, I.IRON_SHOVEL, I.IRON_SWORD, I.IRON_HOE, I.IRON_SPEAR,
+    I.IRON_HELMET, I.IRON_CHESTPLATE, I.IRON_LEGGINGS, I.IRON_BOOTS, I.IRON_HORSE_ARMOR]],
+  [I.GOLD_INGOT, [I.GOLD_PICKAXE, I.GOLD_AXE, I.GOLD_SHOVEL, I.GOLD_SWORD, I.GOLD_HOE, I.GOLD_SPEAR,
+    I.GOLD_HELMET, I.GOLD_CHESTPLATE, I.GOLD_LEGGINGS, I.GOLD_BOOTS, I.GOLD_HORSE_ARMOR]],
+].flatMap(([ingot, gear]) => gear.map((id) => [id, { id: ingot, count: 1 }]));
+export const MELT_DOWN = new Set(MELT_DOWN_PAIRS.map(([id]) => id));
+
 export const SMELTING = new Map([
   [B.IRON_ORE, { id: I.IRON_INGOT, count: 1 }],
   [B.GOLD_ORE, { id: I.GOLD_INGOT, count: 1 }],
@@ -369,6 +384,7 @@ export const SMELTING = new Map([
   [I.BEETROOT, { id: I.ROASTED_BEETROOT, count: 1 }],
   [I.PUMPKIN_SEEDS, { id: I.ROASTED_SEEDS, count: 1 }],
   [I.MELON_SEEDS, { id: I.ROASTED_SEEDS, count: 1 }],
+  ...MELT_DOWN_PAIRS,
 ]);
 
 export const SMELT_TIME = 10; // seconds per item
