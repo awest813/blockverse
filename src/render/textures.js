@@ -1391,6 +1391,22 @@ function lamp(ctx, rng, glass, glassL) {
 }
 tile('signal_lamp', (ctx, rng) => lamp(ctx, rng, [92, 70, 52], [110, 86, 62]));
 tile('signal_lamp_on', (ctx, rng) => lamp(ctx, rng, [255, 214, 130], [255, 240, 200]));
+// the slab a relay or inverter is built on: smooth, pale, with a dark rim
+tile('signal_gate', (ctx, rng) => {
+  fillNoise(ctx, rng, [[[176, 172, 164], 6], [[166, 162, 154], 3]]);
+  rect(ctx, 0, 0, TILE, 1, [92, 88, 84]); rect(ctx, 0, TILE - 1, TILE, 1, [92, 88, 84]);
+  rect(ctx, 0, 0, 1, TILE, [92, 88, 84]); rect(ctx, TILE - 1, 0, 1, TILE, [92, 88, 84]);
+});
+// relay and inverter icons: a stone slab seen from above, a line and an arrowhead
+function gateIcon(ctx, inv) {
+  rect(ctx, 2, 3, 12, 11, [128, 128, 128]); rect(ctx, 2, 3, 12, 1, [160, 160, 160]); rect(ctx, 2, 13, 12, 1, [92, 92, 92]);
+  rect(ctx, 7, 5, 2, 8, [200, 50, 34]);
+  rect(ctx, 5, 4, 6, 1, [255, 200, 120]); rect(ctx, 6, 3, 4, 1, [255, 200, 120]);
+  if (inv) rect(ctx, 5, 8, 6, 3, [34, 26, 44]);
+  else for (let i = 0; i < 3; i++) px(ctx, 11, 6 + i * 2, [200, 50, 34]);
+}
+tile('signal_relay', (ctx) => gateIcon(ctx, false));
+tile('signal_inverter', (ctx) => gateIcon(ctx, true));
 tile('lever', (ctx) => {
   rect(ctx, 4, 11, 8, 4, [112, 112, 112]); rect(ctx, 4, 11, 8, 1, [150, 150, 150]);
   for (let i = 0; i < 8; i++) { px(ctx, 7 + (i >> 1), 10 - i, [128, 92, 54]); px(ctx, 8 + (i >> 1), 10 - i, [160, 118, 72]); }

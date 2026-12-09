@@ -27,7 +27,7 @@ const BUSH_GROUND = new Set([B.GRASS, B.DIRT, B.SNOWY_GRASS]);   // where a berr
 const BOW_DRAW_TIME = 1;     // seconds to full draw
 const CROPS = new Set(CROP_FAMILIES.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)));
 // Cross plants require solid ground below.
-const NEEDS_GROUND = new Set([...COLOURS.map((c) => c.carpet), B.CANDLE, B.CORNFLOWER, B.CAKE, B.FIRE, B.KELP, B.SEAGRASS, B.LILY_PAD, B.SNOW_LAYER, B.TALL_GRASS, B.DANDELION, B.POPPY, B.SUGAR_CANE, B.DEAD_BUSH, B.MUSHROOM_BROWN, B.MUSHROOM_RED, B.GLOWCAP, B.EMBERBLOOM, B.PRESSURE_PLATE, B.SIGNAL_WIRE, B.SIGNAL_WIRE_ON, B.STALAGMITE, B.CACTUS, B.TORCH, ...SAPLINGS, ...CROPS, B.CAMPFIRE, B.CAMPFIRE_OFF]);
+const NEEDS_GROUND = new Set([...COLOURS.map((c) => c.carpet), B.CANDLE, B.CORNFLOWER, B.CAKE, B.FIRE, B.KELP, B.SEAGRASS, B.LILY_PAD, B.SNOW_LAYER, B.TALL_GRASS, B.DANDELION, B.POPPY, B.SUGAR_CANE, B.DEAD_BUSH, B.MUSHROOM_BROWN, B.MUSHROOM_RED, B.GLOWCAP, B.EMBERBLOOM, B.PRESSURE_PLATE, B.SIGNAL_WIRE, B.SIGNAL_WIRE_ON, B.SIGNAL_RELAY, B.SIGNAL_INVERTER, B.STALAGMITE, B.CACTUS, B.TORCH, ...SAPLINGS, ...CROPS, B.CAMPFIRE, B.CAMPFIRE_OFF]);
 // the four horizontal edges, as in shapes.js: 0 = -z, 1 = +x, 2 = +z, 3 = -x
 const EDGE_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const STACKING = new Set([B.KELP, B.SUGAR_CANE, B.CACTUS]);
@@ -385,8 +385,8 @@ export class Interaction {
       return;
     }
 
-    // throw a lever, press a button (world/signals.js)
-    if (t && (t.id === B.LEVER || t.id === B.BUTTON) && !p.sneaking) {
+    // throw a lever, press a button, set a relay's delay (world/signals.js)
+    if (t && (t.id === B.LEVER || t.id === B.BUTTON || t.id === B.SIGNAL_RELAY) && !p.sneaking) {
       this.cb.useSwitch?.(t.x, t.y, t.z);
       this.useCooldown = 0.25;
       return;
@@ -529,6 +529,7 @@ export class Interaction {
       meta = [0, 3, 2, 1][yawQuad] | (t.ny === -1 || (t.ny === 0 && fy > 0.5) ? 4 : 0);
     }
     if (info.id === B.OAK_FENCE_GATE) meta = yawQuad & 1 ? 1 : 0;
+    if (info.id === B.SIGNAL_RELAY || info.id === B.SIGNAL_INVERTER) meta = [0, 3, 2, 1][yawQuad];   // its signal goes the way you face
     if (WALL_SWITCHES.has(info.id)) {
       if (t.ny === 0) {
         if (!isSolid(t.id)) return;

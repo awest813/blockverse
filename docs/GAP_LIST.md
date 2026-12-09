@@ -278,7 +278,8 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Trading audit: the market stall opens whatever you're holding (sneak to build on it); the trader tries every side of a stall (a tree in front used to keep it away for good), comes to a village's stall, and only starts a visit in the morning (one that started late was cut short by nightfall, and every one after it); "Sell all" shows what the lot fetches and the purse shows what's on account; the panel keeps your place and focus after a sale; trade buttons name their item for screen readers; "1 coin" / "0.5 coins"; creative fair prizes no longer count toward coins earned
 - [ ] Boats; minecarts and rails
 - [x] Redstone-lite: levers, buttons, pressure plates, signal wire (fades over 15 blocks, steps up and down), signal lamps, powered doors and gates, and a lever pauses a farm machine
-- [ ] Signal logic: inverters, repeaters, delays
+- [x] Signal logic: relays (delay 0.1-0.4 s, set by using one; restore full strength) and inverters (a loop makes a clock); a button or plate saved mid-press lets go when anything near it changes
+- [ ] Signals through solid blocks; a pusher block
 - [ ] Fire spreading to flammable blocks (with a switch)
 - [x] Dyes, coloured wool and carpets; flowers make dyes
 - [ ] Coloured glass

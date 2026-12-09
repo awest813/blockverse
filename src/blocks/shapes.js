@@ -66,6 +66,17 @@ export function shapeBoxes(id, meta, nb, collision = false) {
     }
     case 'plate': return [[P, 0, P, 15 * P, (meta & 8) ? 0.5 * P : P, 15 * P]];
     case 'wire': return [[0, 0, 0, 1, P / 2, 1]];
+    // a relay or inverter: a stone slab with a line from back to front (it gives
+    // its signal at edge meta & 3). A relay shows its delay as pips down the
+    // side; an inverter has a dark block across its line. Bit 4: giving a signal
+    case 'signal_gate': {
+      const on = meta & 16, line = on ? 'signal_wire_on' : 'signal_wire', head = on ? 'signal_lamp_on' : 'signal_lamp';
+      const boxes = [[0, 0, 0, 1, 2 * P, 1], [7 * P, 2 * P, 3 * P, 9 * P, 2.5 * P, 15 * P, line],
+        [6 * P, 2 * P, P, 10 * P, 4 * P, 3 * P, head], [7 * P, 4 * P, P, 9 * P, 5 * P, 2 * P, head]];   // the arrowhead at the front
+      if (id === B.SIGNAL_INVERTER) boxes.push([5 * P, 2 * P, 7 * P, 11 * P, 5 * P, 10 * P, 'obsidian']);
+      else for (let i = 0; i <= ((meta >> 2) & 3); i++) boxes.push([12 * P, 2 * P, (11 - i * 2.5) * P, 13.5 * P, 3 * P, (12.5 - i * 2.5) * P, line]);
+      return boxes.map((b) => turnBox(b, meta & 3));
+    }
     case 'ladder': return [edgeBox(meta, P)];
     case 'sign': {
       // the text faces edge (meta & 3); a wall sign sits against the opposite edge

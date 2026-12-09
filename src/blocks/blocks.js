@@ -188,7 +188,9 @@ export const B = {
   SIGNAL_LAMP: 203,      // lights while powered
   SIGNAL_LAMP_ON: 204,
   FIREFLY_JAR: 205,      // a firefly caught in a glass jar: a soft green-gold light
-  DARK_GLASS: 206,       // glass smoked with a dusk shard: see through it, but light doesn't pass
+  DARK_GLASS: 206,
+  SIGNAL_RELAY: 207,     // passes a signal on, one way, after a delay (meta: 0-1 facing, 2-3 delay, bit 4 on)
+  SIGNAL_INVERTER: 208,  // gives a signal one way while it has none behind it       // glass smoked with a dusk shard: see through it, but light doesn't pass
 };
 
 // Tool classes
@@ -652,6 +654,9 @@ reg(def(B.SIGNAL_WIRE, 'signal_wire', 'Signal Wire', { solid: false, render: R_S
 reg(def(B.SIGNAL_WIRE_ON, 'signal_wire_on', 'Signal Wire', { solid: false, render: R_SHAPE, shape: 'wire', opacity: 0, hardness: 0, sound: 'stone', lightEmit: 3, drop: B.SIGNAL_WIRE }));
 reg(def(B.SIGNAL_LAMP, 'signal_lamp', 'Signal Lamp', { hardness: 0.3, sound: 'glass' }));
 reg(def(B.SIGNAL_LAMP_ON, 'signal_lamp_on', 'Signal Lamp', { hardness: 0.3, sound: 'glass', lightEmit: 15, drop: B.SIGNAL_LAMP }));
+// signal gates: a stone slab that takes a signal at its back and gives one at its front
+reg(def(B.SIGNAL_RELAY, 'signal_relay', 'Signal Relay', { solid: false, render: R_SHAPE, shape: 'signal_gate', opacity: 0, hardness: 0.3, sound: 'stone', textures: 'signal_gate', icon: 'signal_relay' }));
+reg(def(B.SIGNAL_INVERTER, 'signal_inverter', 'Signal Inverter', { solid: false, render: R_SHAPE, shape: 'signal_gate', opacity: 0, hardness: 0.3, sound: 'stone', textures: 'signal_gate', icon: 'signal_inverter' }));
 // a firefly in a jar: a softer light than a moth's
 reg(def(B.FIREFLY_JAR, 'firefly_jar', 'Firefly Jar', {
   solid: false, render: R_SHAPE, shape: 'lantern', opacity: 0, lightEmit: 10, hardness: 0.3, sound: 'glass',
