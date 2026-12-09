@@ -3,7 +3,7 @@
 import { inVillage } from '../world/villages.js';
 import { Pig, Sheep, Zombie, Husk, Drowned, Rimewalker, BogToad, Skeleton, Spider, Creeper, Scorpion } from './mobs.js';
 import { SkeletonKnight, AshDrake, CinderHound, CinderWisp, SlagBrute, EmberMoth, CinderBoar } from './scorchMobs.js';
-import { Deer, Firefly, Shade } from './wildMobs.js';
+import { Deer, Firefly, Shade, Hare, Owl } from './wildMobs.js';
 import { Cow, Chicken, Fox, Bird, Fish, Whale, Dog, Cat, Dolphin, Manatee, Goat, Horse, Duck, Panda, Sloth, Capybara, PolarBear, Camel, Seagull, Pelican, Crab, Tortoise } from './animals.js';
 
 // night spawn mix: [class, weight]
@@ -40,6 +40,9 @@ const BRUTE_CAP = 2;
 const MOTH_CAP = 6;
 const FIREFLY_CAP = 10;
 const SHADE_CAP = 2;
+const OWL_CAP = 3;
+// owls' country: the woods
+const OWL_BIOMES = new Set([BIOME.FOREST, BIOME.BIRCH_FOREST, BIOME.SNOWY_FOREST, BIOME.SWAMP]);
 // fireflies' country: warm, grassy and wet
 const FIREFLY_BIOMES = new Set([BIOME.PLAINS, BIOME.FOREST, BIOME.BIRCH_FOREST, BIOME.SWAMP, BIOME.RIVER]);
 // a desert has few kinds of animal: don't let one fill the cap
@@ -49,14 +52,14 @@ const SAND_DWELLERS = new Set([Camel, Tortoise]);
 
 // land animals per biome: [class, weight]
 const LAND_TABLE = {
-  [BIOME.PLAINS]: [[Pig, 3], [Sheep, 3], [Cow, 3], [Chicken, 3], [Horse, 2], [Duck, 1], [Cat, 1], [Deer, 1]],
+  [BIOME.PLAINS]: [[Pig, 3], [Sheep, 3], [Cow, 3], [Chicken, 3], [Horse, 2], [Duck, 1], [Cat, 1], [Deer, 1], [Hare, 2]],
   [BIOME.FOREST]: [[Pig, 2], [Cow, 2], [Chicken, 2], [Fox, 2], [Dog, 1], [Panda, 1], [Sloth, 1], [Deer, 3]],
   [BIOME.BIRCH_FOREST]: [[Pig, 2], [Cow, 2], [Chicken, 2], [Horse, 1], [Fox, 2], [Dog, 1], [Panda, 1], [Deer, 3]],
   [BIOME.SWAMP]: [[Pig, 2], [Chicken, 2], [Duck, 3], [Cat, 1], [Capybara, 3], [Sloth, 1]],
   [BIOME.RIVER]: [[Duck, 4], [Sheep, 1], [Cow, 1], [Capybara, 3]],   // the grassy banks
-  [BIOME.MOUNTAINS]: [[Goat, 4], [Sheep, 3], [Cow, 1], [Dog, 1]],
-  [BIOME.SNOWY]: [[Sheep, 2], [Goat, 2], [Fox, 2], [Dog, 2], [PolarBear, 1]],
-  [BIOME.SNOWY_FOREST]: [[Sheep, 1], [Fox, 3], [Dog, 2], [PolarBear, 1], [Deer, 2]],
+  [BIOME.MOUNTAINS]: [[Goat, 4], [Sheep, 3], [Cow, 1], [Dog, 1], [Hare, 1]],
+  [BIOME.SNOWY]: [[Sheep, 2], [Goat, 2], [Fox, 2], [Dog, 2], [PolarBear, 1], [Hare, 3]],
+  [BIOME.SNOWY_FOREST]: [[Sheep, 1], [Fox, 3], [Dog, 2], [PolarBear, 1], [Deer, 2], [Hare, 2]],
   [BIOME.DESERT]: [[Camel, 2], [Tortoise, 1]],
 };
 const GROUP = new Map([[Horse, () => 2 + ((Math.random() * 2) | 0)], [Goat, () => 2], [Duck, () => 2 + ((Math.random() * 3) | 0)],
@@ -158,6 +161,8 @@ export class MobSpawner {
     if (dayFactor < 0.35 && !this.world.raining && fireflies < FIREFLY_CAP && Math.random() < 0.3) {
       this.trySpawnFireflies(player, Math.min(FIREFLY_CAP - fireflies, 3 + ((Math.random() * 4) | 0)));
     }
+    // owls up in the treetops
+    if (count(mobs, Owl) < OWL_CAP && Math.random() < 0.1) this.trySpawnOwl(player);
     // shades walk the dark open country, shunning any lamp
     if (this.difficulty > 0 && dayFactor < 0.3 && hostiles < cap && count(mobs, Shade) < SHADE_CAP && Math.random() < 0.08) {
       this.trySpawnLocal(player, Shade, (wx, wz, ground) => (ground === B.GRASS || ground === B.DIRT || ground === B.SNOWY_GRASS || ground === B.SNOW_BLOCK)
@@ -232,6 +237,23 @@ export class MobSpawner {
         const x = wx + 0.5 + (Math.random() - 0.5) * 3, z = wz + 0.5 + (Math.random() - 0.5) * 3, yy = y + 2 + Math.random() * 2;
         if (this.world.getBlockW(Math.floor(x), Math.floor(yy), Math.floor(z)) === B.AIR) this.spawnMob(EmberMoth, x, yy, z);
       }
+      return;
+    }
+  }
+
+  // an owl on a treetop in the woods
+  trySpawnOwl(player) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const col = this.randomColumn(player);
+      if (!col) continue;
+      const [wx, wz] = col;
+      if (!OWL_BIOMES.has(this.world.biomeAt(wx, wz))) continue;
+      let y = CHUNK_Y - 3;
+      while (y > 1 && this.world.getBlockW(wx, y, wz) === B.AIR) y--;
+      const top = this.world.getBlockW(wx, y, wz);
+      if (top !== B.OAK_LEAVES && top !== B.BIRCH_LEAVES && top !== B.SPRUCE_LEAVES) continue;
+      const owl = this.spawnMob(Owl, wx + 0.5, y + 1, wz + 0.5);
+      if (owl) owl.perched = true;
       return;
     }
   }

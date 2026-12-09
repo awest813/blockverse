@@ -140,6 +140,8 @@ item(I.CINDER_PORK_ROAST, 'cinder_pork_roast', 'Cinder Pork Roast', { food: 9, s
 item(I.VENISON_RAW, 'venison_raw', 'Raw Venison', { food: 3, sat: 1.8 });
 item(I.VENISON_COOKED, 'venison_cooked', 'Venison Steak', { food: 8, sat: 12 });
 item(I.DUSK_SHARD, 'dusk_shard', 'Dusk Shard', {});
+item(I.HARE_RAW, 'hare_raw', 'Raw Hare', { food: 2, sat: 1.2 });
+item(I.HARE_COOKED, 'hare_cooked', 'Roast Hare', { food: 5, sat: 6 });
 item(I.SCORCH_PEPPER, 'scorch_pepper', 'Scorch Pepper', { food: 1, sat: 0.6, places: B.PEPPERS_0, warms: 30 });
 item(I.HONEY_BOWL, 'honey_bowl', 'Bowl of Honey', { food: 6, sat: 2.4, stack: 1, returns: I.BOWL, cures: true });
 item(I.HONEY_BREAD, 'honey_bread', 'Honey Bread', { food: 7, sat: 8 });
@@ -346,6 +348,7 @@ const USES = new Map([
   [B.FIREFLY_JAR, 'A firefly in a jar: a soft light that stands on a block or hangs under one.'],
   [I.VENISON_RAW, 'From deer, who bolt unless you creep up on them. Better cooked'],
   [I.VENISON_COOKED, 'Lean and rich'],
+  [I.HARE_RAW, 'From hares, if you can catch one: creep up, or use a bow. Better roasted'],
   [I.DUSK_SHARD, 'What\u2019s left of a shade. With four glass makes four dark glass'],
   [B.DARK_GLASS, 'See out through it; light doesn\u2019t pass. Shades keep to the dark it makes'],
   [B.MOTH_JAR, 'An ember moth in a jar: a small light that stands on a block or hangs under one.'],

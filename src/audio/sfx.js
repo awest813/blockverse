@@ -12,7 +12,7 @@ const CATEGORY = {
   roar: 'mobs', pig: 'mobs', cow: 'mobs', sheep: 'mobs', chicken: 'mobs', dog: 'mobs', cat: 'mobs', dolphin: 'mobs', whale: 'mobs',
   goat: 'mobs', duck: 'mobs', horse: 'mobs', hoof: 'mobs', panda: 'mobs', sloth: 'mobs', capybara: 'mobs', polarbear: 'mobs',
   camel: 'mobs', seagull: 'mobs', pelican: 'mobs', scorpion: 'mobs', crab: 'mobs', bogtoad: 'mobs', tortoise: 'mobs',
-  clang: 'mobs', shieldbreak: 'mobs', fireball: 'mobs', drake: 'mobs', wisp: 'mobs', boar: 'mobs', slagbrute: 'mobs', moth: 'mobs', deer: 'mobs', shade: 'mobs', dragon: 'mobs', wingbeat: 'mobs', breath: 'mobs',
+  clang: 'mobs', shieldbreak: 'mobs', fireball: 'mobs', drake: 'mobs', wisp: 'mobs', boar: 'mobs', slagbrute: 'mobs', moth: 'mobs', deer: 'mobs', shade: 'mobs', hare: 'mobs', owl: 'mobs', dragon: 'mobs', wingbeat: 'mobs', breath: 'mobs',
 };
 // how far away a positioned sound can still be heard (blocks)
 const RANGE = { dragon: 96, wingbeat: 48, breath: 32, portalhum: 12, creak: 24, simmer: 8, seagull: 32, roar: 40, explode: 64, fuse: 20, crackle: 10, lavapop: 12, cricket: 20, arrowhit: 16 };
@@ -394,6 +394,13 @@ export class Sfx {
       case 'deer':       // a deer's short, sharp bark of alarm
         this.tone({ freq: 520 * detune, endFreq: 300, dur: 0.16, gain: 0.07, type: 'triangle' });
         this.noise({ freq: 1400, q: 1.1, dur: 0.12, gain: 0.04 });
+        break;
+      case 'hare':       // a hare's thin squeak
+        this.tone({ freq: 1300 * detune, endFreq: 900, dur: 0.12, gain: 0.05, type: 'triangle' });
+        break;
+      case 'owl':        // an owl's soft, hollow two-note hoot
+        this.tone({ freq: 330 * detune, endFreq: 300, dur: 0.32, gain: 0.07, type: 'sine' });
+        this.later(() => this.tone({ freq: 300 * detune, endFreq: 260, dur: 0.55, gain: 0.08, type: 'sine' }), 420);
         break;
       case 'shade':      // a shade: a cold, hollow exhale
         this.noise({ freq: 500 * detune, q: 2.5, dur: 0.9, gain: 0.09, type: 'bandpass', pitchDrop: 200 });

@@ -374,6 +374,7 @@ export const SMELTING = new Map([
   [I.MUTTON_RAW, { id: I.MUTTON_COOKED, count: 1 }],
   [I.CINDER_PORK_RAW, { id: I.CINDER_PORK_ROAST, count: 1 }],
   [I.VENISON_RAW, { id: I.VENISON_COOKED, count: 1 }],
+  [I.HARE_RAW, { id: I.HARE_COOKED, count: 1 }],
   [I.BEEF_RAW, { id: I.BEEF_COOKED, count: 1 }],
   [I.CHICKEN_RAW, { id: I.CHICKEN_COOKED, count: 1 }],
   [I.FISH_RAW, { id: I.FISH_COOKED, count: 1 }],

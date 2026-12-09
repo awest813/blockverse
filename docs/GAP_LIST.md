@@ -259,6 +259,7 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Cinder boars, slag brutes and ember moths named properly in the ledger and when you feed one the wrong food
 - [x] Overworld wildlife: deer in the forests (bolt unless you sneak or hold an apple; the herd runs together; apples breed them; venison), fireflies on warm dry nights (blink; catch in a glass jar for a firefly jar, light 10)
 - [x] Shades: night hostiles of the open country that shun light (a held light drives them back, lamplight withers them, dawn unmakes them); dusk shards make dark glass (opacity 14: light stops, faces behind still drawn)
+- [x] Hares (meadows, mountains, snowfields; white on snow; zig-zag flight; foxes hunt them; roast hare) and owls (perch on treetops, doze by day, hoot and glide between trees at night; feathers)
 - [x] Older Scorchlands keep their land exactly (version 3's rolls all come from seeds of their own; checked block for block against version 2)
 
 ## Compared with other open-source voxel games (Luanti/Minetest Game, VoxeLibre, ClassiCube…)

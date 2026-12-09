@@ -204,4 +204,6 @@ export const I = {
   VENISON_RAW: 446,        // from deer
   VENISON_COOKED: 447,
   DUSK_SHARD: 448,         // from shades: smokes glass dark
+  HARE_RAW: 449,           // from hares
+  HARE_COOKED: 450,
 };

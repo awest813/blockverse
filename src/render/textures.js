@@ -1126,6 +1126,8 @@ tile('mutton_cooked', (ctx, rng) => meat(ctx, rng, [160, 96, 48], [132, 74, 36],
 tile('cinder_pork_raw', (ctx, rng) => meat(ctx, rng, [200, 96, 84], [120, 52, 48], [236, 150, 120]));
 tile('venison_raw', (ctx, rng) => meat(ctx, rng, [168, 46, 52], [104, 26, 32], [214, 120, 120]));
 tile('venison_cooked', (ctx, rng) => meat(ctx, rng, [110, 58, 34], [70, 34, 20], [168, 104, 64]));
+tile('hare_raw', (ctx, rng) => meat(ctx, rng, [214, 130, 130], [150, 84, 84], [240, 190, 180]));
+tile('hare_cooked', (ctx, rng) => meat(ctx, rng, [176, 112, 60], [118, 70, 36], [222, 164, 104]));
 tile('cinder_pork_roast', (ctx, rng) => meat(ctx, rng, [150, 74, 34], [96, 44, 22], [220, 130, 60]));
 
 tile('apple', (ctx) => {

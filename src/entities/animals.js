@@ -824,9 +824,9 @@ export class Fox extends Animal {
       this.face(player.x, player.z, true);
       return;
     }
-    // hunt chickens
+    // hunt chickens and hares
     // (on its own level: not through a floor or a ceiling)
-    const prey = this.nearest((m) => m.kind === 'chicken' && Math.abs(m.y - this.y) < 1.5, 12);
+    const prey = this.nearest((m) => (m.kind === 'chicken' || m.kind === 'hare') && Math.abs(m.y - this.y) < 1.5, 12);
     if (prey) {
       this.state = 'chase';
       this.moving = true;

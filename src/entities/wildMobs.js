@@ -7,6 +7,8 @@
 //   Firefly  a little glowing beetle that blinks over grass, swamp and
 //            riverbank on warm nights. Harmless; catch one in a glass jar
 //            for a firefly jar, a soft green-gold light.
+//   Hare     quick and nervous, it runs from you in zig-zag bounds
+//   Owl      dozes in the treetops by day, glides between them at night
 //   Shade    a thin shadow that walks at night. It shuns light: a torch in
 //            your hand drives it back, lamplight withers it, and dawn
 //            unmakes it. Leaves a dusk shard.
@@ -300,5 +302,215 @@ export class Shade extends Mob {
 
   onDeath() {
     if (Math.random() < 0.65) this.dropFn?.([{ id: I.DUSK_SHARD, count: 1 }]);
+  }
+}
+
+// ---------- hares ----------
+
+const SNOWY_GROUND = new Set([B.SNOWY_GRASS, B.SNOW_BLOCK, B.SNOW_LAYER]);
+
+//   Hare  quick, nervous, and all legs. It nibbles about the meadows and
+//         the snowfields (white in the snow) and runs from you in long
+//         zig-zag bounds; foxes hunt them. Wild only: they don't breed.
+export class Hare extends Animal {
+  constructor(scene, world, x, y, z) {
+    super(scene, world, x, y, z);
+    this.w = 0.4; this.h = 0.5; this.health = 3; this.speed = 1.1; this.fleeSpeed = 6.2; this.kind = 'hare';
+    this.hurtSound = 'hare';
+    this.jink = 0;
+  }
+
+  buildModel() {
+    // a snowfield hare is white (the ground under it, as it's made)
+    const snow = SNOWY_GROUND.has(this.world.getBlockW(Math.floor(this.x), Math.floor(this.y) - 1, Math.floor(this.z)))
+      || SNOWY_GROUND.has(this.world.getBlockW(Math.floor(this.x), Math.floor(this.y), Math.floor(this.z)));
+    this.white = snow;
+    const fur = snow ? 0xeeeef0 : 0x8a6a48, pale = snow ? 0xffffff : 0xd8c8b0, dark = 0x1a1410, tip = snow ? 0x2a2a2a : 0x4a3424;
+    this.part(0.26, 0.24, 0.42, fur, 0, 0.3, 0.04);           // body
+    this.part(0.22, 0.12, 0.3, pale, 0, 0.2, 0.06);           // belly
+    this.part(0.2, 0.2, 0.22, fur, 0, 0.44, -0.2);            // head
+    this.part(0.04, 0.04, 0.02, dark, -0.07, 0.48, -0.31);    // eyes
+    this.part(0.04, 0.04, 0.02, dark, 0.07, 0.48, -0.31);
+    this.part(0.05, 0.03, 0.02, 0xd89a9a, 0, 0.42, -0.31);    // nose
+    this.ears = [-1, 1].map((s) => {
+      const e = this.part(0.06, 0.3, 0.04, fur, s * 0.06, 0, -0.18);
+      e.geometry = e.geometry.clone(); e.geometry.translate(0, 0.15, 0);
+      e.position.set(s * 0.06, 0.52, -0.18);
+      this.part(0.06, 0.06, 0.042, tip, s * 0.06, 0.8, -0.18);   // black tips
+      return e;
+    });
+    this.part(0.1, 0.1, 0.08, pale, 0, 0.34, 0.28);           // scut
+    this.quadLegs(fur, 0.07, 0.18, 0.08, 0.15, 0.18);
+  }
+
+  think(dt, player, playerDist) {
+    // bolt from people who aren't creeping, and from foxes
+    const fox = this.nearest((m) => m.kind === 'fox' && !m.tamed, 7);
+    const scared = (!player.dead && player.mode !== GAMEMODE_CREATIVE && playerDist < 7 && !player.sneaking) ? player : fox;
+    if (scared) {
+      this.state = 'flee';
+      this.stateTime = 2;
+      this.moving = true;
+      this.jink -= dt;
+      if (this.jink <= 0) {
+        // run away, but in jinks: hard to follow, harder to catch
+        this.jink = 0.35 + Math.random() * 0.3;
+        this.face(scared.x, scared.z, true);
+        this.targetYaw += (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.6);
+      }
+      return;
+    }
+    super.think(dt, player, playerDist);
+  }
+
+  update(dt, player) {
+    super.update(dt, player);
+    if (this.dead || this.dying !== undefined) return;
+    // it goes everywhere in hops
+    if (this.moving && this.onGround) this.vy = Math.max(this.vy, this.state === 'flee' ? 5 : 3.6);
+  }
+
+  animate(dt) {
+    super.animate(dt);
+    const up = this.state === 'flee' ? -0.7 : -0.1 + Math.sin(this.age * 1.3) * 0.12;
+    this.ears[0].rotation.x = up; this.ears[1].rotation.x = up;
+  }
+
+  onDeath() {
+    this.dropFn?.([{ id: I.HARE_RAW, count: 1 }, ...(Math.random() < 0.3 ? [{ id: I.LEATHER, count: 1 }] : [])]);
+  }
+}
+
+// ---------- owls ----------
+
+const PERCHES = new Set([B.OAK_LEAVES, B.BIRCH_LEAVES, B.SPRUCE_LEAVES, B.OAK_LOG, B.BIRCH_LOG, B.SPRUCE_LOG, B.OAK_FENCE]);
+
+//   Owl  sits up in the treetops. By day it dozes on its perch; at night it
+//        wakes, hoots, turns its head right round, and glides from tree to
+//        tree. Come close and it's off to another. Drops a feather or two.
+export class Owl extends Mob {
+  constructor(scene, world, x, y, z) {
+    super(scene, world, x, y, z);
+    this.kind = 'owl';
+    this.flier = true;
+    this.countsForCap = false;
+    this.w = 0.4; this.h = 0.55;
+    this.health = 4;
+    this.speed = 3.4; this.fleeSpeed = 4.4;
+    this.knockScale = 2;
+    this.hurtSound = 'owl';
+    this.perch = null;      // the spot it's sitting on, or flying to
+    this.perched = false;
+    this.restless = 4 + Math.random() * 12;   // seconds to its next flight (at night)
+    this.look = 0; this.lookT = 0;
+  }
+
+  buildModel() {
+    const feather = 0x8a6a4a, pale = 0xd8c8a8, dark = 0x3a2a1c;
+    this.part(0.34, 0.36, 0.3, feather, 0, 0.24, 0.02);             // body
+    this.part(0.26, 0.24, 0.06, pale, 0, 0.22, -0.13);              // speckled breast
+    this.head = this.part(0.32, 0.26, 0.28, feather, 0, 0, 0);
+    this.head.geometry = this.head.geometry.clone();
+    this.head.position.set(0, 0.54, 0);
+    const add = (w, h, d, c, x, y, z, glow) => { const m = glow ? this.glowPart(w, h, d, c, x, y, z, glow) : this.part(w, h, d, c, x, y, z); this.group.remove(m); this.head.add(m); return m; };
+    add(0.24, 0.16, 0.02, pale, 0, -0.01, -0.145);                  // the facial disc
+    this.eyes = [add(0.07, 0.07, 0.02, 0xf0b020, -0.06, 0.01, -0.155, 0.7), add(0.07, 0.07, 0.02, 0xf0b020, 0.06, 0.01, -0.155, 0.7)];
+    this.lids = [add(0.08, 0.08, 0.02, feather, -0.06, 0.01, -0.16), add(0.08, 0.08, 0.02, feather, 0.06, 0.01, -0.16)];
+    add(0.04, 0.06, 0.04, 0x40342a, 0, -0.05, -0.16);               // beak
+    add(0.06, 0.08, 0.06, feather, -0.11, 0.16, 0);                 // ear tufts
+    add(0.06, 0.08, 0.06, feather, 0.11, 0.16, 0);
+    this.wings = [-1, 1].map((s) => {
+      const w = this.part(0.06, 0.3, 0.26, dark, s * 0.18, 0.26, 0.04);
+      w.geometry = w.geometry.clone(); w.geometry.translate(0, -0.12, 0);
+      w.position.set(s * 0.18, 0.38, 0.04);
+      return w;
+    });
+    this.part(0.04, 0.06, 0.04, 0x5a4a30, -0.07, 0.03, -0.02);      // talons
+    this.part(0.04, 0.06, 0.04, 0x5a4a30, 0.07, 0.03, -0.02);
+  }
+
+  // a treetop (or a fence post) within reach, with room to sit
+  findPerch(range = 14) {
+    const w = this.world;
+    for (let i = 0; i < 14; i++) {
+      const bx = Math.floor(this.x + (Math.random() - 0.5) * 2 * range), bz = Math.floor(this.z + (Math.random() - 0.5) * 2 * range);
+      if (Math.hypot(bx + 0.5 - this.x, bz + 0.5 - this.z) < 3) continue;
+      let y = Math.floor(this.y) + 10;
+      while (y > this.y - 14 && w.getBlockW(bx, y, bz) === B.AIR) y--;
+      if (!PERCHES.has(w.getBlockW(bx, y, bz)) || w.getBlockW(bx, y + 1, bz) !== B.AIR) continue;
+      return { x: bx + 0.5, y: y + 1, z: bz + 0.5 };
+    }
+    return null;
+  }
+
+  think(dt, player, playerDist) {
+    const night = dayLevel(this.world) < 0.35;
+    // startled: off to another tree
+    const close = !player.dead && playerDist < (night ? 5 : 3) && !player.sneaking && player.mode !== GAMEMODE_CREATIVE;
+    if (this.perched) {
+      this.moving = false;
+      this.vx = this.vz = 0; this.targetVy = 0;
+      // (the perch cut down under it)
+      const under = this.world.getBlockW(Math.floor(this.x), Math.floor(this.y - 0.5), Math.floor(this.z));
+      if (night) this.restless -= dt;
+      if (!close && PERCHES.has(under) && this.restless > 0) return;
+      this.perched = false;
+      this.perch = this.findPerch(close ? 20 : 14);
+      this.restless = 8 + Math.random() * 20;
+      if (night || close) this.fx?.sound('owl', { vol: 0.6, pos: this });
+      if (!this.perch) { this.state = 'wander'; this.stateTime = 2; }
+    }
+    this.moving = true;
+    if (!this.perch) {
+      // fly about a little, looking
+      this.stateTime -= dt;
+      this.targetVy = 0.6;
+      if (this.stateTime <= 0) { this.perch = this.findPerch(18); this.stateTime = 2; this.targetYaw = this.yaw + (Math.random() - 0.5) * 2; }
+      return;
+    }
+    const dx = this.perch.x - this.x, dz = this.perch.z - this.z, d = Math.hypot(dx, dz);
+    this.targetYaw = Math.atan2(-dx, -dz);
+    // glide high, then drop on to it
+    const wantY = d > 3 ? Math.max(this.perch.y + 1.5, this.y) : this.perch.y + 0.05;
+    this.targetVy = clamp((wantY - this.y) * 2, -3, 3);
+    this.hurry = d > 4;
+    if (d < 0.5 && Math.abs(this.y - this.perch.y) < 0.4) {
+      if (this.world.getBlockW(Math.floor(this.perch.x), Math.floor(this.perch.y), Math.floor(this.perch.z)) !== B.AIR) { this.perch = null; return; }
+      this.x = this.perch.x; this.z = this.perch.z; this.y = this.perch.y;
+      this.vx = this.vz = this.vy = 0;
+      this.perched = true;
+      this.moving = false;
+    } else if (this.lastHitWall) {
+      this.targetVy = 3;   // (over the branch in the way)
+    }
+  }
+
+  animate(dt) {
+    const night = dayLevel(this.world) < 0.35;
+    if (this.perched) {
+      this.wings[0].rotation.z = 0; this.wings[1].rotation.z = 0;
+      // and now and then turns its head right round
+      this.lookT -= dt;
+      if (this.lookT <= 0) { this.lookT = 1.5 + Math.random() * 4; this.look = (Math.random() - 0.5) * (night ? 4 : 1); }
+      this.head.rotation.y += (this.look - this.head.rotation.y) * Math.min(1, dt * 5);
+    } else {
+      const flap = Math.sin(this.age * 14) * 1.1;
+      this.wings[0].rotation.z = -0.4 - flap; this.wings[1].rotation.z = 0.4 + flap;
+      this.head.rotation.y *= 0.9;
+    }
+    // asleep by day: eyes shut
+    const asleep = this.perched && !night;
+    for (const l of this.lids) l.visible = asleep;
+    for (const e of this.eyes) e.visible = !asleep;
+  }
+
+  damage(amount, source) {
+    const hit = super.damage(amount, source);
+    if (hit && !this.dead) { this.perched = false; this.perch = this.findPerch(20); }
+    return hit;
+  }
+
+  onDeath() {
+    this.dropFn?.([{ id: I.FEATHER, count: 1 + ((Math.random() * 2) | 0) }]);
   }
 }
