@@ -26,6 +26,7 @@
 
 import { B, blockInfo } from '../blocks/blocks.js';
 import { CHUNK_Y } from '../core/constants.js';
+import { nudgeFree, collides } from '../core/physics.js';
 
 const MAX = 15;          // how far a signal runs along wire
 const NET_LIMIT = 2048;  // wire looked at per change
@@ -376,8 +377,17 @@ export class Signals {
       if (!e || e.dead) continue;
       const hw = (e.w ?? 0.6) / 2, h = e.h ?? 1.8;
       if (e.x + hw <= lo[0] || e.x - hw >= hi[0] || e.y + h <= lo[1] || e.y >= hi[1] || e.z + hw <= lo[2] || e.z - hw >= hi[2]) continue;
-      e.x += d[0]; e.y += d[1] * 1.01; e.z += d[2];
+      // along as far as it'll go (a wall behind it stops it), then out to the side of the plate
+      const ew = e.w ?? 0.6;
+      // (looked for from the full step back: the block it stood on has already moved into its feet)
+      let moved = 1;
+      for (let t = 1; t >= -0.0001; t -= 0.1) {
+        moved = Math.max(0, t);
+        if (!collides(w, e.x + d[0] * moved, e.y + d[1] * moved * 1.01, e.z + d[2] * moved, ew, h)) break;
+      }
+      e.x += d[0] * moved; e.y += d[1] * moved * 1.01; e.z += d[2] * moved;
       if (d[1] > 0) e.vy = Math.max(e.vy ?? 0, 2);
+      nudgeFree(w, e, 1.2);
     }
     this.game.sfx?.play('pusher', { pos, out: true });
   }

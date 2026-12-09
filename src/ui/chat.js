@@ -24,6 +24,19 @@ for (const mod of [MOBS, ANIMALS, BOSSES, SCORCH_MOBS, WILD_MOBS]) {
   }
 }
 
+// x y z as typed: plain numbers, or ~ / ~n relative to where you are
+function parseCoords(args, p) {
+  const out = args.slice(0, 3).map((a, i) => {
+    const here = [p.x, p.y, p.z][i];
+    if (a.startsWith('~')) return here + (a.length > 1 ? Number(a.slice(1)) : 0);
+    return Number(a);
+  });
+  if (!out.every(Number.isFinite)) throw new Error('coordinates must be numbers (or ~ for where you are)');
+  // the world's block maths wraps past ~30 million: stay inside it
+  if (Math.abs(out[0]) > 30000000 || Math.abs(out[2]) > 30000000 || out[1] < -64 || out[1] > 1024) throw new Error('that\'s outside the world (x and z within 30,000,000)');
+  return out;
+}
+
 const HOSTILE_NAMES = new Set(['zombie', 'husk', 'drowned', 'rimewalker', 'bogtoad', 'skeleton', 'spider', 'creeper', 'scorpion', 'zombiebrute', 'bonearcher', 'broodmother', 'skeletonknight', 'knightcaptain', 'ashdrake', 'cinderwisp', 'slagbrute', 'scorchdragon', 'shade']);
 
 // what Tab can complete, per command argument
@@ -158,11 +171,11 @@ export class Chat {
     const p = g.player;
     switch (cmd) {
       case 'help':
-        this.message('/tp <x> <y> <z> — teleport');
+        this.message('/tp <x> <y> <z> — teleport (~ for where you are, ~5 for five on)');
         this.message('/time set <day|noon|sunset|night|midnight|0..1>');
         this.message('/give <item> [count] — e.g. /give diamond_pickaxe');
         this.message('/gamemode <survival|creative>');
-        this.message('/summon <mob> — e.g. /summon dolphin');
+        this.message('/summon <mob> [x y z] — e.g. /summon dolphin, /summon owl ~ ~4 ~');
         this.message('/seed  /spawn  /kill  /clear  /rd <2-16>  /heal');
         this.message('/dimension <overworld|scorchlands>');
         this.message('/weather <clear|rain> [seconds]');
@@ -171,15 +184,12 @@ export class Chat {
         break;
       case 'tp': {
         if (args.length < 3) throw new Error('usage: /tp x y z');
-        const [x, y, z] = args.map(Number);
-        if (![x, y, z].every(Number.isFinite)) throw new Error('coordinates must be numbers');
-        // the world's block maths wraps past ~30 million: stay inside it
-        if (Math.abs(x) > 30000000 || Math.abs(z) > 30000000 || y < -64 || y > 1024) throw new Error('that\'s outside the world (x and z within 30,000,000)');
+        const [x, y, z] = parseCoords(args, p);
         p.mount?.dismount();
         p.x = x; p.y = y; p.z = z;
         p.vx = p.vy = p.vz = 0;
         p.fallStart = null;
-        this.message(`Teleported to ${x} ${y} ${z}`, '#9fdcff');
+        this.message(`Teleported to ${Math.round(x)} ${Math.round(y)} ${Math.round(z)}`, '#9fdcff');
         break;
       }
       case 'time': {
@@ -282,8 +292,13 @@ export class Chat {
         if (g.difficulty === 0 && HOSTILE_NAMES.has(key)) {
           throw new Error('monsters can\'t be summoned in Peaceful');
         }
-        const dir = p.lookDir();
-        const mob = g.mobSpawner.spawnMob(Cls, p.x + dir.x * 3, p.y + 0.2, p.z + dir.z * 3);
+        // where it's told to go, or three blocks in front of you
+        let at;
+        if (args.length >= 4) at = parseCoords(args.slice(1), p);
+        else if (args.length > 1) throw new Error('usage: /summon <mob> [x y z]');
+        else { const dir = p.lookDir(); at = [p.x + dir.x * 3, p.y + 0.2, p.z + dir.z * 3]; }
+        if (!g.world.isLoaded(Math.floor(at[0]), Math.floor(at[2]))) throw new Error('that spot isn\'t loaded');
+        const mob = g.mobSpawner.spawnMob(Cls, at[0], at[1], at[2]);
         mob.setDifficulty?.(g.difficulty);   // bosses scale with the world
         this.message(`Summoned ${SUMMON_NAME[key]}`, '#9fdcff');
         break;

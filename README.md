@@ -215,10 +215,10 @@ All keys can be rebound in **Settings → Controls**. **Gamepads** and **touch s
 
 ```
 /help                       list commands
-/tp <x> <y> <z>             teleport
+/tp <x> <y> <z>             teleport (~ is where you are: /tp ~ ~20 ~)
 /time set <day|noon|sunset|night|midnight|0..1>
 /give <item> [count]        e.g. /give diamond_pickaxe
-/summon <mob>               e.g. /summon camel
+/summon <mob> [x y z]       e.g. /summon camel, /summon owl ~ ~5 ~
 /gamemode <survival|creative>
 /difficulty <peaceful|easy|normal|hard>
 /seed  /spawn  /kill  /heal  /clear

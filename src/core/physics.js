@@ -36,7 +36,7 @@ function forEachHit(world, x, y, z, w, h, fn) {
   return false;
 }
 
-function collides(world, x, y, z, w, h) {
+export function collides(world, x, y, z, w, h) {
   return forEachHit(world, x, y, z, w, h, () => true);
 }
 

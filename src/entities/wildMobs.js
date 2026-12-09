@@ -552,8 +552,9 @@ export class Heron extends Animal {
   constructor(scene, world, x, y, z) {
     super(scene, world, x, y, z);
     this.kind = 'heron';
-    this.w = 0.5; this.h = 1.4; this.health = 6; this.speed = 0.7; this.fleeSpeed = 4.5;
+    this.w = 0.5; this.h = 1.4; this.health = 6; this.speed = 1.0; this.fleeSpeed = 4.5;
     this.sinks = true;          // (it wades on the bottom; it doesn't bob up)
+    this.likesWater = true;     // (it walks into the shallows: Mob.avoidHazards turns others back)
     this.hurtSound = 'heron'; this.ambientSound = null;
     this.strike = 0;            // the stab: 1 down to 0
     this.fishT = 2 + Math.random() * 4;
@@ -633,7 +634,36 @@ export class Heron extends Animal {
       } else if (this.stateTime < 3.5) this.moving = false;
       return;
     }
+    // on land: back to the shallows, if there are some near
+    if (!wading && this.state !== 'flee') {
+      this.lookT = (this.lookT ?? 0) - dt;
+      if (this.lookT <= 0) {
+        this.lookT = 3;
+        this.water = this.findShallows();
+      }
+      if (this.water && Math.hypot(this.water.x - this.x, this.water.z - this.z) > 0.6) {
+        this.face(this.water.x, this.water.z);
+        this.moving = true;
+        this.state = 'wander';
+        this.stateTime = 1;
+        return;
+      }
+    }
     super.think(dt, player, playerDist);
+  }
+
+  // water a block deep (to stand in) within ten blocks
+  findShallows() {
+    const w = this.world;
+    for (let i = 0; i < 16; i++) {
+      const bx = Math.floor(this.x + (Math.random() - 0.5) * 20), bz = Math.floor(this.z + (Math.random() - 0.5) * 20);
+      for (let y = Math.floor(this.y) + 2; y >= Math.floor(this.y) - 3; y--) {
+        if (w.getBlockW(bx, y, bz) !== B.WATER) continue;
+        if (w.getBlockW(bx, y + 1, bz) === B.AIR && w.getBlockW(bx, y - 1, bz) !== B.WATER) return { x: bx + 0.5, z: bz + 0.5 };
+        break;
+      }
+    }
+    return null;
   }
 
   takeOff(from) {
