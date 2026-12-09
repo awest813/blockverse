@@ -4,7 +4,7 @@
 // which volume slider each sound answers to
 const CATEGORY = {
   hit: 'blocks', break: 'blocks', place: 'blocks', step: 'blocks', splash: 'blocks', explode: 'blocks', fuse: 'blocks',
-  door: 'blocks', chest: 'blocks', sizzle: 'blocks', crackle: 'blocks', lavapop: 'blocks', drone: 'blocks', cricket: 'blocks',
+  door: 'blocks', chest: 'blocks', pusher: 'blocks', sizzle: 'blocks', crackle: 'blocks', lavapop: 'blocks', drone: 'blocks', cricket: 'blocks',
   arrowhit: 'blocks', gloop: 'blocks', ignite: 'blocks', shear: 'blocks', crit: 'blocks', weak: 'blocks', sweep: 'blocks',
   simmer: 'blocks', ladle: 'blocks', wind: 'blocks', creak: 'blocks', rain: 'blocks', fizz: 'blocks',
   portalhum: 'blocks', portallight: 'blocks', portalout: 'blocks', portalgo: 'blocks',
@@ -456,6 +456,10 @@ export class Sfx {
       case 'eat':
         this.noise({ freq: 420 * detune, q: 1.5, dur: 0.09, gain: 0.3, type: 'bandpass' });
         this.later(() => this.noise({ freq: 380, q: 1.5, dur: 0.09, gain: 0.25, type: 'bandpass' }), 130);
+        break;
+      case 'pusher':     // a pusher: a heavy stone thud and a scrape (softer going back in)
+        this.noise({ freq: opts.out === false ? 500 : 340, q: 0.8, dur: opts.out === false ? 0.16 : 0.24, gain: opts.out === false ? 0.08 : 0.14, type: 'lowpass', pitchDrop: 120 });
+        this.tone({ freq: 120, endFreq: 70, dur: 0.14, gain: 0.07, type: 'triangle' });
         break;
       case 'click':
         this.tone({ freq: 880, dur: 0.04, gain: 0.12, type: 'square' });

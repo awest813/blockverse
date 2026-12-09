@@ -155,6 +155,7 @@ A second dimension, under a night that never ends: a burnt forest of charred tre
 - **Levers** (a stick over cobblestone) stay on or off; **buttons** (one stone) give a one-second pulse; **pressure plates** (two planks) are on while you or a mob stands on them. Levers and buttons go on a wall or a floor
 - **Signal wire** (redstone dust makes eight) carries a switch's signal along the ground and up or down a step, fading by one a block: 15 blocks from the switch it's spent. Live wire glows
 - **Gates** take a signal at their back and give one out of their front, one way only. A **relay** (two wire and redstone over three stone) passes it on after a moment (use it to set the delay, 0.1 to 0.4 s), fresh: the wire after it runs another 15 blocks. An **inverter** (a torch in place of the redstone) gives a signal while it has none; feed its output round to its back and it ticks on and off, a clock
+- A **pusher** (a plank over iron, cobblestone and redstone) shoves the row of blocks in front of it along one when it gets a signal, up to 12, and anyone standing there with them: a hidden door, a lift, a crop-cutter. It pushes the way you look as you set it, up and down too. Torches, flowers and wire in the way break off; bedrock, chests and doors won't budge. It doesn't pull back
 - A signal lights a **signal lamp** (redstone round a torch), opens **doors** (both halves) and **fence gates**, and a lever by a harvester, collector, auto-shearer or auto-milker pauses it. A powered door still works by hand; it swings when the signal changes
 
 ### 🌗 Living environment
@@ -301,7 +302,7 @@ Key design points (full write-up in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 Ideas that would fit the engine as it stands:
 
 - Flowing water & lava simulation
-- Signals through blocks, and a signal-driven block pusher
+- Signals through solid blocks; a pusher that pulls
 - More structures (strongholds) via the deterministic feature system; villagers, trading and the rest of docs/VILLAGE_PLAN.md
 - Multiplayer over WebRTC
 - Height-4096 worlds with cubic chunks

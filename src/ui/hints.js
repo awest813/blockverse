@@ -80,6 +80,8 @@ export class Hints {
         'Signals', `Lay signal wire on the ground from a lever, button or plate: it carries the signal 15 blocks, and lights lamps, opens doors and gates, and switches farm machines off. ${cap(k('use'))} a lever to throw it.`],
       ['gates', () => has([B.SIGNAL_RELAY, B.SIGNAL_INVERTER]), B.SIGNAL_RELAY,
         'Relays & inverters', `Set one down facing the way the signal should go: it reads at its back and gives at its front. A relay passes the signal on fresh (${k('use')} it for a longer delay); an inverter gives one while it gets none.`],
+      ['pusher', () => has([B.PUSHER]), B.PUSHER,
+        'Pusher', 'It pushes the way you\u2019re looking as you set it down (up and down too). Give it a signal and it shoves up to 12 blocks along one; it doesn\u2019t pull them back.'],
       ['deer', () => near(['deer'], 16), I.VENISON_RAW,
         'Deer', `Shy: they bolt when you come near. Sneak (${k('sneak')}) up on them, or hold out an apple: fed apples they settle, and breed.`],
       ['firefly', () => near(['firefly'], 10), I.GLASS_JAR,

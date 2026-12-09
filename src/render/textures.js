@@ -1399,6 +1399,19 @@ tile('signal_gate', (ctx, rng) => {
   rect(ctx, 0, 0, TILE, 1, [92, 88, 84]); rect(ctx, 0, TILE - 1, TILE, 1, [92, 88, 84]);
   rect(ctx, 0, 0, 1, TILE, [92, 88, 84]); rect(ctx, TILE - 1, 0, 1, TILE, [92, 88, 84]);
 });
+// the pusher: a riveted iron plate on a block of stone
+tile('pusher_face', (ctx, rng) => {
+  fillNoise(ctx, rng, [[[150, 152, 156], 6], [[136, 138, 142], 3], [[168, 170, 174], 2]]);
+  rect(ctx, 0, 0, TILE, 2, [96, 98, 104]); rect(ctx, 0, TILE - 2, TILE, 2, [96, 98, 104]);
+  rect(ctx, 0, 0, 2, TILE, [96, 98, 104]); rect(ctx, TILE - 2, 0, 2, TILE, [96, 98, 104]);
+  for (const [x, y] of [[3, 3], [12, 3], [3, 12], [12, 12]]) { px(ctx, x, y, [210, 212, 216]); px(ctx, x + 1, y + 1, [70, 72, 78]); }
+  rect(ctx, 6, 6, 4, 4, [118, 120, 126]);
+});
+tile('pusher_side', (ctx, rng) => {
+  fillNoise(ctx, rng, [[[120, 120, 120], 6], [[104, 104, 104], 3], [[136, 136, 136], 2]]);
+  rect(ctx, 6, 9, 4, 3, [190, 50, 34]);                                                 // a red tell-tale
+});
+tile('pusher_rod', (ctx, rng) => fillNoise(ctx, rng, [[[186, 188, 192], 5], [[160, 162, 168], 3]]));
 // relay and inverter icons: a stone slab seen from above, a line and an arrowhead
 function gateIcon(ctx, inv) {
   rect(ctx, 2, 3, 12, 11, [128, 128, 128]); rect(ctx, 2, 3, 12, 1, [160, 160, 160]); rect(ctx, 2, 13, 12, 1, [92, 92, 92]);

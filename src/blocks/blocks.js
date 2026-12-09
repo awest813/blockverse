@@ -190,7 +190,9 @@ export const B = {
   FIREFLY_JAR: 205,      // a firefly caught in a glass jar: a soft green-gold light
   DARK_GLASS: 206,
   SIGNAL_RELAY: 207,     // passes a signal on, one way, after a delay (meta: 0-1 facing, 2-3 delay, bit 4 on)
-  SIGNAL_INVERTER: 208,  // gives a signal one way while it has none behind it       // glass smoked with a dusk shard: see through it, but light doesn't pass
+  SIGNAL_INVERTER: 208,
+  PUSHER: 209,           // shoves the blocks in front of it along one, when it gets a signal (meta: 0-2 facing, 3 out)
+  PUSHER_HEAD: 210,      // its plate, out in front while it's pushed out  // gives a signal one way while it has none behind it       // glass smoked with a dusk shard: see through it, but light doesn't pass
 };
 
 // Tool classes
@@ -657,6 +659,10 @@ reg(def(B.SIGNAL_LAMP_ON, 'signal_lamp_on', 'Signal Lamp', { hardness: 0.3, soun
 // signal gates: a stone slab that takes a signal at its back and gives one at its front
 reg(def(B.SIGNAL_RELAY, 'signal_relay', 'Signal Relay', { solid: false, render: R_SHAPE, shape: 'signal_gate', opacity: 0, hardness: 0.3, sound: 'stone', textures: 'signal_gate', icon: 'signal_relay' }));
 reg(def(B.SIGNAL_INVERTER, 'signal_inverter', 'Signal Inverter', { solid: false, render: R_SHAPE, shape: 'signal_gate', opacity: 0, hardness: 0.3, sound: 'stone', textures: 'signal_gate', icon: 'signal_inverter' }));
+// the pusher: facing 0-3 like a door's edges, 4 up, 5 down
+reg(def(B.PUSHER, 'pusher', 'Pusher', { render: R_SHAPE, shape: 'pusher', opacity: 0, hardness: 1.5, tool: TOOL_PICKAXE, sound: 'stone',
+  textures: { top: 'pusher_face', side: 'pusher_side', bottom: 'pusher_side' } }));
+reg(def(B.PUSHER_HEAD, 'pusher_head', 'Pusher', { render: R_SHAPE, shape: 'pusher_head', opacity: 0, hardness: 1.5, tool: TOOL_PICKAXE, sound: 'stone', textures: 'pusher_face', drop: null }));
 // a firefly in a jar: a softer light than a moth's
 reg(def(B.FIREFLY_JAR, 'firefly_jar', 'Firefly Jar', {
   solid: false, render: R_SHAPE, shape: 'lantern', opacity: 0, lightEmit: 10, hardness: 0.3, sound: 'glass',
@@ -709,7 +715,7 @@ export function isSolid(id) {
 export function isTechnicalBlock(id) {
   return id === B.FURNACE_LIT || id === B.WATER || id === B.LAVA || (id >= B.WHEAT_0 && id <= B.WHEAT_3) ||
     (id >= B.CARROTS_0 && id <= B.POTATOES_3) || (id >= B.BEETROOTS_0 && id <= B.PEPPERS_3) || (id >= B.BERRY_BUSH_0 && id <= B.RICE_3 && id !== B.BERRY_BUSH_3) || (id >= B.MELON_STEM_0 && id <= B.MELON_STEM_3) ||
-    id === B.CAMPFIRE_OFF || id === B.SIGNAL_WIRE_ON || id === B.SIGNAL_LAMP_ON || id === B.OAK_DOOR_TOP || id === B.FIRE || id === B.COCONUT || id === B.EMBER_PORTAL;
+    id === B.CAMPFIRE_OFF || id === B.SIGNAL_WIRE_ON || id === B.SIGNAL_LAMP_ON || id === B.PUSHER_HEAD || id === B.OAK_DOOR_TOP || id === B.FIRE || id === B.COCONUT || id === B.EMBER_PORTAL;
 }
 
 export function isWater(id) {

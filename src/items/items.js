@@ -342,6 +342,7 @@ const USES = new Map([
   [B.SIGNAL_WIRE, 'Lay it on the ground from a lever, button or plate to what it should work: it carries a signal 15 blocks, and steps up and down a block'],
   [B.SIGNAL_LAMP, 'Lights while it has a signal'],
   [B.SIGNAL_RELAY, 'Takes a signal at its back and passes it on out of its front, fresh, after a moment: wire runs on 15 more blocks. Set it down facing the way the signal should go; use it to lengthen the delay'],
+  [B.PUSHER, 'With a signal it shoves up to 12 blocks in front of it along one, and anyone standing there. It pushes the way you look as you set it down; it doesn\u2019t pull back'],
   [B.SIGNAL_INVERTER, 'Gives a signal out of its front while there\u2019s none at its back. Feed its own output round to its back for a clock'],
   [B.EMBERBLOOM, 'Glows faintly in the Scorchlands\u2019 burnt forest. Makes orange dye; cinder boars love it'],
   [I.GLASS_JAR, 'Use it on an ember moth or a firefly to catch it'],

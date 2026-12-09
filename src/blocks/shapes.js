@@ -8,7 +8,7 @@ const P = 1 / 16;
 // a cooking pot's contents by meta (1 water, 2+ meals): the tile its surface shows
 const POT_FILL = [null, 'pot_water', 'pot_stew', 'pot_soup', 'pot_chowder'];
 // tiles shapes draw beyond their block's own textures (the atlas needs them)
-export const SHAPE_TILES = [...POT_FILL.filter(Boolean), 'cake_inner', 'nest_egg', 'cheese_round', 'red_wool', 'wool', 'candle_wick'];
+export const SHAPE_TILES = [...POT_FILL.filter(Boolean), 'cake_inner', 'nest_egg', 'cheese_round', 'red_wool', 'wool', 'candle_wick', 'pusher_rod'];
 // the four horizontal edges, indexed like placement meta: 0 = -z, 1 = +x, 2 = +z, 3 = -x
 const EDGE_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
@@ -69,6 +69,16 @@ export function shapeBoxes(id, meta, nb, collision = false) {
     // a relay or inverter: a stone slab with a line from back to front (it gives
     // its signal at edge meta & 3). A relay shows its delay as pips down the
     // side; an inverter has a dark block across its line. Bit 4: giving a signal
+    // a pusher, drawn facing -z: a body and its plate; pushed out, the plate is
+    // in the next block (pusher_head) and a rod runs out to it
+    case 'pusher': {
+      const out = meta & 8;
+      const boxes = out ? [[0, 0, 4 * P, 1, 1, 1, 'pusher_side'], [6 * P, 6 * P, 0, 10 * P, 10 * P, 4 * P, 'pusher_rod']]
+        : [[0, 0, 4 * P, 1, 1, 1, 'pusher_side'], [0, 0, 0, 1, 1, 4 * P, 'pusher_face']];
+      return boxes.map((b) => turnBox6(b, meta & 7));
+    }
+    case 'pusher_head':
+      return [[0, 0, 0, 1, 1, 4 * P, 'pusher_face'], [6 * P, 6 * P, 4 * P, 10 * P, 10 * P, 1, 'pusher_rod']].map((b) => turnBox6(b, meta & 7));
     case 'signal_gate': {
       const on = meta & 16, line = on ? 'signal_wire_on' : 'signal_wire', head = on ? 'signal_lamp_on' : 'signal_lamp';
       const boxes = [[0, 0, 0, 1, 2 * P, 1], [7 * P, 2 * P, 3 * P, 9 * P, 2.5 * P, 15 * P, line],
@@ -240,6 +250,14 @@ const BED_BOXES = [
   [2 * P, BED_TOP, 11.5 * P, 14 * P, 11 * P, 14.5 * P, 'wool'], // the pillow
 ];
 // turn a box drawn foot-to--z so its foot is toward edge e (0 -z, 1 +x, 2 +z, 3 -x)
+// as turnBox, and for 4 (facing up) and 5 (down) too
+function turnBox6(b, e) {
+  const [x0, y0, z0, x1, y1, z1, t] = b;
+  if (e === 4) return [x0, 1 - z1, y0, x1, 1 - z0, y1, t];
+  if (e === 5) return [x0, z0, 1 - y1, x1, z1, 1 - y0, t];
+  return turnBox(b, e);
+}
+
 function turnBox(b, e) {
   const [x0, y0, z0, x1, y1, z1, t] = b;
   switch (e) {

@@ -15,12 +15,16 @@
 //     fresh at full strength: so wire can run on past 15 blocks
 //   - an inverter gives a signal while it has none (one fed its own output,
 //     through wire, ticks on and off: a clock)
+// A pusher with a signal shoves the blocks in front of it along one (up to
+// 12 in a row; not bedrock, chests and the like, doors or beds) and leaves
+// its plate out until the signal goes. Anything fragile in the way (a
+// torch, a flower, wire) breaks off; creatures in the way are shoved too.
 // There's no power through solid blocks: wire runs to the thing it works.
 //
 // Power is worked out again only round a change: a switch thrown, a plate
 // stepped on, wire or a lamp laid or broken (BlockUpdates passes changes on).
 
-import { B } from '../blocks/blocks.js';
+import { B, blockInfo } from '../blocks/blocks.js';
 import { CHUNK_Y } from '../core/constants.js';
 
 const MAX = 15;          // how far a signal runs along wire
@@ -35,18 +39,23 @@ const LAMPS = new Set([B.SIGNAL_LAMP, B.SIGNAL_LAMP_ON]);
 export const GATES = new Set([B.SIGNAL_RELAY, B.SIGNAL_INVERTER]);
 const EDGE = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // a gate's front, by meta & 3
 const GATE_ON = 16;
+// a pusher's facing (meta & 7): the four edges, then up and down
+const DIR6 = [[0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
+const PUSH_LIMIT = 12;
+const PUSHER_OUT = 8;
+const UNPUSHABLE = new Set([B.OAK_DOOR, B.OAK_DOOR_TOP, B.BED, B.PUSHER_HEAD, B.EMBER_PORTAL]);
 const MACHINES = new Set([B.HARVESTER, B.COLLECTOR, B.SHEARER, B.MILKER]);
 // changes between two of the same family (wire lighting up, a door swinging)
 // are the signals' own doing, and set nothing off
 const family = (id) => (WIRES.has(id) ? 'wire' : LAMPS.has(id) ? 'lamp' : id === B.OAK_DOOR || id === B.OAK_DOOR_TOP ? 'door' : id);
-const RELEVANT = new Set([...SWITCHES, ...GATES, ...WIRES, ...LAMPS, B.OAK_DOOR, B.OAK_DOOR_TOP, B.OAK_FENCE_GATE, ...MACHINES]);
+const RELEVANT = new Set([...SWITCHES, ...GATES, B.PUSHER, B.PUSHER_HEAD, ...WIRES, ...LAMPS, B.OAK_DOOR, B.OAK_DOOR_TOP, B.OAK_FENCE_GATE, ...MACHINES]);
 
 const key = (x, y, z) => `${x},${y},${z}`;
 // what a saved chunk coming back in needs looked at again: gates (a clock
 // stopped mid-tick, an input that changed while it was away) and switches
 // saved mid-press
 const WAKE = new Uint8Array(256);
-for (const id of [B.SIGNAL_RELAY, B.SIGNAL_INVERTER, B.LEVER, B.BUTTON, B.PRESSURE_PLATE]) WAKE[id] = 1;   // (a lever: its wire may run into a chunk that came in first)
+for (const id of [B.SIGNAL_RELAY, B.SIGNAL_INVERTER, B.LEVER, B.BUTTON, B.PRESSURE_PLATE, B.PUSHER]) WAKE[id] = 1;   // (a lever: its wire may run into a chunk that came in first)
 
 export class Signals {
   constructor(game) {
@@ -64,7 +73,10 @@ export class Signals {
   // a block changed (from BlockUpdates)
   changed(x, y, z, old, now) {
     if (!RELEVANT.has(old) && !RELEVANT.has(now)) return;
-    if (family(old) === family(now) && !SWITCHES.has(now) && !GATES.has(now)) return;
+    if (family(old) === family(now) && !SWITCHES.has(now) && !GATES.has(now) && now !== B.PUSHER) return;
+    // a pusher taken away takes its plate with it; its plate broken off, it's back in
+    if (old === B.PUSHER_HEAD && now !== B.PUSHER_HEAD) this.lostHead(x, y, z);
+    if (old === B.PUSHER && now !== B.PUSHER) this.lostBase(x, y, z);
     this.touch(x, y, z);
   }
 
@@ -156,6 +168,7 @@ export class Signals {
         if (g[3] > 0) continue;
         this.gateTimers.delete(k);
         const [x, y, z] = g, id = w.getBlockW(x, y, z);
+        if (id === B.PUSHER) { this.pusherAct(x, y, z); continue; }
         if (!GATES.has(id)) continue;
         const meta = w.getMetaW(x, y, z), want = this.gateWants(id, x, y, z, meta);
         if (want !== !!(meta & GATE_ON)) w.setBlock(x, y, z, id, want ? meta | GATE_ON : meta & ~GATE_ON);
@@ -264,6 +277,12 @@ export class Signals {
       if (!this.gateTimers.has(k)) this.gateTimers.set(k, [x, y, z, id === B.SIGNAL_RELAY ? (((meta >> 2) & 3) + 1) * 0.1 : 0.1]);
       return;
     }
+    if (id === B.PUSHER) {
+      const out = !!(w.getMetaW(x, y, z) & PUSHER_OUT), k = key(x, y, z);
+      if (this.poweredAt(x, y, z) === out) { this.gateTimers.delete(k); return; }
+      if (!this.gateTimers.has(k)) this.gateTimers.set(k, [x, y, z, 0.1]);
+      return;
+    }
     // a button or plate saved pressed (a world closed mid-press): let it go
     if (id === B.BUTTON && (w.getMetaW(x, y, z) & 8) && !this.buttons.some((b) => b[0] === x && b[1] === y && b[2] === z)) this.buttons.push([x, y, z, BUTTON_TIME]);
     if (id === B.PRESSURE_PLATE && (w.getMetaW(x, y, z) & 8)) this.plates.set(key(x, y, z), [x, y, z]);
@@ -301,5 +320,86 @@ export class Signals {
     this.opened.set(k, on);
     if (this.opened.size > 4096) this.opened.delete(this.opened.keys().next().value);
     return was === undefined ? on : was !== on;
+  }
+
+  // ---- the pusher ----
+
+  pusherAct(x, y, z) {
+    const w = this.world, meta = w.getMetaW(x, y, z), out = !!(meta & PUSHER_OUT), want = this.poweredAt(x, y, z);
+    if (want === out) return;
+    const d = DIR6[meta & 7] ?? DIR6[0];
+    const hx = x + d[0], hy = y + d[1], hz = z + d[2];
+    const pos = { x: x + 0.5, y: y + 0.5, z: z + 0.5 };
+    if (!want) {
+      // back in (it doesn't pull)
+      this.retracting = true;
+      if (w.getBlockW(hx, hy, hz) === B.PUSHER_HEAD) w.setBlock(hx, hy, hz, B.AIR);
+      this.retracting = false;
+      w.setBlock(x, y, z, B.PUSHER, meta & ~PUSHER_OUT);
+      this.game.sfx?.play('pusher', { pos, out: false });
+      return;
+    }
+    // the row of blocks in front, up to the first gap
+    const row = [];
+    let cx = hx, cy = hy, cz = hz, end = null;
+    for (let i = 0; i <= PUSH_LIMIT; i++) {
+      if (cy < 1 || cy >= CHUNK_Y - 1 || !w.isLoaded(cx, cz)) return;
+      const id = w.getBlockW(cx, cy, cz), info = blockInfo(id);
+      if (id === B.AIR || info.replaceable || info.fluid) { end = [cx, cy, cz, id]; break; }
+      if (!info.solid) { end = [cx, cy, cz, id]; break; }   // fragile: broken off where it stands
+      if (i === PUSH_LIMIT || info.hardness < 0 || UNPUSHABLE.has(id) || (id === B.PUSHER && (w.getMetaW(cx, cy, cz) & PUSHER_OUT)) || w.blockEntityAt(cx, cy, cz)) {
+        this.game.sfx?.play('click', { pos });   // (too much, or stuck fast)
+        return;
+      }
+      row.push([cx, cy, cz, id, w.getMetaW(cx, cy, cz)]);
+      cx += d[0]; cy += d[1]; cz += d[2];
+    }
+    if (!end) return;
+    // whatever was at the end of the row breaks off (as if dug)
+    const [ex, ey, ez, eid] = end, einfo = blockInfo(eid);
+    if (eid !== B.AIR && !einfo.fluid) {
+      const drops = einfo.drop === null ? [] : einfo.drop === undefined ? [{ id: eid, count: 1 }] : typeof einfo.drop === 'number' ? [{ id: einfo.drop, count: 1 }] : einfo.drop(Math.random) ?? [];
+      if (drops.length && !einfo.replaceable) this.game.entities?.spawnDrops(ex + 0.5, ey + 0.3, ez + 0.5, drops);
+    }
+    // move the row along, far end first
+    for (let i = row.length - 1; i >= 0; i--) {
+      const [bx, by, bz, id, m] = row[i];
+      w.setBlock(bx + d[0], by + d[1], bz + d[2], id, m);
+    }
+    w.setBlock(hx, hy, hz, B.PUSHER_HEAD, meta & 7);
+    w.setBlock(x, y, z, B.PUSHER, meta | PUSHER_OUT);
+    // and anyone standing in the way goes along too
+    const cells = row.length + 1;
+    const lo = [Math.min(hx, hx + d[0] * (cells - 1)), Math.min(hy, hy + d[1] * (cells - 1)), Math.min(hz, hz + d[2] * (cells - 1))];
+    const hi = [Math.max(hx, hx + d[0] * (cells - 1)) + 1, Math.max(hy, hy + d[1] * (cells - 1)) + 1, Math.max(hz, hz + d[2] * (cells - 1)) + 1];
+    for (const e of [this.game.player, ...(this.game.entities?.mobs ?? [])]) {
+      if (!e || e.dead) continue;
+      const hw = (e.w ?? 0.6) / 2, h = e.h ?? 1.8;
+      if (e.x + hw <= lo[0] || e.x - hw >= hi[0] || e.y + h <= lo[1] || e.y >= hi[1] || e.z + hw <= lo[2] || e.z - hw >= hi[2]) continue;
+      e.x += d[0]; e.y += d[1] * 1.01; e.z += d[2];
+      if (d[1] > 0) e.vy = Math.max(e.vy ?? 0, 2);
+    }
+    this.game.sfx?.play('pusher', { pos, out: true });
+  }
+
+  // its plate gone (broken off, or something set in its place): the pusher's back in
+  lostHead(x, y, z) {
+    if (this.retracting) return;
+    const w = this.world;
+    for (let f = 0; f < 6; f++) {
+      const [dx, dy, dz] = DIR6[f], bx = x - dx, by = y - dy, bz = z - dz;
+      if (w.getBlockW(bx, by, bz) === B.PUSHER && (w.getMetaW(bx, by, bz) & 7) === f && (w.getMetaW(bx, by, bz) & PUSHER_OUT)) {
+        w.setBlock(bx, by, bz, B.PUSHER, w.getMetaW(bx, by, bz) & ~PUSHER_OUT);
+      }
+    }
+  }
+
+  // the pusher gone: its plate goes too
+  lostBase(x, y, z) {
+    const w = this.world;
+    for (let f = 0; f < 6; f++) {
+      const [dx, dy, dz] = DIR6[f], hx = x + dx, hy = y + dy, hz = z + dz;
+      if (w.getBlockW(hx, hy, hz) === B.PUSHER_HEAD && (w.getMetaW(hx, hy, hz) & 7) === f) { this.retracting = true; w.setBlock(hx, hy, hz, B.AIR); this.retracting = false; }
+    }
   }
 }
