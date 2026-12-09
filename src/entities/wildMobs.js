@@ -9,6 +9,7 @@
 //            for a firefly jar, a soft green-gold light.
 //   Hare     quick and nervous, it runs from you in zig-zag bounds
 //   Owl      dozes in the treetops by day, glides between them at night
+//   Heron    wades the shallows of rivers and swamps, spearing fish
 //   Shade    a thin shadow that walks at night. It shuns light: a torch in
 //            your hand drives it back, lamplight withers it, and dawn
 //            unmakes it. Leaves a dusk shard.
@@ -534,6 +535,133 @@ export class Owl extends Mob {
     const hit = super.damage(amount, source);
     if (hit && !this.dead) { this.perched = false; this.perch = this.findPerch(20); }
     return hit;
+  }
+
+  onDeath() {
+    this.dropFn?.([{ id: I.FEATHER, count: 1 + ((Math.random() * 2) | 0) }]);
+  }
+}
+
+// ---------- herons ----------
+
+//   Heron  a tall grey wader of the rivers and swamps. It stands stock-still
+//          in the shallows, and when a fish comes by, its neck shoots down
+//          and the fish is gone. Startle it and it flaps off low over the
+//          water to fish somewhere quieter. Feathers.
+export class Heron extends Animal {
+  constructor(scene, world, x, y, z) {
+    super(scene, world, x, y, z);
+    this.kind = 'heron';
+    this.w = 0.5; this.h = 1.4; this.health = 6; this.speed = 0.7; this.fleeSpeed = 4.5;
+    this.sinks = true;          // (it wades on the bottom; it doesn't bob up)
+    this.hurtSound = 'heron'; this.ambientSound = null;
+    this.strike = 0;            // the stab: 1 down to 0
+    this.fishT = 2 + Math.random() * 4;
+    this.flight = 0;            // seconds of flying left
+    this.caught = 0;
+  }
+
+  buildModel() {
+    const grey = 0x8a929a, pale = 0xd8dce0, dark = 0x2a2e34, beak = 0xd8a030;
+    this.part(0.32, 0.3, 0.6, grey, 0, 0.92, 0.05);                 // body
+    this.part(0.26, 0.12, 0.3, dark, 0, 0.98, 0.38);                // tail
+    // the long neck and head: hinged at the shoulder, for the stab
+    this.neck = this.part(0.1, 0.48, 0.1, pale, 0, 0, 0);
+    this.neck.geometry = this.neck.geometry.clone();
+    this.neck.geometry.translate(0, 0.24, 0);
+    this.neck.position.set(0, 1.02, -0.2);
+    const add = (w, h, d, c, x, y, z) => { const m = this.part(w, h, d, c, x, y, z); this.group.remove(m); this.neck.add(m); return m; };
+    add(0.14, 0.13, 0.2, pale, 0, 0.5, -0.03);                      // head
+    add(0.05, 0.05, 0.28, beak, 0, 0.48, -0.25);                    // dagger beak
+    add(0.04, 0.04, 0.2, dark, 0, 0.56, 0.14);                      // the black crest
+    add(0.03, 0.03, 0.02, 0x111111, -0.07, 0.52, -0.08);
+    add(0.03, 0.03, 0.02, 0x111111, 0.07, 0.52, -0.08);
+    this.wings = [-1, 1].map((s) => {
+      const w = this.part(0.04, 0.26, 0.52, grey, s * 0.17, 0, 0.06);
+      w.geometry = w.geometry.clone(); w.geometry.translate(0, -0.1, 0);
+      w.position.set(s * 0.17, 1.04, 0.06);
+      return w;
+    });
+    // stilt legs
+    this.legs = [-1, 1].map((s) => {
+      const l = this.part(0.05, 0.78, 0.05, 0x5a5040, s * 0.08, 0, 0.05);
+      l.geometry = l.geometry.clone(); l.geometry.translate(0, -0.39, 0);
+      l.position.set(s * 0.08, 0.78, 0.05);
+      return l;
+    });
+  }
+
+  think(dt, player, playerDist) {
+    // in the air: off low over the water, then down again
+    if (this.flight > 0) {
+      this.flight -= dt;
+      this.moving = true;
+      this.state = 'flee';
+      if (this.lastHitWall) this.targetYaw = this.yaw + Math.PI / 2;
+      let g = Math.floor(this.y);
+      while (g > 1 && g > this.y - 12 && this.world.getBlockW(Math.floor(this.x), g, Math.floor(this.z)) === B.AIR) g--;
+      this.targetVy = this.flight > 1 ? clamp((g + 4 - this.y) * 1.2, -2, 3) : -1.5;
+      if (this.flight <= 0 || (this.flight < 1 && this.onGround)) { this.flight = 0; this.flier = false; this.state = 'idle'; this.stateTime = 2; this.moving = false; }
+      return;
+    }
+    // startled: up and away
+    if (!player.dead && player.mode !== GAMEMODE_CREATIVE && playerDist < 7 && !player.sneaking) {
+      this.takeOff(player);
+      return;
+    }
+    // fishing: stock-still, then the stab
+    this.fishT -= dt;
+    if (this.fishT <= 0) {
+      this.fishT = 3 + Math.random() * 5;
+      const fish = this.nearest((m) => m.kind === 'fish' && Math.abs(m.y - this.y) < 1.5, 2.8);
+      if (fish) {
+        this.face(fish.x, fish.z);
+        this.strike = 1;
+        this.fx?.sound('splash', { vol: 0.4, pos: fish });
+        fish.kill();
+        this.caught++;
+      }
+    }
+    const wading = this.inWater;
+    // out of the water it walks back in (or about); in it, it barely moves
+    if (wading && this.state !== 'flee') {
+      this.stateTime -= dt;
+      if (this.stateTime <= 0) {
+        this.stateTime = 4 + Math.random() * 6;
+        this.moving = Math.random() < 0.3;
+        this.targetYaw = this.yaw + (Math.random() - 0.5) * 2;
+      } else if (this.stateTime < 3.5) this.moving = false;
+      return;
+    }
+    super.think(dt, player, playerDist);
+  }
+
+  takeOff(from) {
+    this.flier = true;
+    this.flight = 4 + Math.random() * 2;
+    this.face(from.x, from.z, true);
+    this.vy = 4;
+    this.fx?.sound('heron', { vol: 0.8, pos: this });
+  }
+
+  damage(amount, source) {
+    const hit = super.damage(amount, source);
+    if (hit && !this.dead && this.flight <= 0) this.takeOff(source ?? this);
+    return hit;
+  }
+
+  animate(dt) {
+    const flying = this.flight > 0;
+    // legs tucked back in flight, a slow walk otherwise
+    if (flying) { this.legs[0].rotation.x = this.legs[1].rotation.x = 1.3; }
+    else { const sw = Math.sin(this.walkPhase) * (this.moving ? 0.5 : 0); this.legs[0].rotation.x = sw; this.legs[1].rotation.x = -sw; }
+    const flap = flying ? Math.sin(this.age * 9) * 1.2 : 0;
+    this.wings[0].rotation.z = flying ? -1.2 - flap : 0;
+    this.wings[1].rotation.z = flying ? 1.2 + flap : 0;
+    // the neck: drawn back in an S while it waits, a stab down at a fish, stretched out in flight
+    this.strike = Math.max(0, this.strike - dt * 2.5);
+    const want = flying ? -1.3 : this.strike > 0.5 ? -1.6 : -0.1 + Math.sin(this.age * 0.7) * 0.05;
+    this.neck.rotation.x += (want - this.neck.rotation.x) * Math.min(1, dt * (this.strike > 0 ? 20 : 4));
   }
 
   onDeath() {

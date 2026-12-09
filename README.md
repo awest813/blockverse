@@ -115,6 +115,7 @@ BlockVerse is an original, from-scratch implementation of the classic voxel-sand
 - **Deer** graze the forests in twos and threes (stags carry antlers) and bolt the moment you come near, the whole herd with them, unless you sneak up or hold out an apple. Fed apples they settle and breed like farm animals; they give **venison**, which cooks into a steak
 - **Hares** nibble about the meadows, mountains and snowfields (white in the snow) and go everywhere in hops; come near without sneaking and they're off in long zig-zag bounds, too quick for a fox most of the time. Roast hare is a small meal
 - **Owls** doze on the treetops by day and wake at night to hoot, turn their heads right round and glide from tree to tree; come close and one's off to another perch. They drop feathers
+- **Herons** wade the shallows of rivers, lakes and swamps, standing stock-still until a fish comes by, then stab it up. Come near without sneaking and one flaps off low over the water to fish somewhere quieter. Feathers
 - **Fireflies** blink over grass, swamps and riverbanks on warm, dry nights and are gone by morning. Catch one with a glass jar for a **firefly jar**, a soft green-gold light that stands or hangs
 - **Pets**: tame dogs with bones and cats with raw fish. Pets follow you, sit on command, are saved with your world, and catch up if you leave them behind. Dogs fight monsters near you; creepers flee from cats
 - **Zombies** spawn in darkness, chase you, hit hard, and burn in the morning sun

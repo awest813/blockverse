@@ -3,7 +3,7 @@
 import { inVillage } from '../world/villages.js';
 import { Pig, Sheep, Zombie, Husk, Drowned, Rimewalker, BogToad, Skeleton, Spider, Creeper, Scorpion } from './mobs.js';
 import { SkeletonKnight, AshDrake, CinderHound, CinderWisp, SlagBrute, EmberMoth, CinderBoar } from './scorchMobs.js';
-import { Deer, Firefly, Shade, Hare, Owl } from './wildMobs.js';
+import { Deer, Firefly, Shade, Hare, Owl, Heron } from './wildMobs.js';
 import { Cow, Chicken, Fox, Bird, Fish, Whale, Dog, Cat, Dolphin, Manatee, Goat, Horse, Duck, Panda, Sloth, Capybara, PolarBear, Camel, Seagull, Pelican, Crab, Tortoise } from './animals.js';
 
 // night spawn mix: [class, weight]
@@ -41,6 +41,7 @@ const MOTH_CAP = 6;
 const FIREFLY_CAP = 10;
 const SHADE_CAP = 2;
 const OWL_CAP = 3;
+const HERON_CAP = 3;
 // owls' country: the woods
 const OWL_BIOMES = new Set([BIOME.FOREST, BIOME.BIRCH_FOREST, BIOME.SNOWY_FOREST, BIOME.SWAMP]);
 // fireflies' country: warm, grassy and wet
@@ -161,6 +162,8 @@ export class MobSpawner {
     if (dayFactor < 0.35 && !this.world.raining && fireflies < FIREFLY_CAP && Math.random() < 0.3) {
       this.trySpawnFireflies(player, Math.min(FIREFLY_CAP - fireflies, 3 + ((Math.random() * 4) | 0)));
     }
+    // herons in the shallows of rivers and swamps
+    if (count(mobs, Heron) < HERON_CAP && Math.random() < 0.12) this.trySpawnHeron(player);
     // owls up in the treetops
     if (count(mobs, Owl) < OWL_CAP && Math.random() < 0.1) this.trySpawnOwl(player);
     // shades walk the dark open country, shunning any lamp
@@ -237,6 +240,22 @@ export class MobSpawner {
         const x = wx + 0.5 + (Math.random() - 0.5) * 3, z = wz + 0.5 + (Math.random() - 0.5) * 3, yy = y + 2 + Math.random() * 2;
         if (this.world.getBlockW(Math.floor(x), Math.floor(yy), Math.floor(z)) === B.AIR) this.spawnMob(EmberMoth, x, yy, z);
       }
+      return;
+    }
+  }
+
+  // a heron standing in shallow water (a block deep) by a river or in a swamp
+  trySpawnHeron(player) {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const col = this.randomColumn(player);
+      if (!col) continue;
+      const [wx, wz] = col;
+      const biome = this.world.biomeAt(wx, wz);
+      if (biome !== BIOME.RIVER && biome !== BIOME.SWAMP && biome !== BIOME.BEACH && biome !== BIOME.PLAINS && biome !== BIOME.FOREST) continue;
+      const y = this.world.surfaceHeight(wx, wz);
+      if (!isWater(this.world.getBlockW(wx, y + 1, wz)) || this.world.getBlockW(wx, y + 2, wz) !== B.AIR) continue;
+      if (this.world.gen.columnAt(wx, wz).t < 0.3) continue;   // (not on frozen water)
+      this.spawnMob(Heron, wx + 0.5, y + 1, wz + 0.5);
       return;
     }
   }
