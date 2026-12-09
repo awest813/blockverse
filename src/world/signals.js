@@ -21,6 +21,7 @@
 // stepped on, wire or a lamp laid or broken (BlockUpdates passes changes on).
 
 import { B } from '../blocks/blocks.js';
+import { CHUNK_Y } from '../core/constants.js';
 
 const MAX = 15;          // how far a signal runs along wire
 const NET_LIMIT = 2048;  // wire looked at per change
@@ -41,6 +42,11 @@ const family = (id) => (WIRES.has(id) ? 'wire' : LAMPS.has(id) ? 'lamp' : id ===
 const RELEVANT = new Set([...SWITCHES, ...GATES, ...WIRES, ...LAMPS, B.OAK_DOOR, B.OAK_DOOR_TOP, B.OAK_FENCE_GATE, ...MACHINES]);
 
 const key = (x, y, z) => `${x},${y},${z}`;
+// what a saved chunk coming back in needs looked at again: gates (a clock
+// stopped mid-tick, an input that changed while it was away) and switches
+// saved mid-press
+const WAKE = new Uint8Array(256);
+for (const id of [B.SIGNAL_RELAY, B.SIGNAL_INVERTER, B.LEVER, B.BUTTON, B.PRESSURE_PLATE]) WAKE[id] = 1;   // (a lever: its wire may run into a chunk that came in first)
 
 export class Signals {
   constructor(game) {
@@ -63,6 +69,17 @@ export class Signals {
   }
 
   touch(x, y, z) { this.pending.set(key(x, y, z), [x, y, z]); }
+
+  // a saved chunk read back in
+  wakeChunk(chunk) {
+    const blocks = chunk.blocks;
+    if (!blocks) return;
+    for (let i = 0; i < blocks.length; i++) {
+      if (blocks[i] >= 256 || !WAKE[blocks[i]]) continue;
+      const y = i % CHUNK_Y, rest = (i - y) / CHUNK_Y, lz = rest % 16, lx = (rest - lz) / 16;
+      this.touch(chunk.cx * 16 + lx, y, chunk.cz * 16 + lz);
+    }
+  }
 
   // does the block at s give a signal into the cell t beside it? (a live
   // switch into every side; a gate that's on, only out of its front)

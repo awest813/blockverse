@@ -13,6 +13,7 @@
 //            your hand drives it back, lamplight withers it, and dawn
 //            unmakes it. Leaves a dusk shard.
 
+import * as THREE from 'three';
 import { Mob } from './mob.js';
 import { Animal } from './animals.js';
 import { I } from '../items/itemIds.js';
@@ -24,6 +25,14 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const HELD_LIGHTS = new Set([B.TORCH, B.LANTERN, B.EMBER_LANTERN, B.MOTH_JAR, B.FIREFLY_JAR, B.JACK_O_LANTERN, B.GLOWSTONE, B.CANDLE, B.SIGNAL_LAMP]);
 const holdsLight = (player) => HELD_LIGHTS.has(player.heldStack?.()?.id);
 const dayLevel = (world) => world.materials.uniforms.uDay.value;
+// a bolting animal that runs into a tree or a wall swerves off along it
+function swerve(mob, dt) {
+  mob.swerveT = Math.max(0, (mob.swerveT ?? 0) - dt);
+  if (mob.state !== 'flee' || !mob.lastHitWall || mob.swerveT > 0) return;
+  mob.swerveT = 0.6;
+  mob.targetYaw = mob.yaw + (Math.random() < 0.5 ? -1 : 1) * Math.PI / 2;
+  mob.yaw = mob.targetYaw;   // (at once: it's in a hurry)
+}
 
 // ---------- deer ----------
 
@@ -55,17 +64,24 @@ export class Deer extends Animal {
     add(0.05, 0.05, 0.02, nose, 0.1, 0.62, -0.24);
     add(0.06, 0.16, 0.1, coat, -0.16, 0.72, 0);                // ears
     add(0.06, 0.16, 0.1, coat, 0.16, 0.72, 0);
-    // (built before the constructor's own lines run: so decided here)
+    // (built before the constructor's own lines run: so decided here; the
+    // antlers are always made, and shown on a grown stag)
     this.stag = Math.random() < 0.45;
-    this.antlers = [];
-    if (this.stag) {
-      for (const s of [-1, 1]) {
-        this.antlers.push(add(0.05, 0.3, 0.05, antler, s * 0.1, 0.84, 0.02), add(0.05, 0.05, 0.2, antler, s * 0.1, 0.92, -0.06),
-          add(0.05, 0.16, 0.05, antler, s * 0.14, 1.02, 0.06), add(0.14, 0.05, 0.05, antler, s * 0.18, 0.84, 0.02));
+    // (in a group of their own: they merge into one draw, and show or hide together)
+    this.antlers = new THREE.Group();
+    this.neck.add(this.antlers);
+    for (const s of [-1, 1]) {
+      for (const b of [[0.05, 0.3, 0.05, s * 0.1, 0.84, 0.02], [0.05, 0.05, 0.2, s * 0.1, 0.92, -0.06], [0.05, 0.16, 0.05, s * 0.14, 1.02, 0.06], [0.14, 0.05, 0.05, s * 0.18, 0.84, 0.02]]) {
+        const m = this.part(b[0], b[1], b[2], antler, b[3], b[4], b[5]);
+        this.group.remove(m); this.antlers.add(m);
       }
     }
     this.quadLegs(coat, 0.1, 0.62, 0.13, 0.3, 0.62);
   }
+
+  // a kept stag keeps its antlers (entities/entityManager.js)
+  saveExtra() { return { stag: this.stag }; }
+  loadExtra(e) { if (typeof e?.stag === 'boolean') this.stag = e.stag; }
 
   // still for a sneak, an apple held out, or one it knows
   calm(player) {
@@ -82,7 +98,7 @@ export class Deer extends Animal {
       this.stateTime = 2.5;
       this.moving = true;
       this.graze = 0;
-      this.face(player.x, player.z, true);
+      if (!(this.swerveT > 0)) this.face(player.x, player.z, true);   // (unless it's swerving round something)
       // (the herd goes with it)
       for (const m of this.fx?.mobs() ?? []) {
         if (m !== this && m.kind === 'deer' && !m.dead && m.state !== 'flee' && this.dist(m) < 8 && !m.calm(player)) {
@@ -101,12 +117,13 @@ export class Deer extends Animal {
   update(dt, player) {
     super.update(dt, player);
     if (this.dead || this.dying !== undefined) return;
+    swerve(this, dt);
     if (this.state === 'flee' && this.onGround && Math.random() < dt * 2.5) this.vy = Math.max(this.vy, 5.5);
   }
 
   animate(dt) {
     super.animate(dt);
-    for (const a of this.antlers) a.visible = !this.baby;   // (a fawn grows them)
+    this.antlers.visible = this.stag && !this.baby;   // (a fawn grows them)
     const want = this.graze > 0 ? -1.9 : this.state === 'flee' ? -0.1 : -0.35;
     this.neck.rotation.x += (want - this.neck.rotation.x) * Math.min(1, dt * 6);
   }
@@ -352,7 +369,7 @@ export class Hare extends Animal {
       this.stateTime = 2;
       this.moving = true;
       this.jink -= dt;
-      if (this.jink <= 0) {
+      if (this.jink <= 0 && !(this.swerveT > 0)) {
         // run away, but in jinks: hard to follow, harder to catch
         this.jink = 0.35 + Math.random() * 0.3;
         this.face(scared.x, scared.z, true);
@@ -366,6 +383,7 @@ export class Hare extends Animal {
   update(dt, player) {
     super.update(dt, player);
     if (this.dead || this.dying !== undefined) return;
+    swerve(this, dt);
     // it goes everywhere in hops
     if (this.moving && this.onGround) this.vy = Math.max(this.vy, this.state === 'flee' ? 5 : 3.6);
   }
@@ -437,8 +455,9 @@ export class Owl extends Mob {
       if (Math.hypot(bx + 0.5 - this.x, bz + 0.5 - this.z) < 3) continue;
       let y = Math.floor(this.y) + 10;
       while (y > this.y - 14 && w.getBlockW(bx, y, bz) === B.AIR) y--;
-      if (!PERCHES.has(w.getBlockW(bx, y, bz)) || w.getBlockW(bx, y + 1, bz) !== B.AIR) continue;
-      return { x: bx + 0.5, y: y + 1, z: bz + 0.5 };
+      const top = w.getBlockW(bx, y, bz);
+      if (!PERCHES.has(top) || w.getBlockW(bx, y + 1, bz) !== B.AIR || w.getBlockW(bx, y + 2, bz) !== B.AIR) continue;
+      return { x: bx + 0.5, y: y + (top === B.OAK_FENCE ? 1.5 : 1), z: bz + 0.5 };   // (a fence post stands half a block proud)
     }
     return null;
   }
@@ -451,7 +470,7 @@ export class Owl extends Mob {
       this.moving = false;
       this.vx = this.vz = 0; this.targetVy = 0;
       // (the perch cut down under it)
-      const under = this.world.getBlockW(Math.floor(this.x), Math.floor(this.y - 0.5), Math.floor(this.z));
+      const under = this.world.getBlockW(Math.floor(this.x), Math.floor(this.y - 0.6), Math.floor(this.z));
       if (night) this.restless -= dt;
       if (!close && PERCHES.has(under) && this.restless > 0) return;
       this.perched = false;
@@ -464,10 +483,16 @@ export class Owl extends Mob {
     if (!this.perch) {
       // fly about a little, looking
       this.stateTime -= dt;
-      this.targetVy = 0.6;
+      // (about eight blocks up: not climbing for ever over open country)
+      let g = Math.floor(this.y);
+      while (g > 1 && g > this.y - 24 && this.world.getBlockW(Math.floor(this.x), g, Math.floor(this.z)) === B.AIR) g--;
+      this.targetVy = clamp((g + 8 - this.y) * 0.5, -1.5, 1.5);
       if (this.stateTime <= 0) { this.perch = this.findPerch(18); this.stateTime = 2; this.targetYaw = this.yaw + (Math.random() - 0.5) * 2; }
       return;
     }
+    // (one it can't get to, through the branches: try another)
+    this.seeking = (this.seeking ?? 0) + dt;
+    if (this.seeking > 12) { this.seeking = 0; this.perch = this.findPerch(18); return; }
     const dx = this.perch.x - this.x, dz = this.perch.z - this.z, d = Math.hypot(dx, dz);
     this.targetYaw = Math.atan2(-dx, -dz);
     // glide high, then drop on to it
@@ -480,6 +505,7 @@ export class Owl extends Mob {
       this.vx = this.vz = this.vy = 0;
       this.perched = true;
       this.moving = false;
+      this.seeking = 0;
     } else if (this.lastHitWall) {
       this.targetVy = 3;   // (over the branch in the way)
     }

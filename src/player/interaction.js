@@ -380,7 +380,9 @@ export class Interaction {
       return;
     }
     if (t && (t.id === B.HARVESTER || t.id === B.COLLECTOR || t.id === B.SPRINKLER || t.id === B.SHEARER || t.id === B.MILKER) && !p.sneaking && !(held && isBlockItem(held.id))) {
-      this.cb.notify?.(describeMachine(this.world, t));
+      // (a lever beside it has it switched off: world/signals.js)
+      const off = t.id !== B.SPRINKLER && this.cb.signalled?.(t.x, t.y, t.z);
+      this.cb.notify?.(off ? `${describeMachine(this.world, t).split(':')[0]}: switched off by a signal` : describeMachine(this.world, t));
       this.useCooldown = 0.3;
       return;
     }

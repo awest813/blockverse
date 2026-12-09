@@ -183,7 +183,7 @@ export class Game {
     });
     // a saved chunk read back in: its crops catch up on the time it was away
     // (its block entities made sound first: a damaged save may say anything)
-    this.world.onChunkLoaded = (c, t) => { cleanBlockEntities(c); catchUpChunk(this.world, c, t, worldClock.now); };
+    this.world.onChunkLoaded = (c, t) => { cleanBlockEntities(c); catchUpChunk(this.world, c, t, worldClock.now); (this.signals ??= new Signals(this)).wakeChunk(c); };
     this.scene.add(this.world.group);
     this.campfireFx = new CampfireFx(this.scene, this.world, atlas, (name, opts) => this.sfx?.play(name, opts));
     this.signFx = new SignFx(this.scene, this.world);
@@ -249,6 +249,7 @@ export class Game {
       throwItem: (kind) => this.throwItem(kind),
       castRod: () => this.castRod(),
       editSign: (x, y, z) => this.signEditor.open(x, y, z),
+      signalled: (x, y, z) => !!this.signals?.poweredAt(x, y, z),
       useSwitch: (x, y, z) => (this.signals ??= new Signals(this)).use(x, y, z),
       openMarket: (t) => this.ranchPanel.openMarket(t),
       openLedger: () => this.ranchPanel.openLedger(),
