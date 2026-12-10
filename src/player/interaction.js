@@ -532,6 +532,14 @@ export class Interaction {
     }
     if (info.id === B.OAK_FENCE_GATE) meta = yawQuad & 1 ? 1 : 0;
     if (info.id === B.SIGNAL_RELAY || info.id === B.SIGNAL_INVERTER || info.id === B.SIGNAL_GAUGE) meta = [0, 3, 2, 1][yawQuad];   // its signal goes the way you face
+    if (info.id === B.SIGNAL_GAUGE) {
+      // its back to the container beside it (the one behind it as you face
+      // first, else any), so it reads that whichever way you set it down
+      const READ = new Set([B.CHEST, B.FURNACE, B.FURNACE_LIT, B.TROUGH, B.COMPOSTER]);
+      const order = [meta, ...[0, 1, 2, 3].filter((e) => e !== meta)];
+      const e = order.find((f) => READ.has(this.world.getBlockW(px - EDGE_DIRS[f][0], py, pz - EDGE_DIRS[f][1])));
+      if (e !== undefined) meta = e;
+    }
     if (info.id === B.PUSHER || info.id === B.GRIP_PUSHER) meta = p.pitch > 0.8 ? 4 : p.pitch < -0.8 ? 5 : [0, 3, 2, 1][yawQuad];   // it pushes the way you look
     if (WALL_SWITCHES.has(info.id)) {
       if (t.ny === 0) {

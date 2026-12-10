@@ -237,6 +237,7 @@ export class Chat {
         const a = parseCoords(args, p).map(Math.floor), b = parseCoords(args.slice(3), p).map(Math.floor);
         const id = blockNamed(args[6]), mode = (args[7] ?? '').toLowerCase();
         if (mode && !['hollow', 'outline', 'keep', 'replace'].includes(mode)) throw new Error(`unknown fill mode "${args[7]}"`);
+        if (mode === 'replace' && !args[8]) throw new Error('usage: /fill ... <block> replace <block to replace>');
         const only = mode === 'replace' ? blockNamed(args[8]) : null;
         const lo = [0, 1, 2].map((i) => Math.min(a[i], b[i])), hi = [0, 1, 2].map((i) => Math.max(a[i], b[i]));
         lo[1] = Math.max(0, lo[1]); hi[1] = Math.min(CHUNK_Y - 1, hi[1]);

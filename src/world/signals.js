@@ -472,6 +472,7 @@ export class Signals {
   // it, up to 15 full
   gaugeCheck(x, y, z) {
     const w = this.world, meta = w.getMetaW(x, y, z), [fx, fz] = EDGE[meta & 3];
+    if (!w.isLoaded(x - fx, z - fz)) return;   // (a chest whose chunk is away keeps its last reading)
     const n = fullness(w.blockEntityAt(x - fx, y, z - fz));
     if (n === meta >> 4) return;
     w.setBlock(x, y, z, B.SIGNAL_GAUGE, (meta & 15) | (n << 4));

@@ -661,7 +661,7 @@ export class Containers {
       b.className = 'chest-tool';
       b.textContent = label;
       b.title = title;
-      b.addEventListener('click', () => { if (this.cursor) return; fn(); this.afterChange(); });
+      b.addEventListener('click', () => { fn(); this.afterChange(); });
       head.appendChild(b);
     };
     tool('Sort', 'Stack up and sort what\u2019s in here', () => sortSlots(st.slots));
