@@ -74,6 +74,47 @@ function groupLabel(group) {
 // what a furnace's slots hold, to tell a real change from a tick of its bars
 const furnaceSig = (st) => [st.input, st.fuel, st.output].map((s) => (s ? `${s.id}x${s.count}` : '-')).join('|');
 
+// two stacks that could be one: the same thing, nothing worn or named apart
+function sameKind(a, b) {
+  if (a.id !== b.id || a.dur !== undefined || b.dur !== undefined) return false;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k) => k === 'count' || a[k] === b[k]);
+}
+
+// stack what can be stacked, then order by kind, fullest stacks first
+export function sortSlots(slots) {
+  const merged = [];
+  for (const s of slots) {
+    if (!s) continue;
+    let left = s.count;
+    for (const m of merged) {
+      if (left <= 0) break;
+      if (!sameKind(m, s)) continue;
+      const room = maxStack(m.id) - m.count, moved = Math.min(room, left);
+      m.count += moved; left -= moved;
+    }
+    if (left > 0) merged.push({ ...s, count: left });
+  }
+  merged.sort((a, b) => a.id - b.id || b.count - a.count);
+  for (let i = 0; i < slots.length; i++) slots[i] = merged[i] ?? null;
+}
+
+// move every stack from inv[from..] whose kind is already in slots into them
+export function stashInto(inv, from, slots) {
+  for (let i = from; i < inv.length; i++) {
+    const s = inv[i];
+    if (!s || !slots.some((c) => c && sameKind(c, s))) continue;
+    for (const c of slots) {
+      if (s.count <= 0) break;
+      if (!c || !sameKind(c, s)) continue;
+      const moved = Math.min(maxStack(c.id) - c.count, s.count);
+      c.count += moved; s.count -= moved;
+    }
+    for (let j = 0; j < slots.length && s.count > 0; j++) if (!slots[j]) { slots[j] = { ...s }; s.count = 0; }
+    inv[i] = s.count > 0 ? s : null;
+  }
+}
+
 export class Containers {
   constructor(game) {
     this.game = game;
@@ -608,9 +649,24 @@ export class Containers {
 
   renderChest(win) {
     const st = this.chestState();
+    const head = document.createElement('div');
+    head.className = 'chest-head';
     const h3 = document.createElement('h3');
     h3.textContent = this.bagsOf ? (this.bagsOf.name ? `${this.bagsOf.name}\u2019s saddlebags` : 'Saddlebags') : 'Chest';
-    win.appendChild(h3);
+    head.appendChild(h3);
+    // tidy it, and put away what belongs in it
+    const tool = (label, title, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chest-tool';
+      b.textContent = label;
+      b.title = title;
+      b.addEventListener('click', () => { if (this.cursor) return; fn(); this.afterChange(); });
+      head.appendChild(b);
+    };
+    tool('Sort', 'Stack up and sort what\u2019s in here', () => sortSlots(st.slots));
+    tool('Stash', 'Put in everything from your pack (not your hotbar) that\u2019s already in here', () => stashInto(this.player.inventory, 9, st.slots));
+    win.appendChild(head);
     const grid = document.createElement('div');
     grid.className = 'inv-grid cols-9';
     grid.style.marginBottom = '12px';

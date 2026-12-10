@@ -1,8 +1,8 @@
 // Chat log + command console. All user text is rendered with textContent.
 
-import { BLOCKS, isTechnicalBlock } from '../blocks/blocks.js';
+import { BLOCKS, isTechnicalBlock, B } from '../blocks/blocks.js';
 import { itemInfo, I } from '../items/items.js';
-import { GAMEMODE_CREATIVE, GAMEMODE_SURVIVAL } from '../core/constants.js';
+import { GAMEMODE_CREATIVE, GAMEMODE_SURVIVAL, CHUNK_Y } from '../core/constants.js';
 import { saveSettings } from '../save/store.js';
 import * as MOBS from '../entities/mobs.js';
 import * as ANIMALS from '../entities/animals.js';
@@ -40,7 +40,7 @@ function parseCoords(args, p) {
 const HOSTILE_NAMES = new Set(['zombie', 'husk', 'drowned', 'rimewalker', 'bogtoad', 'skeleton', 'spider', 'creeper', 'scorpion', 'zombiebrute', 'bonearcher', 'broodmother', 'skeletonknight', 'knightcaptain', 'ashdrake', 'cinderwisp', 'slagbrute', 'scorchdragon', 'shade']);
 
 // what Tab can complete, per command argument
-const COMMANDS = ['help', 'tp', 'time', 'give', 'summon', 'gamemode', 'difficulty', 'seed', 'spawn', 'kill', 'heal', 'clear', 'rd', 'dimension', 'weather'];
+const COMMANDS = ['help', 'tp', 'time', 'give', 'setblock', 'fill', 'summon', 'gamemode', 'difficulty', 'seed', 'spawn', 'kill', 'heal', 'clear', 'rd', 'dimension', 'weather'];
 const ARGS = {
   time: [['set'], ['day', 'noon', 'sunset', 'night', 'midnight']],
   gamemode: [['survival', 'creative']],
@@ -55,6 +55,17 @@ for (const b of BLOCKS) if (b && b.id !== 0 && !isTechnicalBlock(b.id)) NAME_TO_
 for (const id of Object.values(I)) {
   const info = itemInfo(id);
   if (info) NAME_TO_ID.set(info.name, id);
+}
+
+// blocks by name, for /setblock and /fill (air too)
+const BLOCK_NAMES = new Map([['air', B.AIR]]);
+for (const b of BLOCKS) if (b && b.id !== 0 && !isTechnicalBlock(b.id)) BLOCK_NAMES.set(b.name, b.id);
+const FILL_LIMIT = 32768;
+
+function blockNamed(name) {
+  const id = BLOCK_NAMES.get(String(name ?? '').toLowerCase());
+  if (id === undefined) throw new Error(`unknown block "${name ?? ''}"`);
+  return id;
 }
 
 export class Chat {
@@ -174,6 +185,7 @@ export class Chat {
         this.message('/tp <x> <y> <z> — teleport (~ for where you are, ~5 for five on)');
         this.message('/time set <day|noon|sunset|night|midnight|0..1>');
         this.message('/give <item> [count] — e.g. /give diamond_pickaxe');
+        this.message('/setblock <x y z> <block> [meta]   /fill <x1 y1 z1> <x2 y2 z2> <block> [hollow|outline|keep|replace <block>]');
         this.message('/gamemode <survival|creative>');
         this.message('/summon <mob> [x y z] — e.g. /summon dolphin, /summon owl ~ ~4 ~');
         this.message('/seed  /spawn  /kill  /clear  /rd <2-16>  /heal');
@@ -209,6 +221,43 @@ export class Chat {
         const left = p.give(id, count);
         g.hud.renderHotbar();
         this.message(`Gave ${count - left}× ${itemInfo(id).display}`, '#9fdcff');
+        break;
+      }
+      case 'setblock': {
+        if (args.length < 4) throw new Error('usage: /setblock x y z <block> [meta]');
+        const [x, y, z] = parseCoords(args, p).map(Math.floor), id = blockNamed(args[3]);
+        const meta = Math.max(0, Math.min(255, parseInt(args[4] ?? '0', 10) || 0));
+        if (y < 0 || y >= CHUNK_Y || !g.world.isLoaded(x, z)) throw new Error('that spot isn\'t loaded');
+        g.world.setBlock(x, y, z, id, meta);
+        this.message(`Set ${x} ${y} ${z} to ${BLOCKS[id]?.display ?? 'air'}`, '#9fdcff');
+        break;
+      }
+      case 'fill': {
+        if (args.length < 7) throw new Error('usage: /fill x1 y1 z1 x2 y2 z2 <block> [hollow|outline|keep|replace <block>]');
+        const a = parseCoords(args, p).map(Math.floor), b = parseCoords(args.slice(3), p).map(Math.floor);
+        const id = blockNamed(args[6]), mode = (args[7] ?? '').toLowerCase();
+        if (mode && !['hollow', 'outline', 'keep', 'replace'].includes(mode)) throw new Error(`unknown fill mode "${args[7]}"`);
+        const only = mode === 'replace' ? blockNamed(args[8]) : null;
+        const lo = [0, 1, 2].map((i) => Math.min(a[i], b[i])), hi = [0, 1, 2].map((i) => Math.max(a[i], b[i]));
+        lo[1] = Math.max(0, lo[1]); hi[1] = Math.min(CHUNK_Y - 1, hi[1]);
+        const vol = (hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1) * (hi[2] - lo[2] + 1);
+        if (vol > FILL_LIMIT) throw new Error(`that's ${vol.toLocaleString()} blocks: ${FILL_LIMIT.toLocaleString()} at most`);
+        const w = g.world;
+        for (let x = lo[0]; x <= hi[0]; x += 16) for (let z = lo[2]; z <= hi[2]; z += 16) if (!w.isLoaded(x, z) || !w.isLoaded(Math.min(x + 15, hi[0]), Math.min(z + 15, hi[2]))) throw new Error('part of that isn\'t loaded');
+        let n = 0;
+        for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
+          const edge = x === lo[0] || x === hi[0] || y === lo[1] || y === hi[1] || z === lo[2] || z === hi[2];
+          let want = id;
+          if (!edge && mode === 'hollow') want = B.AIR;
+          else if (!edge && mode === 'outline') continue;
+          const was = w.getBlockW(x, y, z);
+          if (mode === 'keep' && was !== B.AIR) continue;
+          if (only !== null && was !== only) continue;
+          if (was === want && w.getMetaW(x, y, z) === 0) continue;
+          w.setBlock(x, y, z, want);
+          n++;
+        }
+        this.message(`Filled ${n.toLocaleString()} block${n === 1 ? '' : 's'}`, '#9fdcff');
         break;
       }
       case 'gamemode': {
@@ -319,6 +368,8 @@ export class Chat {
     let options;
     if (parts.length === 1) options = COMMANDS;
     else if (cmd === 'give' && parts.length === 2) options = [...NAME_TO_ID.keys()];
+    else if ((cmd === 'setblock' && parts.length === 5) || (cmd === 'fill' && (parts.length === 8 || (parts.length === 10 && parts[8] === 'replace')))) options = [...BLOCK_NAMES.keys()];
+    else if (cmd === 'fill' && parts.length === 9) options = ['hollow', 'outline', 'keep', 'replace'];
     else if (cmd === 'summon' && parts.length === 2) options = Object.keys(SUMMONABLE);
     else options = ARGS[cmd]?.[parts.length - 2] ?? [];
     return { before, word, matches: options.filter((o) => o.startsWith(word)).sort() };

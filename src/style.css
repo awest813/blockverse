@@ -491,6 +491,11 @@ html, body {
 }
 
 .inv-window h3 { font-size: 14px; color: #3b3b3b; margin-bottom: 8px; }
+.chest-head { display: flex; align-items: baseline; gap: 6px; }
+.chest-head h3 { flex: 1; }
+.chest-tool { font: inherit; font-size: 11px; padding: 2px 8px; margin-bottom: 6px; color: #3b3b3b; background: #d6d6d6; border: 2px solid; border-color: #fff #555 #555 #fff; cursor: pointer; }
+.chest-tool:hover { background: #e4e4e4; }
+.chest-tool:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .inv-close {
   position: absolute; top: 4px; right: 4px;
   width: 26px; height: 26px;

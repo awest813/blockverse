@@ -65,7 +65,7 @@ BlockVerse is an original, from-scratch implementation of the classic voxel-sand
 - **Furnace** with fuel + smelt time, live progress bars, and a lit block state that emits light: smelt iron, gold, glass, stone, bricks, and cook food. Coal and charcoal smelt 8 items, an ember shard 12, whale oil 16, and a lava bucket 100 (you keep the bucket); worn iron and gold tools, armour and horse armour melt down to an ingot; the furnace's guide lists every recipe and loads the input and fuel for you
 - Health, hunger, saturation & exhaustion, drowning with an air meter, fall damage, starvation — plus food to eat. Well fed (a full bar with saturation to spare), you heal fast
 - **Cold**: swimming in icy water chills you fast, and a night out on the snow slowly. Frost creeps in at the edges of the screen; chilled through, you stiffen up, and frozen, it hurts. A fire, torch or lantern close by warms you, as does the day, and each piece of leather armour keeps a fifth of the chill out
-- **Chests** (27 slots) for storage; containers spill their contents when broken
+- **Chests** (27 slots) for storage, with **Sort** (stacks up and orders what's inside) and **Stash** (puts away everything in your pack, not your hotbar, that the chest already holds); containers spill their contents when broken
 - **Beds**: a low bed on legs, its foot toward you as you set it down. Use it to set where you wake after dying (breaking it says so at once); at night, close by, off your horse and with no monsters near, sleep through to morning: you wake standing at the bed, and the night's rain has cleared. Not in a bed a villager's sleeping in, and monsters never spawn on one
 - **Saplings** drop from leaves and grow into new trees (palm saplings take to sand); coconuts hang under palm fronds, a filling snack; dead bushes give a stick or two (the desert's only wood), and grass creeps back over bare dirt beside it
 - **Farming**: tall grass drops seeds; till grass with a hoe (hoes also cut through leaves and hay), plant wheat on farmland (faster near water), bake bread, and speed things up with bone meal (which also grows grass and flowers). Sugar cane and cactus grow taller over time
@@ -155,7 +155,7 @@ A second dimension, under a night that never ends: a burnt forest of charred tre
 ### ⚡ Signals
 - **Levers** (a stick over cobblestone) stay on or off; **buttons** (one stone) give a one-second pulse; **pressure plates** (two planks) are on while you or a mob stands on them. Levers and buttons go on a wall or a floor. A **daylight sensor** (three glass over planks and redstone) is on while daylight falls on it (not under a roof); use it to turn it round, and it's on in the dark: lamps that light at dusk
 - **Signal wire** (redstone dust makes eight) carries a switch's signal along the ground and up or down a step, fading by one a block: 15 blocks from the switch it's spent. Live wire glows
-- **Gates** take a signal at their back and give one out of their front, one way only. A **relay** (two wire and redstone over three stone) passes it on after a moment (use it to set the delay, 0.1 to 0.4 s), fresh: the wire after it runs another 15 blocks. An **inverter** (a torch in place of the redstone) gives a signal while it has none; feed its output round to its back and it ticks on and off, a clock
+- **Gates** take a signal at their back and give one out of their front, one way only. A **relay** (two wire and redstone over three stone) passes it on after a moment (use it to set the delay, 0.1 to 0.4 s), fresh: the wire after it runs another 15 blocks. An **inverter** (a torch in place of the redstone) gives a signal while it has none; feed its output round to its back and it ticks on and off, a clock A **gauge** (glass in place of the redstone) reads the chest, furnace, trough or composter at its back and gives a signal as strong as it's full: wire from it runs 1 block for a single item, 15 for a full chest
 - A **pusher** (a plank over iron, cobblestone and redstone) shoves the row of blocks in front of it along one when it gets a signal, up to 12, and anyone standing there with them: a hidden door, a lift, a crop-cutter. It pushes the way you look as you set it, up and down too. Torches, flowers and wire in the way break off; bedrock, chests and doors won't budge. It doesn't pull back, but a **gripping pusher** (a pusher and a honeycomb) does: when its signal goes, the block in front of its plate comes back with it
 - **Through blocks**: a lever or button set on a plain full block (stone, planks, dirt; not glass, lamps or machines), a plate or sensor on top of one or a gate facing into one charges it (a lever on the floor charges the floor, not the wall beside it), and the wire on its far side carries the signal on at full strength. Live wire on top of a block, or ending against one, charges it more weakly: it still lights the lamp, opens the door or works the pusher beside it, but wire there doesn't take it up again
 - A signal lights a **signal lamp** (redstone round a torch), opens **doors** (both halves) and **fence gates**, and a lever by a harvester, collector, auto-shearer or auto-milker pauses it. A powered door still works by hand; it swings when the signal changes
@@ -177,7 +177,7 @@ A second dimension, under a night that never ends: a burnt forest of charred tre
 - HUD: hotbar with icons & durability bars, pixel-art hearts / hunger / air bubbles, crosshair, block-break cracks and selection outline, damage and low-health vignette
 - First-person held item (or a bare, sleeved arm) with walk bob, swing and equip animations, lit by the surrounding light; flat items have a pixel of depth, food comes up to your mouth with a bite in step with each chew (and crumbs), and drinks tip up
 - **F3 debug overlay**: FPS, position, chunk, biome, light levels, draw calls, triangle count
-- **Chat & command console**: `/tp`, `/time set`, `/give`, `/gamemode`, `/seed`, `/heal`, `/rd`, and more
+- **Chat & command console**: `/tp`, `/time set`, `/give`, `/setblock`, `/fill`, `/gamemode`, `/seed`, `/heal`, `/rd`, and more
 
 ### 🎨 100% procedural assets
 - Every block, item, and tool texture is **pixel art drawn by code** into a texture array at startup (mipmap-safe, no bleeding)
@@ -220,6 +220,8 @@ All keys can be rebound in **Settings → Controls**. **Gamepads** and **touch s
 /time set <day|noon|sunset|night|midnight|0..1>
 /give <item> [count]        e.g. /give diamond_pickaxe
 /summon <mob> [x y z]       e.g. /summon camel, /summon owl ~ ~5 ~
+/setblock <x y z> <block> [meta]
+/fill <x1 y1 z1> <x2 y2 z2> <block> [hollow|outline|keep|replace <block>]   (up to 32,768 blocks)
 /gamemode <survival|creative>
 /difficulty <peaceful|easy|normal|hard>
 /seed  /spawn  /kill  /heal  /clear
