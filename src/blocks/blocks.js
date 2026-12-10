@@ -194,6 +194,7 @@ export const B = {
   PUSHER: 209,           // shoves the blocks in front of it along one, when it gets a signal (meta: 0-2 facing, 3 out)
   PUSHER_HEAD: 210,      // its plate, out in front while it's pushed out (meta: 0-2 facing, 3 a gripping one's)
   GRIP_PUSHER: 211,      // a pusher whose plate holds what it pushed, and pulls it back in
+  SIGNAL_GAUGE: 213,     // reads how full the container behind it is (meta: 0-1 facing, 4-7 the strength it gives)
   SUN_SENSOR: 212,       // gives a signal in daylight (meta: bit 0 the other way round, in the dark; bit 3 on)
 };
 
@@ -660,6 +661,7 @@ reg(def(B.SIGNAL_LAMP, 'signal_lamp', 'Signal Lamp', { hardness: 0.3, sound: 'gl
 reg(def(B.SIGNAL_LAMP_ON, 'signal_lamp_on', 'Signal Lamp', { hardness: 0.3, sound: 'glass', lightEmit: 15, drop: B.SIGNAL_LAMP }));
 // signal gates: a stone slab that takes a signal at its back and gives one at its front
 reg(def(B.SIGNAL_RELAY, 'signal_relay', 'Signal Relay', { solid: false, render: R_SHAPE, shape: 'signal_gate', opacity: 0, hardness: 0.3, sound: 'stone', textures: 'signal_gate', icon: 'signal_relay' }));
+reg(def(B.SIGNAL_GAUGE, 'signal_gauge', 'Signal Gauge', { solid: false, render: R_SHAPE, shape: 'gauge', opacity: 0, hardness: 0.3, sound: 'stone', textures: 'signal_gate', icon: 'signal_gauge' }));
 reg(def(B.SIGNAL_INVERTER, 'signal_inverter', 'Signal Inverter', { solid: false, render: R_SHAPE, shape: 'signal_gate', opacity: 0, hardness: 0.3, sound: 'stone', textures: 'signal_gate', icon: 'signal_inverter' }));
 // the pusher: facing 0-3 like a door's edges, 4 up, 5 down
 reg(def(B.PUSHER, 'pusher', 'Pusher', { render: R_SHAPE, shape: 'pusher', opacity: 0, hardness: 1.5, tool: TOOL_PICKAXE, sound: 'stone',

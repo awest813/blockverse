@@ -16,6 +16,9 @@
 //     fresh at full strength: so wire can run on past 15 blocks
 //   - an inverter gives a signal while it has none (one fed its own output,
 //     through wire, ticks on and off: a clock)
+//   - a gauge reads the chest, furnace, trough or composter at its back and
+//     gives a signal as strong as that's full: 1 for an item, 15 when full,
+//     so wire from it runs that far
 // A pusher with a signal shoves the blocks in front of it along one (up to
 // 12 in a row; not bedrock, chests and the like, doors or beds) and leaves
 // its plate out until the signal goes. Anything fragile in the way (a
@@ -36,6 +39,7 @@
 // stepped on, wire or a lamp laid or broken (BlockUpdates passes changes on).
 
 import { B, blockInfo, R_SOLID } from '../blocks/blocks.js';
+import { itemInfo } from '../items/items.js';
 import { CHUNK_Y } from '../core/constants.js';
 import { nudgeFree, collides } from '../core/physics.js';
 import { SCORCH } from './dimensions.js';
@@ -62,7 +66,7 @@ const MACHINES = new Set([B.HARVESTER, B.COLLECTOR, B.SHEARER, B.MILKER]);
 // are the signals' own doing, and set nothing off
 const family = (id) => (WIRES.has(id) ? 'wire' : LAMPS.has(id) ? 'lamp' : id === B.OAK_DOOR || id === B.OAK_DOOR_TOP ? 'door' : id);
 const PUSHERS = new Set([B.PUSHER, B.GRIP_PUSHER]);
-const RELEVANT = new Set([...SWITCHES, ...GATES, ...PUSHERS, B.PUSHER_HEAD, ...WIRES, ...LAMPS, B.OAK_DOOR, B.OAK_DOOR_TOP, B.OAK_FENCE_GATE, ...MACHINES]);
+const RELEVANT = new Set([...SWITCHES, ...GATES, B.SIGNAL_GAUGE, ...PUSHERS, B.PUSHER_HEAD, ...WIRES, ...LAMPS, B.OAK_DOOR, B.OAK_DOOR_TOP, B.OAK_FENCE_GATE, ...MACHINES]);
 
 // blocks a signal goes through: plain full blocks
 const CONDUCTOR = new Uint8Array(256);
@@ -71,14 +75,31 @@ for (let id = 1; id < 256; id++) {
   if (info.id === id && info.solid && info.render === R_SOLID && !info.fluid && !RELEVANT.has(id)) CONDUCTOR[id] = 1;
 }
 // a block that changes beside one of these may make or break a path through it
-const SENDERS = new Set([...SWITCHES, ...GATES, ...WIRES]);
+const SENDERS = new Set([...SWITCHES, ...GATES, B.SIGNAL_GAUGE, ...WIRES]);
 
 const key = (x, y, z) => `${x},${y},${z}`;
 // what a saved chunk coming back in needs looked at again: gates (a clock
 // stopped mid-tick, an input that changed while it was away) and switches
 // saved mid-press
 const WAKE = new Uint8Array(256);
-for (const id of [B.SIGNAL_RELAY, B.SIGNAL_INVERTER, B.LEVER, B.BUTTON, B.PRESSURE_PLATE, B.PUSHER, B.GRIP_PUSHER, B.SUN_SENSOR]) WAKE[id] = 1;   // (a lever: its wire may run into a chunk that came in first)
+for (const id of [B.SIGNAL_RELAY, B.SIGNAL_INVERTER, B.LEVER, B.BUTTON, B.PRESSURE_PLATE, B.PUSHER, B.GRIP_PUSHER, B.SUN_SENSOR, B.SIGNAL_GAUGE]) WAKE[id] = 1;   // (a lever: its wire may run into a chunk that came in first)
+
+// how full a container is, as a signal strength 0-15
+function fullness(st) {
+  if (!st) return 0;
+  let slots = null;
+  if (st.kind === 'chest' || st.kind === 'trough') slots = st.slots ?? [];
+  else if (st.kind === 'furnace') slots = [st.input, st.fuel, st.output];
+  else if (st.kind === 'composter') return Math.min(MAX, Math.round(((st.level ?? 0) / 7) * MAX));
+  if (!slots || !slots.length) return 0;
+  let f = 0, any = false;
+  for (const s of slots) {
+    if (!s || !(s.count > 0)) continue;
+    any = true;
+    f += Math.min(1, s.count / (itemInfo(s.id)?.stack ?? 64));
+  }
+  return any ? Math.min(MAX, 1 + Math.floor((f / slots.length) * (MAX - 1))) : 0;
+}
 
 export class Signals {
   constructor(game) {
@@ -90,6 +111,8 @@ export class Signals {
     this.plateT = 0;
     this.gateTimers = new Map();   // gates about to change: key -> [x, y, z, seconds left]
     this.sensors = new Map();      // daylight sensors: key -> [x, y, z]
+    this.gauges = new Map();       // gauges: key -> [x, y, z]
+    this.gaugeT = 0;
     this.sensorT = 0;
   }
 
@@ -104,7 +127,7 @@ export class Signals {
       if (N6.some(([dx, dy, dz]) => SENDERS.has(w.getBlockW(x + dx, y + dy, z + dz)))) this.touch(x, y, z);
       return;
     }
-    if (family(old) === family(now) && !SWITCHES.has(now) && !GATES.has(now) && !PUSHERS.has(now)) return;
+    if (family(old) === family(now) && !SWITCHES.has(now) && !GATES.has(now) && !PUSHERS.has(now) && now !== B.SIGNAL_GAUGE) return;
     // a pusher taken away takes its plate with it; its plate broken off, it's back in
     if (old === B.PUSHER_HEAD && now !== B.PUSHER_HEAD) this.lostHead(x, y, z);
     if (PUSHERS.has(old) && !PUSHERS.has(now)) this.lostBase(x, y, z);
@@ -129,6 +152,7 @@ export class Signals {
   feeds(sx, sy, sz, tx, ty, tz) {
     const w = this.world, id = w.getBlockW(sx, sy, sz);
     if (SWITCHES.has(id)) return (w.getMetaW(sx, sy, sz) & 8) !== 0;
+    if (id === B.SIGNAL_GAUGE) return this.strengthInto(sx, sy, sz, tx, ty, tz) > 0;
     if (!GATES.has(id) || sy !== ty) return false;
     const meta = w.getMetaW(sx, sy, sz);
     if (!(meta & GATE_ON)) return false;
@@ -171,6 +195,15 @@ export class Signals {
       if (dy > 0 || this.wireInto(sx, sy, sz, -dx, -dz)) return true;
     }
     return false;
+  }
+
+  // how strong a signal the block at s gives into the cell t beside it:
+  // full from a switch or gate, from a gauge as full as its container
+  strengthInto(sx, sy, sz, tx, ty, tz) {
+    const w = this.world;
+    if (w.getBlockW(sx, sy, sz) !== B.SIGNAL_GAUGE) return this.feeds(sx, sy, sz, tx, ty, tz) ? MAX : 0;
+    const meta = w.getMetaW(sx, sy, sz), [fx, fz] = EDGE[meta & 3];
+    return sy === ty && sx + fx === tx && sz + fz === tz ? meta >> 4 : 0;
   }
 
   // is the cell powered: a live switch, gate or live wire beside it, or a
@@ -262,6 +295,15 @@ export class Signals {
         this.sensorCheck(x, y, z);
       }
     }
+    // gauges: how full their containers are
+    this.gaugeT -= dt;
+    if (this.gaugeT <= 0 && this.gauges.size) {
+      this.gaugeT = 0.25;
+      for (const [k, [x, y, z]] of this.gauges) {
+        if (w.getBlockW(x, y, z) !== B.SIGNAL_GAUGE) { this.gauges.delete(k); continue; }
+        this.gaugeCheck(x, y, z);
+      }
+    }
     // pressure plates: who's standing on one
     this.plateT -= dt;
     if (this.plateT <= 0) {
@@ -329,23 +371,29 @@ export class Signals {
       this.wireNeighbours(c[0], c[1], c[2], more);
       for (const m of more) if (!net.has(key(...m))) stack.push(m);
     }
-    // power: full beside a live switch, one less for each wire along
-    let frontier = [];
+    // power: full beside a live switch (as strong as a gauge gives, beside
+    // one), one less for each wire along
+    const levels = Array.from({ length: MAX + 1 }, () => []);
     for (const n of net.values()) {
       const [cx, cy, cz] = n.c;
-      if (N6.some(([dx, dy, dz]) => this.feeds(cx + dx, cy + dy, cz + dz, cx, cy, cz) || this.charged(cx + dx, cy + dy, cz + dz, true))) { n.power = MAX; frontier.push(n); }
+      for (const [dx, dy, dz] of N6) {
+        const sx = cx + dx, sy = cy + dy, sz = cz + dz;
+        const s = this.charged(sx, sy, sz, true) ? MAX : this.strengthInto(sx, sy, sz, cx, cy, cz);
+        if (s > n.power) n.power = s;
+        if (n.power === MAX) break;
+      }
+      if (n.power > 0) levels[n.power].push(n);
     }
-    for (let p = MAX - 1; p > 0 && frontier.length; p--) {
-      const next = [];
-      for (const n of frontier) {
+    for (let p = MAX; p > 1; p--) {
+      for (const n of levels[p]) {
+        if (n.power !== p) continue;   // (reached stronger another way)
         const more = [];
         this.wireNeighbours(n.c[0], n.c[1], n.c[2], more);
         for (const m of more) {
           const o = net.get(key(...m));
-          if (o && o.power < p) { o.power = p; next.push(o); }
+          if (o && o.power < p - 1) { o.power = p - 1; levels[p - 1].push(o); }
         }
       }
-      frontier = next;
     }
     // light the wire that carries a signal, darken the rest
     for (const n of net.values()) {
@@ -389,6 +437,7 @@ export class Signals {
       return;
     }
     if (id === B.SUN_SENSOR) { this.sensors.set(key(x, y, z), [x, y, z]); this.sensorCheck(x, y, z); return; }
+    if (id === B.SIGNAL_GAUGE) { this.gauges.set(key(x, y, z), [x, y, z]); this.gaugeCheck(x, y, z); return; }
     // a button or plate saved pressed (a world closed mid-press): let it go
     if (id === B.BUTTON && (w.getMetaW(x, y, z) & 8) && !this.buttons.some((b) => b[0] === x && b[1] === y && b[2] === z)) this.buttons.push([x, y, z, BUTTON_TIME]);
     if (id === B.PRESSURE_PLATE && (w.getMetaW(x, y, z) & 8)) this.plates.set(key(x, y, z), [x, y, z]);
@@ -417,6 +466,16 @@ export class Signals {
       w.setBlock(x, y, z, B.OAK_FENCE_GATE, meta);
       this.game.sfx?.play('door', { open: on, pos: { x: x + 0.5, y: y + 0.5, z: z + 0.5 } });
     }
+  }
+
+  // a gauge reads the container at its back: 0 empty, 1 with anything in
+  // it, up to 15 full
+  gaugeCheck(x, y, z) {
+    const w = this.world, meta = w.getMetaW(x, y, z), [fx, fz] = EDGE[meta & 3];
+    const n = fullness(w.blockEntityAt(x - fx, y, z - fz));
+    if (n === meta >> 4) return;
+    w.setBlock(x, y, z, B.SIGNAL_GAUGE, (meta & 15) | (n << 4));
+    this.touch(x, y, z);
   }
 
   // is it light on the sensor: day, and the sky over it (a roof or deep

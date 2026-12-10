@@ -80,6 +80,16 @@ export function shapeBoxes(id, meta, nb, collision = false) {
     // a relay or inverter: a stone slab with a line from back to front (it gives
     // its signal at edge meta & 3). A relay shows its delay as pips down the
     // side; an inverter has a dark block across its line. Bit 4: giving a signal
+    // a gauge: the same slab, a line to the front, and a dial of four pips
+    // across its back that light as the container behind it fills (meta >> 4: 0-15)
+    case 'gauge': {
+      const n = meta >> 4, line = n ? 'signal_wire_on' : 'signal_wire', head = n ? 'signal_lamp_on' : 'signal_lamp';
+      const boxes = [[0, 0, 0, 1, 2 * P, 1], [7 * P, 2 * P, 3 * P, 9 * P, 2.5 * P, 10 * P, line],
+        [6 * P, 2 * P, P, 10 * P, 4 * P, 3 * P, head], [7 * P, 4 * P, P, 9 * P, 5 * P, 2 * P, head],
+        [3 * P, 2 * P, 11 * P, 13 * P, 3 * P, 15 * P, 'obsidian']];
+      for (let i = 0; i < 4; i++) boxes.push([(3.5 + i * 2.5) * P, 3 * P, 12 * P, (5 + i * 2.5) * P, 4 * P, 14 * P, n > i * 4 ? 'signal_lamp_on' : 'signal_lamp']);
+      return boxes.map((b) => turnBox(b, meta & 3));
+    }
     case 'signal_gate': {
       const on = meta & 16, line = on ? 'signal_wire_on' : 'signal_wire', head = on ? 'signal_lamp_on' : 'signal_lamp';
       const boxes = [[0, 0, 0, 1, 2 * P, 1], [7 * P, 2 * P, 3 * P, 9 * P, 2.5 * P, 15 * P, line],

@@ -78,6 +78,8 @@ export class Hints {
         'Milk', `${cap(k('use'))} a cow or goat with a bucket. Milk settles venom and puts out fire.`],
       ['signals', () => has([B.LEVER, B.BUTTON, B.PRESSURE_PLATE, B.SIGNAL_WIRE]), B.SIGNAL_WIRE,
         'Signals', `Lay signal wire on the ground from a lever, button or plate: it carries the signal 15 blocks, and lights lamps, opens doors and gates, and switches farm machines off. ${cap(k('use'))} a lever to throw it.`],
+      ['gauge', () => has([B.SIGNAL_GAUGE]), B.SIGNAL_GAUGE,
+        'Signal gauge', 'Set it down with its back to a chest, furnace, trough or composter: the fuller it is, the stronger the signal out of the front, and the further it runs along wire. A full chest lights a lamp 15 blocks off; a few items, one beside it.'],
       ['gates', () => has([B.SIGNAL_RELAY, B.SIGNAL_INVERTER]), B.SIGNAL_RELAY,
         'Relays & inverters', `Set one down facing the way the signal should go: it reads at its back and gives at its front. A relay passes the signal on fresh (${k('use')} it for a longer delay); an inverter gives one while it gets none.`],
       ['pusher', () => has([B.PUSHER, B.GRIP_PUSHER]), B.PUSHER,

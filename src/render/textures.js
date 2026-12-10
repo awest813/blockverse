@@ -1429,6 +1429,13 @@ function gateIcon(ctx, inv) {
   else for (let i = 0; i < 3; i++) px(ctx, 11, 6 + i * 2, [200, 50, 34]);
 }
 tile('signal_relay', (ctx) => gateIcon(ctx, false));
+tile('signal_gauge', (ctx) => {
+  rect(ctx, 2, 3, 12, 11, [128, 128, 128]); rect(ctx, 2, 3, 12, 1, [160, 160, 160]); rect(ctx, 2, 13, 12, 1, [92, 92, 92]);
+  rect(ctx, 7, 5, 2, 5, [200, 50, 34]);
+  rect(ctx, 5, 4, 6, 1, [255, 200, 120]); rect(ctx, 6, 3, 4, 1, [255, 200, 120]);
+  rect(ctx, 3, 10, 10, 3, [34, 26, 44]);
+  for (let i = 0; i < 4; i++) rect(ctx, 4 + i * 2.5 | 0, 11, 2, 1, i < 2 ? [255, 214, 130] : [110, 86, 62]);
+});
 tile('signal_inverter', (ctx) => gateIcon(ctx, true));
 // a daylight sensor's top: glass panes in a wooden frame, a sun (or, turned
 // round to work in the dark, a moon) behind them
