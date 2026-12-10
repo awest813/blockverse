@@ -345,7 +345,7 @@ const USES = new Map([
   [B.SIGNAL_RELAY, 'Takes a signal at its back and passes it on out of its front, fresh, after a moment: wire runs on 15 more blocks. Set it down facing the way the signal should go; use it to lengthen the delay'],
   [B.PUSHER, 'With a signal it shoves up to 12 blocks in front of it along one, and anyone standing there. It pushes the way you look as you set it down; it doesn\u2019t pull back'],
   [B.GRIP_PUSHER, 'A pusher with a waxed plate: it pushes the same, and when its signal goes it pulls the block in front of its plate back in with it'],
-  [B.SIGNAL_GAUGE, 'Reads how full the chest, furnace, trough or composter at its back is, and gives a signal that strong out of its front: wire from it runs as far as the container is full (15 blocks when it\u2019s full)'],
+  [B.SIGNAL_GAUGE, 'Reads how full the chest, furnace, trough or composter at its back is, and gives a signal that strong out of its front: wire from it runs as far as the container is full (15 blocks when it\u2019s full). Set down beside one, it turns its back to it'],
   [B.SIGNAL_INVERTER, 'Gives a signal out of its front while there\u2019s none at its back. Feed its own output round to its back for a clock'],
   [B.EMBERBLOOM, 'Glows faintly in the Scorchlands\u2019 burnt forest. Makes orange dye; cinder boars love it'],
   [I.GLASS_JAR, 'Use it on an ember moth or a firefly to catch it'],
