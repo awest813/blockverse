@@ -36,7 +36,7 @@ uniform vec3 uFogColor;
 uniform float uFogNear;
 uniform float uFogFar;
 uniform float uTime;
-uniform float uIceLayer;
+uniform float uWaterLayer;
 in vec3 vUvw;
 in vec2 vLight;
 in vec3 vTint;
@@ -46,8 +46,8 @@ void main() {
   ${water
     // water drifts slowly; wrap within the tile, with gradients from the
     // unwrapped coords so the mip level doesn't jump at the wrap
-    // (ice shares the pass but stays put)
-    ? `vec2 wuv = vUvw.xy + (abs(vUvw.z - uIceLayer) < 0.5 ? vec2(0.0) : vec2(uTime * 0.045, sin(uTime * 0.6) * 0.06 + uTime * 0.02));
+    // (ice and stained glass share the pass but stay put)
+    ? `vec2 wuv = vUvw.xy + (abs(vUvw.z - uWaterLayer) < 0.5 ? vec2(uTime * 0.045, sin(uTime * 0.6) * 0.06 + uTime * 0.02) : vec2(0.0));
   vec4 tex = textureGrad(uAtlas, vec3(fract(wuv), vUvw.z), dFdx(vUvw.xy), dFdy(vUvw.xy));`
     // (a merged face's uvs run past 1: the texture repeats, with gradients
     // from the unwrapped coords so the mip level doesn't jump at the seams)
@@ -79,7 +79,7 @@ export function createChunkMaterials(atlas) {
     uFogNear: { value: 80 },
     uFogFar: { value: 140 },
     uTime: { value: 0 },   // seconds, wraps (water drift)
-    uIceLayer: { value: atlas.layerOfName.get('ice') ?? -1 },
+    uWaterLayer: { value: atlas.layerOfName.get('water') ?? -1 },
   };
 
   const opaque = new THREE.RawShaderMaterial({

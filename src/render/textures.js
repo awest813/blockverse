@@ -747,6 +747,21 @@ tile('glass', (ctx, rng) => {
   for (let i = 0; i < 6; i++) px(ctx, 3 + i, 9 - i, [240, 250, 254, 120]);
   for (let i = 0; i < 4; i++) px(ctx, 9 + i, 13 - i, [240, 250, 254, 90]);
 });
+// stained glass: a wash of colour (half see-through), a firmer frame and a streak
+// (the wool colours, items/dyes.js)
+const GLASS_TINTS = { white: [228, 228, 222], red: [168, 48, 44], yellow: [222, 188, 52], orange: [220, 120, 38], pink: [232, 148, 168], green: [84, 116, 40],
+  brown: [108, 72, 42], black: [34, 32, 32], grey: [104, 104, 100], blue: [52, 72, 168], cyan: [32, 136, 148], purple: [112, 52, 156] };
+for (const [key, rgb] of Object.entries(GLASS_TINTS)) {
+  tile(`${key}_glass`, (ctx) => {
+    const [r, g, b] = rgb, wash = [r, g, b, 120], frame = [Math.round(r * 0.75), Math.round(g * 0.75), Math.round(b * 0.75), 235];
+    rect(ctx, 0, 0, TILE, TILE, wash);
+    rect(ctx, 0, 0, TILE, 1, frame); rect(ctx, 0, TILE - 1, TILE, 1, frame);
+    rect(ctx, 0, 0, 1, TILE, frame); rect(ctx, TILE - 1, 0, 1, TILE, frame);
+    const hi = [Math.min(255, r + 70), Math.min(255, g + 70), Math.min(255, b + 70), 170];
+    for (let i = 0; i < 6; i++) px(ctx, 3 + i, 9 - i, hi);
+    for (let i = 0; i < 4; i++) px(ctx, 9 + i, 13 - i, hi);
+  });
+}
 // dark glass: a smoky frame and a close lattice of dark lines (cutout, so the
 // gaps between stay clear: you see through it)
 tile('dark_glass', (ctx) => {

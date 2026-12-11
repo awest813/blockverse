@@ -287,7 +287,7 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Signals through solid blocks (a switch on a block or a gate into it charges it strongly, for wire beyond; wire on or into it weakly, for what's beside it); a gripping pusher that pulls one block back; a daylight sensor (on by day, or turned round, by night)
 - [ ] Fire spreading to flammable blocks (with a switch)
 - [x] Dyes, coloured wool and carpets; flowers make dyes
-- [ ] Coloured glass
+- [x] Coloured glass: stained glass in all twelve dye colours (eight glass round a dye), tinted and half see-through, drawn with water and ice (which now leaves only water drifting)
 - [ ] Building set: stairs, slabs, doors and fences in every wood; walls; trapdoors; sideways logs; wall torches
 - [ ] Maps, compass and clock; item frames, armour stands, paintings; third-person view
 - [x] Crops, saplings, hives and kept animals catch up when a chunk loads (up to two days)

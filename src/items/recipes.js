@@ -133,6 +133,7 @@ shapeless(I.PURPLE_DYE, 2, [[I.RED_DYE], [I.BLUE_DYE]]);
 for (const c of COLOURS) {
   shapeless(c.wool, 1, [ALL_WOOL.filter((w) => w !== c.wool), [c.dye]]);
   shaped(c.carpet, 3, ['WW'], { W: [c.wool] });
+  shaped(c.glass, 8, ['GGG', 'GDG', 'GGG'], { G: [B.GLASS], D: [c.dye] });
 }
 shaped(B.TNT, 1, ['GSG', 'SGS', 'GSG'], { G: [I.GUNPOWDER], S: [B.SAND] });
 

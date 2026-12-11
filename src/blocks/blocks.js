@@ -196,6 +196,9 @@ export const B = {
   GRIP_PUSHER: 211,      // a pusher whose plate holds what it pushed, and pulls it back in
   SIGNAL_GAUGE: 213,     // reads how full the container behind it is (meta: 0-1 facing, 4-7 the strength it gives)
   SUN_SENSOR: 212,       // gives a signal in daylight (meta: bit 0 the other way round, in the dark; bit 3 on)
+  // stained glass, one of each colour (items/dyes.js): see-through, tinted
+  WHITE_GLASS: 214, RED_GLASS: 215, YELLOW_GLASS: 216, ORANGE_GLASS: 217, PINK_GLASS: 218, GREEN_GLASS: 219,
+  BROWN_GLASS: 220, BLACK_GLASS: 221, GREY_GLASS: 222, BLUE_GLASS: 223, CYAN_GLASS: 224, PURPLE_GLASS: 225,
 };
 
 // Tool classes
@@ -396,6 +399,12 @@ for (const c of ['white', 'red', 'yellow', 'orange', 'pink', 'green', 'brown', '
   reg(def(B[`${c.toUpperCase()}_CARPET`], `${c}_carpet`, `${Name} Carpet`, {
     solid: false, render: R_SHAPE, shape: 'carpet', opacity: 0, hardness: 0.1, sound: 'cloth', textures: c === 'white' ? 'wool' : `${c}_wool`,
   }));
+}
+// stained glass: tinted, half see-through (drawn with water and ice); light
+// passes as through clear glass
+for (const c of ['white', 'red', 'yellow', 'orange', 'pink', 'green', 'brown', 'black', 'grey', 'blue', 'cyan', 'purple']) {
+  const Name = c[0].toUpperCase() + c.slice(1);
+  reg(def(B[`${c.toUpperCase()}_GLASS`], `${c}_glass`, `${Name} Stained Glass`, { render: R_BLEND, opacity: 0, hardness: 0.3, drop: null, sound: 'glass' }));
 }
 reg(def(B.PUMPKIN, 'pumpkin', 'Pumpkin', {
   hardness: 1, tool: TOOL_AXE, sound: 'wood',
