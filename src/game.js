@@ -108,6 +108,34 @@ function startPixelRatio() {
 // Block entities that change on their own every tick (growth, fire, smelting,
 // cooking): their chunk is written with every save so progress isn't lost.
 // (an idle furnace or empty campfire changes nothing, so it doesn't count)
+// what's keeping you awake: "a zombie to the east", "2 skeletons and a
+// spider nearby (the nearest below you)"
+const MOB_WORDS = {
+  brute: 'zombie brute', captain: 'knight captain', knight: 'skeleton knight', bonearcher: 'bone archer', broodmother: 'brood mother',
+  wisp: 'cinder wisp', cinderhound: 'cinder hound', cinderboar: 'cinder boar', slagbrute: 'slag brute', embermoth: 'ember moth',
+  dragon: 'scorch dragon', drake: 'ash drake', polarbear: 'polar bear', rimewalker: 'rimewalker',
+};
+const plural = (w) => (/(s|sh|ch|x)$/.test(w) ? `${w}es` : `${w}s`);
+function threatNote(mobs, pos) {
+  const counts = new Map();
+  for (const m of mobs) { const w = MOB_WORDS[m.kind] ?? m.kind ?? 'monster'; counts.set(w, (counts.get(w) ?? 0) + 1); }
+  const parts = [...counts].sort((a, b) => b[1] - a[1]).map(([w, n]) => (n > 1 ? `${n} ${plural(w)}` : `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}`));
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+  // which way the nearest is
+  const cx = pos.x + 0.5, cz = pos.z + 0.5;
+  const near = mobs.reduce((a, m) => (Math.hypot(m.x - cx, m.z - cz) < Math.hypot(a.x - cx, a.z - cz) ? m : a));
+  const dx = near.x - cx, dz = near.z - cz, dy = near.y - pos.y;
+  let where;
+  if (dy < -1.5 && Math.hypot(dx, dz) < 3) where = 'below you';
+  else if (dy > 2 && Math.hypot(dx, dz) < 3) where = 'above you';
+  else if (Math.hypot(dx, dz) < 1.5) where = 'right here';
+  else {
+    const ns = Math.abs(dx) > Math.abs(dz) * 2 ? '' : dz < 0 ? 'north' : 'south', ew = Math.abs(dz) > Math.abs(dx) * 2 ? '' : dx < 0 ? 'west' : 'east';
+    where = `to the ${[ns, ew].filter(Boolean).join('-')}`;
+  }
+  return mobs.length > 1 ? `${list} nearby (the nearest ${where})` : `${list} ${where === 'right here' ? 'right beside you' : where}`;
+}
+
 const TICKING = new Set(['sapling', 'crop', 'fire']);
 function needsSaving(c) {
   if (c.modified) return true;
@@ -1505,10 +1533,10 @@ export class Game {
       this.hud.showLabel(`${spawnNote}Get down from your mount to sleep.`, true);
       return;
     }
-    const threat = this.entities.mobs.some((m) => m.hostile && !m.dead
+    const threats = this.entities.mobs.filter((m) => m.hostile && !m.dead
       && Math.abs(m.x - (pos.x + 0.5)) < 8 && Math.abs(m.z - (pos.z + 0.5)) < 8 && Math.abs(m.y - pos.y) < 5);
-    if (threat) {
-      this.hud.showLabel(`${spawnNote}You may not rest now: there are monsters nearby.`, true);
+    if (threats.length) {
+      this.hud.showLabel(`${spawnNote}You may not rest now: ${threatNote(threats, pos)}.`, true);
       return;
     }
     // fade out, skip to morning, fade back in (input frozen, mouse stays captured)
@@ -1878,7 +1906,7 @@ export class Game {
     if (this.statTimer > 0.25) {
       this.statTimer = 0;
       this.hud.renderStats();
-      this.hud.setFps(this.fps);
+      this.hud.setFps(this.fps, this.player);
       this.hints.update(0.25);
       this.updateDebug();
     }
@@ -2079,7 +2107,7 @@ export class Game {
     this.camera.updateProjectionMatrix();
     this.player.sensitivity = s.sensitivity;
     this.player.invertY = !!s.invertY;
-    this.hud.showFps(!!s.showFps);
+    this.hud.showFps(!!s.showFps, !!s.showCoords);
     this.input.bindings = resolveBindings(s.keys);
     this.sfx?.setVolume(s.volume);
     this.world.materials.uniforms.uBrightness.value = s.brightness ?? 0.3;

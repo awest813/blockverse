@@ -293,7 +293,7 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Crops, saplings, hives and kept animals catch up when a chunk loads (up to two days)
 - [ ] Furnaces catch up while away
 - [x] Papercuts, part one: chest Sort and Stash (puts away what's already in it, not your hotbar); /setblock and /fill (hollow, outline, keep, replace; 32,768 blocks at most)
-- [ ] Papercuts: sleep blocked by named monsters, crops needing light, a corner coordinate readout
+- [x] Papercuts, part two: a bed names the monsters keeping you up and where the nearest is; crops and saplings need light (sky or a torch) to grow; a corner coordinate readout (a setting)
 
 ## Crafting audit
 A script checked every recipe: all ids known, every pattern's keys defined, no recipe hidden behind another (each one, with each of its ingredient variants, crafts what it says). What it found missing:

@@ -324,12 +324,23 @@ export class Hud {
     this.invHintEl.replaceChildren(kbd, ' Inventory & crafting');
   }
 
-  showFps(on) {
-    this.fpsEl.classList.toggle('hidden', !on);
+  // the corner readout: frames a second and/or where you are and which way
+  // you face
+  showFps(fps, coords = false) {
+    this.fpsOn = fps; this.coordsOn = coords;
+    this.fpsEl.classList.toggle('hidden', !fps && !coords);
   }
 
-  setFps(fps) {
-    this.fpsEl.textContent = `${fps} FPS`;
+  setFps(fps, p) {
+    const parts = [];
+    if (this.fpsOn) parts.push(`${fps} FPS`);
+    if (this.coordsOn && p) {
+      const yaw = ((p.yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const facing = ['N', 'NW', 'W', 'SW', 'S', 'SE', 'E', 'NE'][Math.round(yaw / (Math.PI / 4)) % 8];
+      parts.push(`${Math.floor(p.x)} ${Math.floor(p.y)} ${Math.floor(p.z)} ${facing}`);
+    }
+    const text = parts.join('  ');
+    if (this.fpsEl.textContent !== text) this.fpsEl.textContent = text;
   }
 
   setDebug(text) {

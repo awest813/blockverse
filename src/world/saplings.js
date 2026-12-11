@@ -1,6 +1,8 @@
 // Plant growth in loaded chunks. Saplings grow into trees after a few
 // minutes; crops (wheat, carrots, potatoes) advance one stage at a time,
-// twice as fast on farmland with water nearby and faster still by a sprinkler. Each plant has a block entity {kind, grow: seconds}.
+// twice as fast on farmland with water nearby and faster still by a sprinkler.
+// Neither grows in the dark (light under 9: no sky and no torch near). Each
+// plant has a block entity {kind, grow: seconds}.
 
 import { B, blockInfo } from '../blocks/blocks.js';
 import { I } from '../items/itemIds.js';
@@ -29,6 +31,8 @@ export function tickSaplings(world, dt) {
   }
   // grow after iterating: building a tree rewrites block entities
   for (const [x, y, z, st] of ready) {
+    // (in the dark, it waits: a torch or the sky lets it go on)
+    if (!litEnough(world, x, y, z)) { st.grow = 10; continue; }
     if (st.kind === 'crop') growCrop(world, x, y, z, 1, Math.random);
     else if (st.boned) {   // (bone meal: you're watching, so it's drawn at once, not after a lazy wait)
       const lazy = world.deferRemesh;
@@ -36,6 +40,13 @@ export function tickSaplings(world, dt) {
       try { growTree(world, x, y, z, st); } finally { world.deferRemesh = lazy; }
     } else growTree(world, x, y, z, st);
   }
+}
+
+// plants need light to grow: the open sky (by day or night) or a torch or
+// lamp close by, not the dark of a cave or a shut-in cellar
+export const GROW_LIGHT = 9;
+export function litEnough(world, x, y, z) {
+  return Math.max(world.getSkyW(x, y, z), world.getBlockLightW(x, y, z)) >= GROW_LIGHT;
 }
 
 // A saved chunk loaded again: its crops grow as they would have since it was
@@ -54,6 +65,7 @@ export function catchUpChunk(world, chunk, savedAt, now) {
     }
   }
   for (const [x, y, z] of crops) {
+    if (!litEnough(world, x, y, z)) continue;
     let left = secs;
     for (let n = 0; n < 4; n++) {
       const st = world.blockEntityAt(x, y, z);
