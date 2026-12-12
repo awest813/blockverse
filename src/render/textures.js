@@ -250,12 +250,14 @@ tile('cobble_wall_item', (ctx) => {
   rect(ctx, 0, 14, 16, 2, d);
   for (const [x, y] of [[2, 7], [13, 9], [7, 5], [8, 11], [3, 11]]) rect(ctx, x, y, 2, 1, d);
 });
-tile('oak_fence_item', (ctx) => {
-  const w = P.woodOak, d = P.woodOakD, l = P.woodOakL;
+function fenceItem(ctx, w, d, l) {
   for (const x of [2, 11]) { rect(ctx, x, 1, 3, 15, w); rect(ctx, x, 1, 1, 15, l); rect(ctx, x + 2, 1, 1, 15, d); }
   rect(ctx, 0, 4, 16, 2, w); rect(ctx, 0, 10, 16, 2, w);
   rect(ctx, 0, 5, 16, 1, d); rect(ctx, 0, 11, 16, 1, d);
-});
+}
+tile('oak_fence_item', (ctx) => fenceItem(ctx, P.woodOak, P.woodOakD, P.woodOakL));
+tile('birch_fence_item', (ctx) => fenceItem(ctx, [206, 190, 150], [170, 154, 116], [228, 214, 178]));
+tile('spruce_fence_item', (ctx) => fenceItem(ctx, [112, 84, 50], [86, 62, 36], [138, 106, 66]));
 tile('lily_pad', (ctx, rng) => {
   const g = [58, 128, 46], gd = [40, 96, 32], gl = [86, 160, 64];
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {

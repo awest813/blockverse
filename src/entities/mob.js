@@ -19,8 +19,8 @@ import { tally } from '../world/market.js';
 // (taken from the smelting list, so a new meat needs no entry here)
 // states in which an animal is being led somewhere (it stops at a cliff or lava instead of going on)
 const GUIDED = new Set(['tempt', 'follow', 'called', 'flee']);
-const FENCES = new Set([B.OAK_FENCE, B.OAK_FENCE_GATE]);
-const PEN = new Set([B.OAK_FENCE, B.OAK_FENCE_GATE, B.TROUGH]);
+const FENCES = new Set([B.OAK_FENCE, B.BIRCH_FENCE, B.SPRUCE_FENCE, B.OAK_FENCE_GATE]);
+const PEN = new Set([B.OAK_FENCE, B.BIRCH_FENCE, B.SPRUCE_FENCE, B.OAK_FENCE_GATE, B.TROUGH]);
 // what makes a pen miserable (the reasons a card gives)
 const BAD = new Set(['crowded', 'cramped', 'hungry', 'thirsty', 'out in the rain', 'cold at night', 'frightened']);
 const cookedId = (id) => ((itemInfo(id)?.food ?? 0) > 0 ? SMELTING.get(id)?.id ?? null : null);
@@ -68,7 +68,7 @@ function makeShadedBox(w, h, d) {
 const ROPE_GEO = new THREE.BoxGeometry(0.05, 0.05, 1);
 const ROPE_MAT = new THREE.MeshBasicMaterial({ color: 0x9a7448 });
 const LEASH_SLACK = 3.5, LEASH_SNAP = 12;
-export const FENCE_POSTS = new Set([B.OAK_FENCE, B.OAK_FENCE_GATE]);
+export const FENCE_POSTS = new Set([B.OAK_FENCE, B.BIRCH_FENCE, B.SPRUCE_FENCE, B.OAK_FENCE_GATE]);
 
 let flameTex = null;
 function makeFlameTexture() {

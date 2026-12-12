@@ -100,7 +100,7 @@ function walkable(world, m, x, z) {
   const dx = x - m.x, dz = z - m.z, steps = Math.ceil(Math.hypot(dx, dz) * 3), y = Math.floor(m.y + 0.3);
   for (let i = 1; i < steps; i++) {
     const id = world.getBlockW(Math.floor(m.x + (dx * i) / steps), y, Math.floor(m.z + (dz * i) / steps));
-    if (isSolid(id) || id === B.OAK_FENCE || id === B.OAK_FENCE_GATE) return false;
+    if (isSolid(id) || id === B.OAK_FENCE || id === B.BIRCH_FENCE || id === B.SPRUCE_FENCE || id === B.OAK_FENCE_GATE) return false;
   }
   return true;
 }

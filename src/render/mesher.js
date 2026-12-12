@@ -292,10 +292,22 @@ function buildChunkGeometryInner(world, chunk, atlas, lod) {
           for (let i = 0; i < 4; i++) { lights[i * 2] = sky; lights[i * 2 + 1] = bl; }
           const layer = atlas.faceLayer(id, FACE_PX);
           const a = 0.146, b = 0.854;
-          const quads = [
+          let quads = [
             [[a, 0, a], [b, 0, b], [b, 1, b], [a, 1, a]],
             [[a, 0, b], [b, 0, a], [b, 1, a], [a, 1, b]],
           ];
+          // a torch on a wall: its foot against the wall (edge meta & 3), raised,
+          // and leaning out into the room
+          if (render === R_TORCH) {
+            const m = chunk.getMeta(x, y, z);
+            if (m & 4) {
+              const [ex, ez] = [[0, -1], [1, 0], [0, 1], [-1, 0]][m & 3];
+              quads = quads.map((q) => q.map(([vx, vy, vz]) => {
+                const k = vy === 0 ? 0.36 : 0.06;
+                return [vx + ex * k, vy + 0.2, vz + ez * k];
+              }));
+            }
+          }
           const uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
           const ct = TINTED.has(id) ? tintFor(TINTED.get(id), x, z) : NO_TINT;
           for (const q of quads) {

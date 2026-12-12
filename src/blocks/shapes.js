@@ -2,7 +2,7 @@
 // block-local units. The same boxes drive the mesher, collision and the
 // block raycast, so what you see is what you bump into and click.
 
-import { B, BLOCKS } from './blocks.js';
+import { B, BLOCKS, FENCES } from './blocks.js';
 
 const P = 1 / 16;
 // a cooking pot's contents by meta (1 water, 2+ meals): the tile its surface shows
@@ -26,7 +26,7 @@ function edgeBox(e, t, y0 = 0, y1 = 1) {
 function fenceConnects(id) {
   const b = BLOCKS[id];
   if (!b) return false;
-  return id === B.OAK_FENCE || id === B.OAK_FENCE_GATE || id === B.COBBLE_WALL || (b.solid && b.opacity >= 15);
+  return FENCES.has(id) || id === B.OAK_FENCE_GATE || id === B.COBBLE_WALL || (b.solid && b.opacity >= 15);
 }
 
 // does a wall reach toward a neighbour with this id?

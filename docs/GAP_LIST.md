@@ -289,7 +289,8 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Dyes, coloured wool and carpets; flowers make dyes
 - [x] Coloured glass: stained glass in all twelve dye colours (eight glass round a dye), tinted and half see-through, drawn with water and ice (which now leaves only water drifting)
 - [x] Building set, part one: birch and spruce stairs and slabs; cobblestone walls; oak trapdoors (signals open them too); logs set on their side
-- [ ] Building set: doors and fences in every wood; wall torches
+- [x] Building set, part two: birch and spruce fences (they join, hold leads and pen animals like oak); wall torches
+- [ ] Building set: doors in every wood
 - [ ] Maps, compass and clock; item frames, armour stands, paintings; third-person view
 - [x] Crops, saplings, hives and kept animals catch up when a chunk loads (up to two days)
 - [x] Furnaces catch up while away (up to two days, as crops do): fuel fed in as needed, stopping when fuel, input or output room runs out

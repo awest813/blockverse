@@ -3,7 +3,7 @@
 import { findFrame, lightPortal } from '../world/portal.js';
 import { REACH_DISTANCE, GAMEMODE_CREATIVE, CHUNK_Y } from '../core/constants.js';
 import { raycastBlocks } from '../world/raycast.js';
-import { B, BLOCKS, blockInfo, R_SHAPE, isSolid, isWater } from '../blocks/blocks.js';
+import { B, BLOCKS, blockInfo, R_SHAPE, isSolid, isWater, FENCES } from '../blocks/blocks.js';
 import { COLOURS } from '../items/dyes.js';
 import { worldBoxes, shapeBoxes } from '../blocks/shapes.js';
 import { itemInfo, isBlockItem } from '../items/items.js';
@@ -291,7 +291,8 @@ export class Interaction {
     for (let yy = y + 1; yy < y + 32; yy++) {
       const above = w.getBlockW(x, yy, z);
       const standing = (above === B.OAK_SIGN && !(w.getMetaW(x, yy, z) & 4)) || (LANTERNS.has(above) && !(w.getMetaW(x, yy, z) & 1)) || (WALL_SWITCHES.has(above) && !(w.getMetaW(x, yy, z) & 4));
-      if (!NEEDS_GROUND.has(above) && above !== B.OAK_DOOR && !standing) break;
+      const hung = above === B.TORCH && (w.getMetaW(x, yy, z) & 4);   // (a wall torch doesn't need the block under it)
+      if ((!NEEDS_GROUND.has(above) || hung) && above !== B.OAK_DOOR && !standing) break;
       const ainfo = blockInfo(above);
       if (above === B.OAK_DOOR) w.setBlock(x, yy + 1, z, B.AIR);
       // a campfire's food spills before setBlock clears it
@@ -314,9 +315,9 @@ export class Interaction {
       const [dx, dz] = EDGE_DIRS[e];
       const nx = x - dx, nz = z - dz;   // a neighbour hanging on its edge e would face us
       const id = w.getBlockW(nx, y, nz);
-      if (id !== B.LADDER && id !== B.OAK_SIGN && !WALL_SWITCHES.has(id)) continue;
+      if (id !== B.LADDER && id !== B.OAK_SIGN && id !== B.TORCH && !WALL_SWITCHES.has(id)) continue;
       const meta = w.getMetaW(nx, y, nz);
-      const edge = id === B.LADDER ? meta & 3 : WALL_SWITCHES.has(id) ? ((meta & 4) ? meta & 3 : -1) : (meta & 4) ? ((meta & 3) + 2) & 3 : -1;
+      const edge = id === B.LADDER ? meta & 3 : WALL_SWITCHES.has(id) || id === B.TORCH ? ((meta & 4) ? meta & 3 : -1) : (meta & 4) ? ((meta & 3) + 2) & 3 : -1;
       if (edge !== e) continue;
       w.setBlock(nx, y, nz, B.AIR);
       if (drops) this.spawnBlockDrops(nx, y, nz, blockInfo(id), true);
@@ -342,7 +343,7 @@ export class Interaction {
     // machines say what they're up to
     if (t && t.id === B.COMPOSTER && !p.sneaking && useComposter(this, t, held)) { this.useCooldown = 0.2; return; }
     // a fence post: tie up the animals you're leading (or take back the ones tied there)
-    if (t && t.id === B.OAK_FENCE && !p.sneaking && this.cb.tieLeashes?.(t)) { this.useCooldown = 0.3; return; }
+    if (t && FENCES.has(t.id) && !p.sneaking && this.cb.tieLeashes?.(t)) { this.useCooldown = 0.3; return; }
     // a goat horn calls your horses and camels
     if (held?.id === I.GOAT_HORN) { this.cb.blowHorn?.(); this.useCooldown = 3; return; }
     // the shepherd's whistle: come here (sneak: go home)
@@ -499,8 +500,10 @@ export class Interaction {
     // a stalactite hangs from the underside of a block
     if (info.id === B.STALACTITE && !isSolid(this.world.getBlockW(px, py + 1, pz))) return;
 
+    // a torch set against the side of a block hangs on it
+    const wallTorch = info.id === B.TORCH && t.ny === 0 && isSolid(t.id) && blockInfo(t.id).opacity >= 15;
     // support requirement for plants/torches
-    if (NEEDS_GROUND.has(info.id)) {
+    if (NEEDS_GROUND.has(info.id) && !wallTorch) {
       const below = this.world.getBlockW(px, py - 1, pz);
       if (!this.supportsTop(px, py - 1, pz) && !(info.id === B.KELP && below === B.KELP)) return;
       if (SAPLINGS.has(info.id) && !(info.id === B.PALM_SAPLING ? SAND_SOIL : SOIL).has(below)) return;
@@ -531,6 +534,7 @@ export class Interaction {
       meta = [0, 3, 2, 1][yawQuad] | (t.ny === -1 || (t.ny === 0 && fy > 0.5) ? 4 : 0);
     }
     if (info.id === B.OAK_FENCE_GATE) meta = yawQuad & 1 ? 1 : 0;
+    if (wallTorch) meta = wallMeta(t.nx, t.nz) | 4;   // (bit 2: on a wall, leaning out from edge meta & 3)
     if (info.axis) meta = t.ny !== 0 ? 0 : t.nx !== 0 ? 1 : 2;   // a log lies the way of the face it's set on
     if (info.id === B.OAK_TRAPDOOR) {
       // on a block's side: hung from it, in the half you aimed at; else from the edge nearest you

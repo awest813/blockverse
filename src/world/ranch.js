@@ -26,7 +26,7 @@ const ROOF = 8;            // how high a roof may be and still shelter
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // what a rancher builds: a pen needs at least one of these in its bounds
 // (a cow in a hollow of the hills isn't anyone's)
-const BUILT = new Set([B.OAK_FENCE, B.OAK_FENCE_GATE, B.TROUGH, B.OAK_DOOR, B.OAK_DOOR_TOP]);
+const BUILT = new Set([B.OAK_FENCE, B.BIRCH_FENCE, B.SPRUCE_FENCE, B.OAK_FENCE_GATE, B.TROUGH, B.OAK_DOOR, B.OAK_DOOR_TOP]);
 const SPAN = 1 << 20;
 const cellKey = (x, z) => x * SPAN + z;
 

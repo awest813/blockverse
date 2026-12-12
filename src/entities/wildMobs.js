@@ -402,7 +402,7 @@ export class Hare extends Animal {
 
 // ---------- owls ----------
 
-const PERCHES = new Set([B.OAK_LEAVES, B.BIRCH_LEAVES, B.SPRUCE_LEAVES, B.OAK_LOG, B.BIRCH_LOG, B.SPRUCE_LOG, B.OAK_FENCE]);
+const PERCHES = new Set([B.OAK_LEAVES, B.BIRCH_LEAVES, B.SPRUCE_LEAVES, B.OAK_LOG, B.BIRCH_LOG, B.SPRUCE_LOG, B.OAK_FENCE, B.BIRCH_FENCE, B.SPRUCE_FENCE]);
 
 //   Owl  sits up in the treetops. By day it dozes on its perch; at night it
 //        wakes, hoots, turns its head right round, and glides from tree to
@@ -458,7 +458,7 @@ export class Owl extends Mob {
       while (y > this.y - 14 && w.getBlockW(bx, y, bz) === B.AIR) y--;
       const top = w.getBlockW(bx, y, bz);
       if (!PERCHES.has(top) || w.getBlockW(bx, y + 1, bz) !== B.AIR || w.getBlockW(bx, y + 2, bz) !== B.AIR) continue;
-      return { x: bx + 0.5, y: y + (top === B.OAK_FENCE ? 1.5 : 1), z: bz + 0.5 };   // (a fence post stands half a block proud)
+      return { x: bx + 0.5, y: y + (top === B.OAK_FENCE || top === B.BIRCH_FENCE || top === B.SPRUCE_FENCE ? 1.5 : 1), z: bz + 0.5 };   // (a fence post stands half a block proud)
     }
     return null;
   }

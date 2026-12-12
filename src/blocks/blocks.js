@@ -202,6 +202,7 @@ export const B = {
   OAK_TRAPDOOR: 226,     // meta: 0-1 the edge it hangs from, 2 open, 3 in the top half
   COBBLE_WALL: 227,
   BIRCH_STAIRS: 228, BIRCH_SLAB: 229, SPRUCE_STAIRS: 230, SPRUCE_SLAB: 231,
+  BIRCH_FENCE: 232, SPRUCE_FENCE: 233,
 };
 
 // Tool classes
@@ -541,6 +542,12 @@ reg(def(B.OAK_DOOR_TOP, 'oak_door_top', 'Oak Door', { ...door, drop: null, textu
 reg(def(B.OAK_FENCE, 'oak_fence', 'Oak Fence', {
   render: R_SHAPE, shape: 'fence', opacity: 0, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'oak_planks', icon: 'oak_fence_item',
 }));
+reg(def(B.BIRCH_FENCE, 'birch_fence', 'Birch Fence', {
+  render: R_SHAPE, shape: 'fence', opacity: 0, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'birch_planks', icon: 'birch_fence_item',
+}));
+reg(def(B.SPRUCE_FENCE, 'spruce_fence', 'Spruce Fence', {
+  render: R_SHAPE, shape: 'fence', opacity: 0, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'spruce_planks', icon: 'spruce_fence_item',
+}));
 // slabs: meta bit 0 = top half; two make the full block. Opacity 1: they
 // still render lit, but a slab or stair roof breaks direct skylight (shade)
 reg(def(B.OAK_SLAB, 'oak_slab', 'Oak Slab', { render: R_SHAPE, shape: 'slab', opacity: 1, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'oak_planks', full: B.OAK_PLANKS }));
@@ -746,6 +753,9 @@ export function isTechnicalBlock(id) {
     (id >= B.CARROTS_0 && id <= B.POTATOES_3) || (id >= B.BEETROOTS_0 && id <= B.PEPPERS_3) || (id >= B.BERRY_BUSH_0 && id <= B.RICE_3 && id !== B.BERRY_BUSH_3) || (id >= B.MELON_STEM_0 && id <= B.MELON_STEM_3) ||
     id === B.CAMPFIRE_OFF || id === B.SIGNAL_WIRE_ON || id === B.SIGNAL_LAMP_ON || id === B.PUSHER_HEAD || id === B.OAK_DOOR_TOP || id === B.FIRE || id === B.COCONUT || id === B.EMBER_PORTAL;
 }
+
+// every fence (they join each other, hold leads and pen animals)
+export const FENCES = new Set([B.OAK_FENCE, B.BIRCH_FENCE, B.SPRUCE_FENCE]);
 
 export function isWater(id) {
   return id === B.WATER || (BLOCKS[id]?.waterlogged ?? false);
