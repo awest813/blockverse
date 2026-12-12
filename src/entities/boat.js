@@ -7,12 +7,15 @@
 import { Mob } from './mob.js';
 import { moveEntity, entityCollides } from '../core/physics.js';
 import { isWater, isSolid } from '../blocks/blocks.js';
+import { flowAt } from '../world/fluids.js';
 import { I } from '../items/itemIds.js';
 
 const ROW = 5.2;       // top speed on water, blocks a second
 const BACK = 1.6;
 const LAND = 0.9;      // dragged over land
 const TURN = 2.6;      // radians a second toward your look
+
+const CURRENT = 1.6;   // blocks a second a stream carries a boat along
 
 export class Boat extends Mob {
   constructor(scene, world, x, y, z) {
@@ -112,12 +115,18 @@ export class Boat extends Mob {
       want = inp.fwd > 0.1 ? (afloat ? ROW : LAND) * inp.fwd : inp.fwd < -0.1 ? -(afloat ? BACK : LAND * 0.6) : 0;
     }
     const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
-    const along = this.vx * fx + this.vz * fz;
+    // (the stream's push is kept apart from the boat's own way through the water)
+    const [dx0, dz0] = this.drift ?? [0, 0];
+    const along = (this.vx - dx0) * fx + (this.vz - dz0) * fz;
     const target = want !== 0 ? want : along * Math.max(0, 1 - dt * (afloat ? 0.7 : 6));   // (a glide on water; a scrape on land)
     const k = Math.min(1, dt * (want !== 0 ? 1.6 : 4));
     const nextAlong = along + (target - along) * k;
     // sideways slip dies away fast (a keel)
     this.vx = fx * nextAlong; this.vz = fz * nextAlong;
+    // running water carries it downstream
+    const [cx, cz] = afloat ? flowAt(this.world, this.x, top - 0.5, this.z) : [0, 0];
+    this.drift = [cx * CURRENT, cz * CURRENT];
+    this.vx += this.drift[0]; this.vz += this.drift[1];
     // floating: the hull settles a little into the water and bobs
     if (afloat) {
       this.bob += dt * 1.7;
