@@ -60,7 +60,7 @@ const GATE_ON = 16;
 const DIR6 = [[0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
 const PUSH_LIMIT = 12;
 const PUSHER_OUT = 8;
-const UNPUSHABLE = new Set([...DOOR_IDS, B.BED, B.PUSHER_HEAD, B.EMBER_PORTAL]);
+const UNPUSHABLE = new Set([...DOOR_IDS, B.PAINTING, B.BED, B.PUSHER_HEAD, B.EMBER_PORTAL]);
 const MACHINES = new Set([B.HARVESTER, B.COLLECTOR, B.SHEARER, B.MILKER]);
 // changes between two of the same family (wire lighting up, a door swinging)
 // are the signals' own doing, and set nothing off

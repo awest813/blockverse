@@ -205,6 +205,7 @@ export const B = {
   BIRCH_FENCE: 232, SPRUCE_FENCE: 233,
   BIRCH_DOOR: 234, BIRCH_DOOR_TOP: 235, SPRUCE_DOOR: 236, SPRUCE_DOOR_TOP: 237,
   ITEM_FRAME: 238,       // meta bits 0-1 the wall's edge, 2-4 the item's turn (eighths)
+  PAINTING: 239,         // meta bits 0-1 the wall's edge; one per covered cell (world/paintings.js)
 };
 
 // Tool classes
@@ -536,6 +537,9 @@ reg(def(B.CHISELED_SANDSTONE, 'chiseled_sandstone', 'Chiseled Sandstone', {
 }));
 reg(def(B.ITEM_FRAME, 'item_frame', 'Item Frame', {
   solid: false, render: R_SHAPE, shape: 'frame', opacity: 0, hardness: 0.3, tool: TOOL_AXE, sound: 'wood', textures: 'item_frame', icon: 'item_frame',
+}));
+reg(def(B.PAINTING, 'painting', 'Painting', {
+  solid: false, render: R_SHAPE, shape: 'ladder', opacity: 0, hardness: 0.2, sound: 'wood', textures: 'oak_planks', icon: 'painting',
 }));
 reg(def(B.LADDER, 'ladder', 'Ladder', {
   solid: false, render: R_SHAPE, shape: 'ladder', opacity: 0, hardness: 0.4, tool: TOOL_AXE, sound: 'wood', climbable: true, icon: 'ladder',

@@ -3,6 +3,7 @@
 import { findFrame, lightPortal } from '../world/portal.js';
 import { REACH_DISTANCE, GAMEMODE_CREATIVE, CHUNK_Y } from '../core/constants.js';
 import { raycastBlocks } from '../world/raycast.js';
+import { hangPainting, removePainting } from '../world/paintings.js';
 import { B, BLOCKS, blockInfo, R_SHAPE, isSolid, isWater, FENCES, DOOR_TOP, DOOR_BOTTOM, DOOR_IDS } from '../blocks/blocks.js';
 import { COLOURS } from '../items/dyes.js';
 import { worldBoxes, shapeBoxes } from '../blocks/shapes.js';
@@ -242,6 +243,8 @@ export class Interaction {
     const p = this.player;
     const info = blockInfo(t.id);
 
+    // a painting comes down whole (one painting drops, from this cell)
+    if (t.id === B.PAINTING) removePainting(this.world, t.x, t.y, t.z);
     // spill a container's contents before setBlock clears its block entity
     const contents = entityContents(this.world.blockEntityAt(t.x, t.y, t.z));
     if (contents.length) this.cb.spawnDrops(t.x + 0.5, t.y + 0.5, t.z + 0.5, contents.map((s) => ({ ...s })));
@@ -344,6 +347,11 @@ export class Interaction {
       const [dx, dz] = EDGE_DIRS[e];
       const nx = x - dx, nz = z - dz;   // a neighbour hanging on its edge e would face us
       const id = w.getBlockW(nx, y, nz);
+      if (id === B.PAINTING && (w.getMetaW(nx, y, nz) & 3) === e) {
+        removePainting(w, nx, y, nz);
+        if (drops) this.cb.spawnDrops(nx + 0.5, y + 0.5, nz + 0.5, [{ id: B.PAINTING, count: 1 }]);
+        continue;
+      }
       if (id !== B.LADDER && id !== B.ITEM_FRAME && id !== B.OAK_SIGN && id !== B.TORCH && !WALL_SWITCHES.has(id)) continue;
       const meta = w.getMetaW(nx, y, nz);
       const edge = id === B.LADDER || id === B.ITEM_FRAME ? meta & 3 : WALL_SWITCHES.has(id) || id === B.TORCH ? ((meta & 4) ? meta & 3 : -1) : (meta & 4) ? ((meta & 3) + 2) & 3 : -1;
@@ -492,6 +500,16 @@ export class Interaction {
     // 4) place a block
     if (!t || !held || !isBlockItem(held.id)) return;
     const info = blockInfo(held.id);
+
+    // a painting hangs on the wall clicked, as big as will fit there
+    if (info.id === B.PAINTING) {
+      if (t.ny !== 0 || !isSolid(t.id) || blockInfo(t.id).replaceable) return;
+      if (!hangPainting(this.world, t.x + t.nx, t.y, t.z + t.nz, wallMeta(t.nx, t.nz), () => this.dropRng())) return;
+      this.cb.playSound('place', { block: 'wood' });
+      if (p.mode !== GAMEMODE_CREATIVE) p.consumeHeld(1);
+      this.placeCooldown = 0.25;
+      return;
+    }
 
     // a slab on its matching half-slab completes the full block
     if (SLABS.has(info.id) && t.id === info.id) {

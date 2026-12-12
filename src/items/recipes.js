@@ -147,6 +147,7 @@ shaped(B.CHISELED_SANDSTONE, 1, ['X', 'X'], { X: [B.SANDSTONE] });
 shapeless(B.MOSSY_STONE_BRICKS, 2, [[B.STONE_BRICKS], [B.MOSSY_COBBLE]]);
 shaped(I.SHEARS, 1, ['.X', 'X.'], { X: [I.IRON_INGOT] });
 shaped(I.BUCKET, 1, ['X.X', '.X.'], { X: [I.IRON_INGOT] });
+shaped(B.PAINTING, 1, ['SSS', 'SWS', 'SSS'], { S: [I.STICK], W: ALL_WOOL });
 shaped(B.ITEM_FRAME, 1, ['SSS', 'SLS', 'SSS'], { S: [I.STICK], L: [I.LEATHER] });
 shaped(B.LADDER, 3, ['S.S', 'SSS', 'S.S'], { S: [I.STICK] });
 shaped(B.OAK_DOOR, 3, ['XX', 'XX', 'XX'], { X: [B.OAK_PLANKS, B.CHARRED_PLANKS] });

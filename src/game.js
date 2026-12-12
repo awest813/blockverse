@@ -25,6 +25,8 @@ import { tickFires } from './world/fire.js';
 import { CampfireFx } from './render/campfireFx.js';
 import { FrameFx } from './render/frameFx.js';
 import { PlayerModel } from './render/playerModel.js';
+import { PaintingFx } from './render/paintingFx.js';
+import { removePainting } from './world/paintings.js';
 import { ScorchFx } from './render/scorchFx.js';
 import { WeatherFx } from './render/weatherFx.js';
 import { SignFx } from './render/signFx.js';
@@ -218,6 +220,7 @@ export class Game {
     this.world.onChunkLoaded = (c, t) => { cleanBlockEntities(c); catchUpChunk(this.world, c, t, worldClock.now); catchUpFurnaces(c, t, worldClock.now); (this.signals ??= new Signals(this)).wakeChunk(c); };
     this.scene.add(this.world.group);
     this.frameFx = new FrameFx(this.scene, this.world, atlas);
+    this.paintingFx = new PaintingFx(this.scene, this.world);
     this.campfireFx = new CampfireFx(this.scene, this.world, atlas, (name, opts) => this.sfx?.play(name, opts));
     this.signFx = new SignFx(this.scene, this.world);
 
@@ -1398,6 +1401,7 @@ export class Game {
             continue;
           }
           if (this.containers.isOpenAt(bx, by, bz)) this.containers.close();   // don't keep editing a destroyed chest
+          if (id === B.PAINTING) removePainting(this.world, bx, by, bz);   // (all of it: before setBlock forgets the rest)
           const contents = entityContents(this.world.blockEntityAt(bx, by, bz));
           if (contents.length) this.entities.spawnDrops(bx + 0.5, by + 0.5, bz + 0.5, contents.map((s) => ({ ...s })));
           // kelp and seagrass leave their water behind
@@ -1895,6 +1899,7 @@ export class Game {
     }
     this.campfireFx.update(gamePaused ? 0 : dt, this.player);
     this.frameFx.update(dt, this.player);
+    this.paintingFx.update(dt, this.player);
     this.scorchFx?.update(gamePaused ? 0 : dt, this.player, !this.player.headInWater);
     this.signFx.update(dt, this.player);
 
@@ -2273,6 +2278,7 @@ export class Game {
       () => this.campfireFx?.dispose(),
       () => this.playerModel?.dispose(),
       () => this.frameFx?.dispose(),
+      () => this.paintingFx?.dispose(),
       () => this.scorchFx?.dispose(),
       () => this.weatherFx?.dispose(),
       () => this.signFx?.dispose(),

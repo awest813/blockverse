@@ -203,6 +203,13 @@ tile('lava', (ctx, rng) => {
   for (let i = 0; i < 5; i++) blob(ctx, rng, (rng() * 14 + 1) | 0, (rng() * 14 + 1) | 0, 4, [[255, 196, 64], [255, 168, 40]]);
 });
 
+// a painting's icon: a little landscape in a frame
+tile('painting', (ctx) => {
+  rect(ctx, 1, 2, 14, 12, [110, 78, 46]);
+  for (let y = 3; y < 13; y++) rect(ctx, 2, y, 12, 1, y < 8 ? [130 + y * 8, 180 + y * 4, 236] : [96, 160 - (y - 8) * 6, 72]);
+  rect(ctx, 10, 4, 2, 2, [255, 236, 150]);
+  rect(ctx, 2, 8, 4, 1, [80, 140, 64]); rect(ctx, 7, 7, 5, 1, [110, 170, 80]);
+});
 // an item frame: a stick border round a leather backing
 tile('item_frame', (ctx, rng) => {
   // (the frame's box spans rows 2-13: the border is drawn inside that)
