@@ -9,6 +9,7 @@ import { moveEntity, entityInBlock, entityInWater, pointInWater } from '../core/
 import { FROZEN, BIOME } from '../world/worldgen.js';
 import { I } from '../items/itemIds.js';
 import { B } from '../blocks/blocks.js';
+import { flowAt } from '../world/fluids.js';
 import { itemInfo, makeStack, maxStack, isKnownItem } from '../items/items.js';
 
 // damage from monsters scales with difficulty (Game sets mobDamageScale)
@@ -185,6 +186,9 @@ export class Player {
       else if (!paused && this.sneaking) this.vy = 0;
       else this.vy = Math.max(this.vy - GRAVITY * dt, -2.2);
     } else if (this.inWater) {
+      // running water carries you along (a little: you can swim against it)
+      const [cx, cz] = flowAt(this.world, this.x, this.y + 0.1, this.z);
+      this.vx += cx * 10 * dt; this.vz += cz * 10 * dt;
       this.vy -= GRAVITY * 0.25 * dt;
       this.vy = Math.max(this.vy, this.sneaking ? -5 : -3.5);
       if (!paused && this.sneaking) this.vy -= 6 * dt;   // dive

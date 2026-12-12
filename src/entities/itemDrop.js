@@ -1,6 +1,7 @@
 // Dropped item entities: mini cubes (blocks) or flat sprites (items) that
 // bob, spin, fall with gravity, and fly to the player on pickup range.
 
+import { flowAt } from '../world/fluids.js';
 import * as THREE from 'three';
 import { moveEntity, pointInWater } from '../core/physics.js';
 import { isBlockItem, itemInfo } from '../items/items.js';
@@ -69,6 +70,9 @@ export class ItemDrop {
     // (on the seabed they'd sink out of reach and out of sight)
     if (pointInWater(this.world, this.x, this.y + 0.1, this.z)) {
       this.vy += (1.2 - this.vy) * Math.min(1, 4 * dt);
+      // running water carries drops along (a stream to collect a farm's crop)
+      const [cx, cz] = flowAt(this.world, this.x, this.y + 0.1, this.z);
+      this.vx += cx * 14 * dt; this.vz += cz * 14 * dt;
     } else {
       this.vy -= 22 * dt;
       this.vy = Math.max(this.vy, -30);

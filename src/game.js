@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { World } from './world/world.js';
 import { chunkKey } from './world/chunk.js';
 import { Player } from './player/player.js';
-import { Interaction, entityContents, settleWater } from './player/interaction.js';
+import { Interaction, entityContents } from './player/interaction.js';
 import { PrimedTnt } from './entities/mobs.js';
 import { PET_CLASSES, Chicken } from './entities/animals.js';
 import { Thrown, Bobber } from './entities/projectile.js';
@@ -1393,7 +1393,6 @@ export class Game {
     const removed = [];
     // underwater, the water takes the blast: it hurts but breaks no blocks
     const wet = isWater(this.world.getBlockW(cx, cy, cz)) || isWater(this.world.getBlockW(cx, cy + 1, cz));
-    if (wet) settleWater(this.world, cx, cy, cz);   // a lit TNT block's empty cell
     for (let dx = -r; dx <= r && !wet; dx++) {
       for (let dy = -r; dy <= r; dy++) {
         for (let dz = -r; dz <= r; dz++) {
@@ -1422,11 +1421,7 @@ export class Game {
         }
       }
     }
-    // water beside the crater runs in (a few rounds, so it fills downward and inward)
-    for (let pass = 0, more = true; pass < 4 && more; pass++) {
-      more = false;
-      for (let i = 0; i < removed.length; i += 3) more = settleWater(this.world, removed[i], removed[i + 1], removed[i + 2]) || more;
-    }
+    // (water beside the crater runs in by itself: world/fluids.js)
     // torches, ladders, doors and the like left hanging fall off
     for (let i = 0; i < removed.length; i += 3) this.interaction.dropUnsupported(removed[i], removed[i + 1], removed[i + 2]);
     // damage falls off over twice the blast radius, and with cover

@@ -274,7 +274,7 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Hay bales, wool and beds break a fall (80% less damage)
 - [x] Sprinting widens the view a touch (off with view bobbing)
 - [x] Dropped items blink for their last ten seconds before vanishing
-- [ ] Flowing water and lava (sources and flowing levels; waterfalls, irrigation, lava traps)
+- [x] Flowing water and lava (sources and flowing levels; waterfalls, irrigation, lava traps)
 - [ ] Experience and enchanting-like progression past diamond and dragon gear
 - [x] Villages (generator 12): square, roads, houses, smithy, kitchen, library, fields, stable; no night spawns; a start in sight of one
 - [x] Caves (generator 13): ravines, flooded caves and underground lakes, big pillared caverns, tunnels that swell and narrow, stalactites, stalagmites and glowcaps, cave floors by biome

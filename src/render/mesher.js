@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { CHUNK_X, CHUNK_Y, CHUNK_Z } from '../core/constants.js';
+import { fluidOf, fluidHeight, SOURCE } from '../world/fluids.js';
 import { BLOCKS, R_NONE, R_SOLID, R_BLEND, R_CROSS, R_TORCH, R_SHAPE, faceVisible, isWater, B } from '../blocks/blocks.js';
 import { shapeBoxes } from '../blocks/shapes.js';
 import { chunkKey } from '../world/chunk.js';
@@ -250,6 +251,8 @@ function buildChunkGeometryInner(world, chunk, atlas, lod) {
   const getBlock = (wx, wy, wz) => PB[pidx(wx, wy, wz)];
   const getSky = (wx, wy, wz) => PS[pidx(wx, wy, wz)];
   const getBlockLight = (wx, wy, wz) => PL[pidx(wx, wy, wz)];
+  const metaAt = (wx, wy, wz) => { const c = chunkAt(wx, wz); return c ? c.getMeta(wx & 15, wy, wz & 15) : 0; };
+  const cornerH = [0, 0, 0, 0];   // a fluid cell's surface height at its four top corners (x + 2z)
   const aoVals = [0, 0, 0, 0];
   const off = [0, 0, 0];
   const cell = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];   // 4 cells × xyz
@@ -381,7 +384,25 @@ function buildChunkGeometryInner(world, chunk, atlas, lod) {
         // a fluid's surface drops when there is no more of it above
         const above = getBlock(wx, y + 1, wz);
         // water under ice fills its cell (no gap below the ice)
-        const topY = isFluid && !(rid === B.WATER ? isWater(above) || above === B.ICE : above === rid) ? 0.875 : 1;
+        const fluidAbove = (a) => (rid === B.WATER ? isWater(a) || a === B.ICE : a === rid);
+        const topY = isFluid && !fluidAbove(above) ? 0.875 : 1;
+        // a fluid's surface slopes with its level: each top corner the mean
+        // of the cells of the same fluid that share it (so neighbours meet)
+        if (topY !== 1) {
+          for (let k = 0; k < 4; k++) {
+            const ox = k & 1, oz = k >> 1;
+            let sum = 0, n = 0;
+            for (let c = 0; c < 4 && n >= 0; c++) {
+              const ax = wx + ox - 1 + (c & 1), az = wz + oz - 1 + (c >> 1);
+              const a = getBlock(ax, y, az);
+              if (fluidOf(a) !== rid) continue;
+              if (fluidAbove(getBlock(ax, y + 1, az))) { n = -1; break; }   // (a fall beside: full height)
+              sum += fluidHeight(a === rid ? metaAt(ax, y, az) : SOURCE);
+              n++;
+            }
+            cornerH[k] = n < 0 ? 1 : sum / n;
+          }
+        }
 
         for (let fi = 0; fi < 6; fi++) {
           const f = FACES[fi];
@@ -440,7 +461,7 @@ function buildChunkGeometryInner(world, chunk, atlas, lod) {
           if ((isFluid && topY !== 1) || (id === B.CACTUS)) {
             // clone and shrink: fluid top drop / cactus inset sides
             corners = f.corners.map((c) => [...c]);
-            if (isFluid) for (const c of corners) { if (c[1] === 1) c[1] = topY; }
+            if (isFluid) for (const c of corners) { if (c[1] === 1) c[1] = cornerH[c[0] + c[2] * 2]; }
             if (id === B.CACTUS && f.dir[1] === 0) {
               for (const c of corners) {
                 if (f.dir[0] === 1) c[0] = 0.9375; else if (f.dir[0] === -1) c[0] = 0.0625;

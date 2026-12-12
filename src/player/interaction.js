@@ -5,6 +5,7 @@ import { REACH_DISTANCE, GAMEMODE_CREATIVE, CHUNK_Y } from '../core/constants.js
 import { raycastBlocks } from '../world/raycast.js';
 import { hangPainting, removePainting } from '../world/paintings.js';
 import { RAILS, shapeRail, railSupported } from '../world/rails.js';
+import { fluidContact, SOURCE } from '../world/fluids.js';
 import { B, BLOCKS, blockInfo, R_SHAPE, isSolid, isWater, FENCES, DOOR_TOP, DOOR_BOTTOM, DOOR_IDS } from '../blocks/blocks.js';
 import { COLOURS } from '../items/dyes.js';
 import { worldBoxes, shapeBoxes } from '../blocks/shapes.js';
@@ -39,31 +40,6 @@ const SLABS = new Set(BLOCKS.filter((b) => b?.shape === 'slab').map((b) => b.id)
 const STAIRS = new Set(BLOCKS.filter((b) => b?.shape === 'stairs').map((b) => b.id));
 // ladder meta from the face clicked: the wall is behind the ladder
 const wallMeta = (nx, nz) => (nz === 1 ? 0 : nx === -1 ? 1 : nz === -1 ? 2 : 3);
-
-// Water and lava meeting: lava turns to obsidian. Call after placing either.
-export function fluidContact(world, x, y, z, onFizz) {
-  const id = world.getBlockW(x, y, z);
-  if (id !== B.WATER && id !== B.LAVA) return;
-  let fizz = false;
-  for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
-    const n = world.getBlockW(x + dx, y + dy, z + dz);
-    if (id === B.WATER && n === B.LAVA) { world.setBlock(x + dx, y + dy, z + dz, B.OBSIDIAN); fizz = true; }
-    if (id === B.LAVA && (n === B.WATER || BLOCKS[n]?.waterlogged)) { world.setBlock(x, y, z, B.OBSIDIAN); fizz = true; break; }
-  }
-  if (fizz) onFizz?.();
-}
-
-// Water doesn't flow, so a cell opened up beside or under water fills from
-// it: digging into the seabed or beside a lake leaves no air pocket or wall
-// of water. (One cell: a cave broken into stays dry beyond the hole.)
-const SIDES_AND_UP = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
-export function settleWater(world, x, y, z, onFizz) {
-  if (world.getBlockW(x, y, z) !== B.AIR) return false;
-  if (!SIDES_AND_UP.some(([dx, dy, dz]) => isWater(world.getBlockW(x + dx, y + dy, z + dz)))) return false;
-  world.setBlock(x, y, z, B.WATER);
-  fluidContact(world, x, y, z, onFizz);
-  return true;
-}
 
 // blocks that can't go into water (they'd go out, or leave an air pocket)
 const NOT_IN_WATER = new Set([B.TORCH, B.FIRE, B.CAMPFIRE]);
@@ -272,7 +248,6 @@ export class Interaction {
       if (!creative) this.cb.spawnDrops(t.x + 0.5, t.y - 0.7, t.z + 0.5, [{ id: DOOR_BOTTOM[t.id], count: 1 }]);
     }
 
-    settleWater(this.world, t.x, t.y, t.z, () => this.cb.playSound('sizzle', {}));
     this.dropUnsupported(t.x, t.y, t.z, !creative);
 
     if (!creative) {
@@ -861,9 +836,9 @@ export class Interaction {
     }
     if (held.id === I.BUCKET) {
       if (ft.id !== B.WATER && ft.id !== B.LAVA) return false;
+      if (this.world.getMetaW(ft.x, ft.y, ft.z) !== SOURCE) return false;   // only a source fills a bucket
+      // (the sea or a pool runs straight back into the gap: world/fluids.js)
       this.world.setBlock(ft.x, ft.y, ft.z, B.AIR);
-      // a lake or the sea fills the gap straight back in (like an endless source)
-      settleWater(this.world, ft.x, ft.y, ft.z);
       // a lily pad has nothing left to float on
       if (this.world.getBlockW(ft.x, ft.y + 1, ft.z) === B.LILY_PAD) {
         this.world.setBlock(ft.x, ft.y + 1, ft.z, B.AIR);
@@ -879,7 +854,7 @@ export class Interaction {
     const here = this.world.getBlockW(x, y, z);
     if (!blockInfo(here).replaceable) return false;
     const fluid = held.id === I.WATER_BUCKET ? B.WATER : B.LAVA;
-    if (fluid === B.WATER && isWater(here)) return false;   // already water: keep the bucket
+    if (fluid === B.WATER && isWater(here) && this.world.getMetaW(x, y, z) === SOURCE) return false;   // already water: keep the bucket
     // the Scorchlands are too hot to hold water: it hisses away to steam
     if (fluid === B.WATER && this.world.dimension === 'scorch') {
       swapHeld(I.BUCKET);
@@ -895,9 +870,9 @@ export class Interaction {
       this.cb.playSound('sizzle', {});
       return true;
     }
-    // water poured straight onto lava sets it to obsidian
+    // water poured straight onto lava sets it: a source to obsidian, running lava to cobblestone
     if (fluid === B.WATER && here === B.LAVA) {
-      this.world.setBlock(x, y, z, B.OBSIDIAN);
+      this.world.setBlock(x, y, z, this.world.getMetaW(x, y, z) === SOURCE ? B.OBSIDIAN : B.COBBLESTONE);
       swapHeld(I.BUCKET);
       this.cb.playSound('sizzle', {});
       return true;

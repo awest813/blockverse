@@ -8,6 +8,7 @@
 import { B, blockInfo, isSolid, isWater } from '../blocks/blocks.js';
 import { penEdited } from './ranch.js';
 import { FallingBlock } from '../entities/fallingBlock.js';
+import { Fluids } from './fluids.js';
 
 export const FALLS = new Set([B.SAND, B.GRAVEL]);
 const LOGS = new Set([B.OAK_LOG, B.BIRCH_LOG, B.SPRUCE_LOG, B.PALM_LOG, B.CHARRED_LOG]);
@@ -54,6 +55,7 @@ export class BlockUpdates {
     this.decay = [];   // [x, y, z, at]
     this.queued = new Set();   // (each leaf once)
     this.t = 0;
+    this.fluids = new Fluids(game);   // flowing water and lava
   }
 
   update(dt) {
@@ -64,6 +66,7 @@ export class BlockUpdates {
       for (let i = 0; i < cells.length; i += 5) {
         const x = cells[i], y = cells[i + 1], z = cells[i + 2], old = cells[i + 3], now = cells[i + 4];
         g.signals?.changed(x, y, z, old, now);   // (switches, wire, lamps, doors: world/signals.js)
+        this.fluids.changed(x, y, z, old, now);
         // a fence, gate or trough changed: the pens about it are looked at again
         if (isSolid(old) || isSolid(now) || isWater(old) !== isWater(now)) penEdited(w, x, z);
         // something gone from under sand or gravel (or sand set down on nothing)
@@ -81,6 +84,7 @@ export class BlockUpdates {
         }
       }
     }
+    this.fluids.update(dt);
     // leaves due to go: a few at a time, each after its own pause
     if (this.decay.length) {
       let n = 0;
