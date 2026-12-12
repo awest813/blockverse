@@ -285,13 +285,13 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Signal logic: relays (delay 0.1-0.4 s, set by using one; restore full strength) and inverters (a loop makes a clock); a button or plate saved mid-press lets go when anything near it changes
 - [x] Pusher: with a signal shoves up to 12 blocks along one (any of six ways, set by where you look), and creatures with them; fragile things in the way drop; bedrock, block-entity blocks, doors, beds and portals stay put; its plate broken off, it goes back in; taken away, its plate goes too
 - [x] Signals through solid blocks (a switch on a block or a gate into it charges it strongly, for wire beyond; wire on or into it weakly, for what's beside it); a gripping pusher that pulls one block back; a daylight sensor (on by day, or turned round, by night)
-- [ ] Fire spreading to flammable blocks (with a switch)
+- [x] Fire spreading to flammable blocks (with a switch): fire beside something that burns keeps going, burns it away (often leaving fire) and catches nearby air beside fuel; leaves, grass, wool, carpets and hay fastest, planks and fences next, logs slowest; TNT goes off; rain stops it; at most 300 fires at once; 'Fire spreads' setting
 - [x] Dyes, coloured wool and carpets; flowers make dyes
 - [x] Coloured glass: stained glass in all twelve dye colours (eight glass round a dye), tinted and half see-through, drawn with water and ice (which now leaves only water drifting)
 - [ ] Building set: stairs, slabs, doors and fences in every wood; walls; trapdoors; sideways logs; wall torches
 - [ ] Maps, compass and clock; item frames, armour stands, paintings; third-person view
 - [x] Crops, saplings, hives and kept animals catch up when a chunk loads (up to two days)
-- [ ] Furnaces catch up while away
+- [x] Furnaces catch up while away (up to two days, as crops do): fuel fed in as needed, stopping when fuel, input or output room runs out
 - [x] Papercuts, part one: chest Sort and Stash (puts away what's already in it, not your hotbar); /setblock and /fill (hollow, outline, keep, replace; 32,768 blocks at most)
 - [x] Papercuts, part two: a bed names the monsters keeping you up and where the nearest is; crops and saplings need light (sky or a torch) to grow; a corner coordinate readout (a setting)
 

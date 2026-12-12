@@ -861,6 +861,7 @@ export class Screens {
         (i) => { s.guiScale = GUI_SCALES[i]; }, false);
       toggle('Show FPS', !!s.showFps, (v) => { s.showFps = v; });
       toggle('Show coordinates', !!s.showCoords, (v) => { s.showCoords = v; });
+      toggle('Fire spreads', s.fireSpread !== false, (v) => { s.fireSpread = v; });
       toggle('View bobbing', s.viewBobbing !== false, (v) => { s.viewBobbing = v; });
       // crosshair: cycle through the styles
       const CROSS = [['plus', 'Plus'], ['big', 'Big plus'], ['dot', 'Dot'], ['off', 'Off']];

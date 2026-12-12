@@ -15,7 +15,7 @@ import { EntityManager, KEPT_KINDS } from './entities/entityManager.js';
 import { Hud } from './ui/hud.js';
 import { Sky } from './render/sky.js';
 import { Containers } from './ui/containers.js';
-import { tickFurnaces } from './items/furnace.js';
+import { tickFurnaces, catchUpFurnaces } from './items/furnace.js';
 import { tickSaplings } from './world/saplings.js';
 import { tickCampfires } from './items/campfire.js';
 import { tickPots } from './items/cookingPot.js';
@@ -211,7 +211,7 @@ export class Game {
     });
     // a saved chunk read back in: its crops catch up on the time it was away
     // (its block entities made sound first: a damaged save may say anything)
-    this.world.onChunkLoaded = (c, t) => { cleanBlockEntities(c); catchUpChunk(this.world, c, t, worldClock.now); (this.signals ??= new Signals(this)).wakeChunk(c); };
+    this.world.onChunkLoaded = (c, t) => { cleanBlockEntities(c); catchUpChunk(this.world, c, t, worldClock.now); catchUpFurnaces(c, t, worldClock.now); (this.signals ??= new Signals(this)).wakeChunk(c); };
     this.scene.add(this.world.group);
     this.campfireFx = new CampfireFx(this.scene, this.world, atlas, (name, opts) => this.sfx?.play(name, opts));
     this.signFx = new SignFx(this.scene, this.world);
@@ -2043,7 +2043,7 @@ export class Game {
     tickPots(this.world, dt, (x, y, z) => this.sfx?.play('simmer', { pos: { x: x + 0.5, y: y + 0.5, z: z + 0.5 }, vol: 1.5 }));
     if (!away) tickSpawners(this, dt);
     this.world.deferred(() => { tickFarmTech(this, dt); tickRandomGrowth(this.world, this.player, dt); });
-    tickFires(this.world, dt);
+    tickFires(this.world, dt, { spread: this.settings?.fireSpread !== false, primeTnt: (x, y, z) => this.primeTnt(x, y, z) });
     if (!away) this.burnInCampfires(dt);
     if (this.containers.open === 'furnace') {
       this._furnaceUiTimer += dt;

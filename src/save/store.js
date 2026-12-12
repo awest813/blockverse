@@ -303,6 +303,7 @@ export const DEFAULT_SETTINGS = {
   invertY: false,
   showFps: false,
   showCoords: false,
+  fireSpread: true,  // fire catches flammable blocks near it (world/fire.js)
   guiScale: 0,       // 0 = auto (fit the window), otherwise a multiplier
   renderScale: 'auto',   // 'auto' (follows the frame rate) | 1 | 0.75 | 0.5
   maxFps: 0,         // 0 = unlimited (display refresh), or 60 / 30

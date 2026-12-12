@@ -92,3 +92,49 @@ export function tickFurnaces(world, dt) {
   }
   return changed;
 }
+
+// A saved chunk loaded again: its furnaces go on as if they'd burned all the
+// while (up to two days' worth): fuel is fed in as it's needed, and smelting
+// stops when the fuel, the input or the room in the output runs out.
+const CATCH_UP_MAX = 2 * 1200;
+export function catchUpFurnaces(chunk, savedAt, now) {
+  const secs = Math.min(CATCH_UP_MAX, now - savedAt);
+  if (!(secs > 1) || !chunk.blockEntities.size) return;
+  let any = false;
+  for (const st of chunk.blockEntities.values()) {
+    if (st.kind !== 'furnace') continue;
+    any = catchUpFurnace(st, secs) || any;
+  }
+  if (any) chunk.modified = true;
+}
+
+export function catchUpFurnace(st, secs) {
+  let changed = false;
+  for (let guard = 0; secs > 1e-6 && guard < 20000; guard++) {
+    const out = canSmelt(st);
+    if (!out) {   // nothing to cook: whatever's alight burns down
+      if (st.burnLeft > 0) { st.burnLeft = Math.max(0, st.burnLeft - secs); changed = true; }
+      st.cook = 0;
+      break;
+    }
+    if (st.burnLeft <= 0) {
+      const burn = st.fuel ? itemInfo(st.fuel.id)?.burnTime ?? 0 : 0;
+      if (burn <= 0) { st.cook = 0; break; }   // out of fuel: it cools
+      st.burnLeft = st.burnTotal = burn;
+      st.fuel.count--;
+      if (st.fuel.count <= 0) st.fuel = CRAFT_REMAINDER.has(st.fuel.id) ? { id: CRAFT_REMAINDER.get(st.fuel.id), count: 1 } : null;
+      changed = true;
+    }
+    const step = Math.min(st.burnLeft, SMELT_TIME - st.cook, secs);
+    st.burnLeft -= step; st.cook += step; secs -= step;
+    if (st.cook >= SMELT_TIME - 1e-6) {
+      st.cook = 0;
+      st.input.count--;
+      if (st.input.count <= 0) st.input = null;
+      if (st.output) st.output.count += out.count;
+      else st.output = { id: out.id, count: out.count };
+      changed = true;
+    }
+  }
+  return changed;
+}
