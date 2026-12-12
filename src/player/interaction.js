@@ -401,11 +401,11 @@ export class Interaction {
       return;
     }
 
-    // fence gates swing open and shut
-    if (t && t.id === B.OAK_FENCE_GATE && !p.sneaking) {
+    // fence gates and trapdoors swing open and shut
+    if (t && (t.id === B.OAK_FENCE_GATE || t.id === B.OAK_TRAPDOOR) && !p.sneaking) {
       const meta = this.world.getMetaW(t.x, t.y, t.z) ^ 4;
-      if (this.shapeHitsPlayer(t.x, t.y, t.z, B.OAK_FENCE_GATE, meta)) return;   // don't shut it on yourself
-      this.world.setBlock(t.x, t.y, t.z, B.OAK_FENCE_GATE, meta);
+      if (this.shapeHitsPlayer(t.x, t.y, t.z, t.id, meta)) return;   // don't shut it on yourself
+      this.world.setBlock(t.x, t.y, t.z, t.id, meta);
       this.cb.playSound('door', { open: !!(meta & 4) });
       this.useCooldown = 0.25;
       return;
@@ -531,6 +531,13 @@ export class Interaction {
       meta = [0, 3, 2, 1][yawQuad] | (t.ny === -1 || (t.ny === 0 && fy > 0.5) ? 4 : 0);
     }
     if (info.id === B.OAK_FENCE_GATE) meta = yawQuad & 1 ? 1 : 0;
+    if (info.axis) meta = t.ny !== 0 ? 0 : t.nx !== 0 ? 1 : 2;   // a log lies the way of the face it's set on
+    if (info.id === B.OAK_TRAPDOOR) {
+      // on a block's side: hung from it, in the half you aimed at; else from the edge nearest you
+      const fy = (t.point?.y ?? py) - Math.floor(t.point?.y ?? py);
+      if (t.ny === 0) meta = wallMeta(t.nx, t.nz) | (fy > 0.5 ? 8 : 0);
+      else meta = [2, 1, 0, 3][yawQuad] | (t.ny === -1 ? 8 : 0);
+    }
     if (info.id === B.SIGNAL_RELAY || info.id === B.SIGNAL_INVERTER || info.id === B.SIGNAL_GAUGE) meta = [0, 3, 2, 1][yawQuad];   // its signal goes the way you face
     if (info.id === B.SIGNAL_GAUGE) {
       // its back to the container beside it (the one behind it as you face

@@ -26,7 +26,14 @@ function edgeBox(e, t, y0 = 0, y1 = 1) {
 function fenceConnects(id) {
   const b = BLOCKS[id];
   if (!b) return false;
-  return id === B.OAK_FENCE || id === B.OAK_FENCE_GATE || (b.solid && b.opacity >= 15);
+  return id === B.OAK_FENCE || id === B.OAK_FENCE_GATE || id === B.COBBLE_WALL || (b.solid && b.opacity >= 15);
+}
+
+// does a wall reach toward a neighbour with this id?
+function wallConnects(id) {
+  const b = BLOCKS[id];
+  if (!b) return false;
+  return id === B.COBBLE_WALL || id === B.OAK_FENCE_GATE || (b.solid && b.opacity >= 15);
 }
 
 function paneConnects(id) {
@@ -220,6 +227,26 @@ export function shapeBoxes(id, meta, nb, collision = false) {
       // body and cap (a hanging one dangles on a chain from the block above)
       const boxes = [[5 * P, 0, 5 * P, 11 * P, 7 * P, 11 * P], [6 * P, 7 * P, 6 * P, 10 * P, 9 * P, 10 * P]];
       if ((meta & 1) && !collision) boxes.push([7.5 * P, 9 * P, 7.5 * P, 8.5 * P, 1, 8.5 * P]);
+      return boxes;
+    }
+    // a trapdoor: shut, a thin hatch at the bottom (or top) of the block; open,
+    // stood up against the edge it hangs from
+    case 'trapdoor': {
+      const t = 3 * P;
+      if (meta & 4) return [edgeBox(meta & 3, t)];
+      return [(meta & 8) ? [0, 1 - t, 0, 1, 1, 1] : [0, 0, 0, 1, t, 1]];
+    }
+    // a wall: a post, and a lower wall out to whatever it joins
+    case 'wall': {
+      const top = collision ? 1.5 : 1, low = collision ? 1.5 : 13 * P;
+      const boxes = [[4 * P, 0, 4 * P, 12 * P, top, 12 * P]];
+      EDGE_DIRS.forEach(([dx, dz], e) => {
+        if (!nb || !wallConnects(nb(dx, dz))) return;
+        if (e === 0) boxes.push([5 * P, 0, 0, 11 * P, low, 4 * P]);
+        else if (e === 1) boxes.push([12 * P, 0, 5 * P, 1, low, 11 * P]);
+        else if (e === 2) boxes.push([5 * P, 0, 12 * P, 11 * P, low, 1]);
+        else boxes.push([0, 0, 5 * P, 4 * P, low, 11 * P]);
+      });
       return boxes;
     }
     case 'fence': {

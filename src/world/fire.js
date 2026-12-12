@@ -17,7 +17,7 @@ import { CHUNK_Y } from '../core/constants.js';
 const FLAMMABLE = new Float32Array(256);
 const RATES = [
   [1, /_leaves$|^tall_grass$|^dead_bush$|wool$|_carpet$|^hay_bale$|^dandelion$|^poppy$|^cornflower$/],
-  [0.6, /_planks$|^oak_fence(_gate)?$|^oak_stairs$|^oak_slab$|^bookshelf$|^ladder$|^oak_sign$|^crafting_table$|^composter$|^nest$|^beehive$/],
+  [0.6, /_planks$|^oak_fence(_gate)?$|^(oak|birch|spruce)_(stairs|slab)$|^oak_trapdoor$|^bookshelf$|^ladder$|^oak_sign$|^crafting_table$|^composter$|^nest$|^beehive$/],
   [0.3, /^(oak|birch|spruce|palm)_log$/],
 ];
 for (const b of BLOCKS) {

@@ -7,7 +7,7 @@
 // the ground and a block up or down a step. Anything beside a live source or
 // a live wire is powered:
 //   - a signal lamp lights
-//   - a door or fence gate opens when the power comes on, and shuts when it
+//   - a door, fence gate or trapdoor opens when the power comes on, and shuts when it
 //     goes (it can still be opened and shut by hand in between)
 //   - a farm machine (harvester, collector, shearer, milker) stops
 //     while powered: a lever is its off switch
@@ -66,7 +66,7 @@ const MACHINES = new Set([B.HARVESTER, B.COLLECTOR, B.SHEARER, B.MILKER]);
 // are the signals' own doing, and set nothing off
 const family = (id) => (WIRES.has(id) ? 'wire' : LAMPS.has(id) ? 'lamp' : id === B.OAK_DOOR || id === B.OAK_DOOR_TOP ? 'door' : id);
 const PUSHERS = new Set([B.PUSHER, B.GRIP_PUSHER]);
-const RELEVANT = new Set([...SWITCHES, ...GATES, B.SIGNAL_GAUGE, ...PUSHERS, B.PUSHER_HEAD, ...WIRES, ...LAMPS, B.OAK_DOOR, B.OAK_DOOR_TOP, B.OAK_FENCE_GATE, ...MACHINES]);
+const RELEVANT = new Set([...SWITCHES, ...GATES, B.SIGNAL_GAUGE, ...PUSHERS, B.PUSHER_HEAD, ...WIRES, ...LAMPS, B.OAK_DOOR, B.OAK_DOOR_TOP, B.OAK_FENCE_GATE, B.OAK_TRAPDOOR, ...MACHINES]);
 
 // blocks a signal goes through: plain full blocks
 const CONDUCTOR = new Uint8Array(256);
@@ -458,12 +458,12 @@ export class Signals {
       this.game.sfx?.play('door', { open: on, pos: { x: x + 0.5, y: lower + 1, z: z + 0.5 } });
       return;
     }
-    if (id === B.OAK_FENCE_GATE) {
+    if (id === B.OAK_FENCE_GATE || id === B.OAK_TRAPDOOR) {
       const on = this.poweredAt(x, y, z);
       if (!this.edge(x, y, z, on)) return;
       const meta = (w.getMetaW(x, y, z) & ~4) | (on ? 4 : 0);
       if (meta === w.getMetaW(x, y, z)) return;
-      w.setBlock(x, y, z, B.OAK_FENCE_GATE, meta);
+      w.setBlock(x, y, z, id, meta);
       this.game.sfx?.play('door', { open: on, pos: { x: x + 0.5, y: y + 0.5, z: z + 0.5 } });
     }
   }

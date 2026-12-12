@@ -199,6 +199,9 @@ export const B = {
   // stained glass, one of each colour (items/dyes.js): see-through, tinted
   WHITE_GLASS: 214, RED_GLASS: 215, YELLOW_GLASS: 216, ORANGE_GLASS: 217, PINK_GLASS: 218, GREEN_GLASS: 219,
   BROWN_GLASS: 220, BLACK_GLASS: 221, GREY_GLASS: 222, BLUE_GLASS: 223, CYAN_GLASS: 224, PURPLE_GLASS: 225,
+  OAK_TRAPDOOR: 226,     // meta: 0-1 the edge it hangs from, 2 open, 3 in the top half
+  COBBLE_WALL: 227,
+  BIRCH_STAIRS: 228, BIRCH_SLAB: 229, SPRUCE_STAIRS: 230, SPRUCE_SLAB: 231,
 };
 
 // Tool classes
@@ -243,6 +246,7 @@ function def(id, name, display, opts = {}) {
     sound: opts.sound ?? 'stone',            // sfx family: stone|dirt|wood|sand|leaf|glass|cloth
     stack: opts.stack,                       // as an item: stack size (default 64)
     noTarget: opts.noTarget ?? false,        // the crosshair looks straight through it (a portal)
+    axis: opts.axis ?? false,                // logs: meta 0 upright, 1 along x, 2 along z (set by the face you place it on)
   };
 }
 
@@ -296,7 +300,7 @@ reg(def(B.SNOWY_GRASS, 'snowy_grass', 'Snowy Grass', {
   textures: { top: 'snow_block', bottom: 'dirt', side: 'snowy_grass_side' },
 }));
 reg(def(B.OAK_LOG, 'oak_log', 'Oak Log', {
-  hardness: 2, tool: TOOL_AXE, sound: 'wood',
+  hardness: 2, tool: TOOL_AXE, sound: 'wood', axis: true,
   textures: { top: 'oak_log_top', bottom: 'oak_log_top', side: 'oak_log' },
 }));
 reg(def(B.OAK_LEAVES, 'oak_leaves', 'Oak Leaves', {
@@ -311,20 +315,20 @@ reg(def(B.OAK_LEAVES, 'oak_leaves', 'Oak Leaves', {
 }));
 reg(def(B.OAK_PLANKS, 'oak_planks', 'Oak Planks', { hardness: 2, tool: TOOL_AXE, sound: 'wood' }));
 reg(def(B.BIRCH_LOG, 'birch_log', 'Birch Log', {
-  hardness: 2, tool: TOOL_AXE, sound: 'wood',
+  hardness: 2, tool: TOOL_AXE, sound: 'wood', axis: true,
   textures: { top: 'birch_log_top', bottom: 'birch_log_top', side: 'birch_log' },
 }));
 reg(def(B.BIRCH_LEAVES, 'birch_leaves', 'Birch Leaves', { render: R_CUTOUT, opacity: 1, hardness: 0.2, tool: TOOL_HOE, sound: 'leaf', drop: leafDrops(B.BIRCH_SAPLING) }));
 reg(def(B.BIRCH_PLANKS, 'birch_planks', 'Birch Planks', { hardness: 2, tool: TOOL_AXE, sound: 'wood' }));
 reg(def(B.SPRUCE_LOG, 'spruce_log', 'Spruce Log', {
-  hardness: 2, tool: TOOL_AXE, sound: 'wood',
+  hardness: 2, tool: TOOL_AXE, sound: 'wood', axis: true,
   textures: { top: 'spruce_log_top', bottom: 'spruce_log_top', side: 'spruce_log' },
 }));
 reg(def(B.SPRUCE_LEAVES, 'spruce_leaves', 'Spruce Leaves', { render: R_CUTOUT, opacity: 1, hardness: 0.2, tool: TOOL_HOE, sound: 'leaf', drop: leafDrops(B.SPRUCE_SAPLING) }));
 reg(def(B.SPRUCE_PLANKS, 'spruce_planks', 'Spruce Planks', { hardness: 2, tool: TOOL_AXE, sound: 'wood' }));
 // coconut palms on warm beaches: a ringed trunk, drooping fronds, coconuts
 reg(def(B.PALM_LOG, 'palm_log', 'Palm Log', {
-  hardness: 2, tool: TOOL_AXE, sound: 'wood',
+  hardness: 2, tool: TOOL_AXE, sound: 'wood', axis: true,
   textures: { top: 'palm_log_top', bottom: 'palm_log_top', side: 'palm_log' },
 }));
 reg(def(B.PALM_LEAVES, 'palm_leaves', 'Palm Fronds', {
@@ -542,6 +546,8 @@ reg(def(B.OAK_FENCE, 'oak_fence', 'Oak Fence', {
 reg(def(B.OAK_SLAB, 'oak_slab', 'Oak Slab', { render: R_SHAPE, shape: 'slab', opacity: 1, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'oak_planks', full: B.OAK_PLANKS }));
 reg(def(B.COBBLE_SLAB, 'cobble_slab', 'Cobblestone Slab', { render: R_SHAPE, shape: 'slab', opacity: 1, hardness: 2, tool: TOOL_PICKAXE, minTier: 1, textures: 'cobblestone', full: B.COBBLESTONE }));
 reg(def(B.STONE_BRICK_SLAB, 'stone_brick_slab', 'Stone Brick Slab', { render: R_SHAPE, shape: 'slab', opacity: 1, hardness: 1.5, tool: TOOL_PICKAXE, minTier: 1, textures: 'stone_bricks', full: B.STONE_BRICKS }));
+reg(def(B.BIRCH_SLAB, 'birch_slab', 'Birch Slab', { render: R_SHAPE, shape: 'slab', opacity: 1, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'birch_planks', full: B.BIRCH_PLANKS }));
+reg(def(B.SPRUCE_SLAB, 'spruce_slab', 'Spruce Slab', { render: R_SHAPE, shape: 'slab', opacity: 1, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'spruce_planks', full: B.SPRUCE_PLANKS }));
 reg(def(B.LAVA, 'lava', 'Lava', {
   solid: false, render: R_BLEND, opacity: 2, lightEmit: 15, hardness: -1, replaceable: true, drop: null, fluid: true,
 }));
@@ -599,7 +605,7 @@ reg(def(B.ASHEN_GRASS, 'ashen_grass', 'Ashen Grass', {
   textures: { top: 'ashen_grass_top', bottom: 'ash', side: 'ashen_grass_side' },
 }));
 reg(def(B.CHARRED_LOG, 'charred_log', 'Charred Log', {
-  hardness: 2, tool: TOOL_AXE, sound: 'wood',
+  hardness: 2, tool: TOOL_AXE, sound: 'wood', axis: true,
   textures: { top: 'charred_log_top', bottom: 'charred_log_top', side: 'charred_log' },
 }));
 reg(def(B.CHARRED_PLANKS, 'charred_planks', 'Charred Planks', { hardness: 2, tool: TOOL_AXE, sound: 'wood' }));
@@ -657,6 +663,12 @@ reg(def(B.SNOW_LAYER, 'snow_layer', 'Snow', {
   textures: 'snow_block', drop: () => [{ id: I.SNOWBALL, count: 1 }],
 }));
 // stairs: meta bits 0-1 = the high (back) edge, bit 2 = upside down
+reg(def(B.BIRCH_STAIRS, 'birch_stairs', 'Birch Stairs', { render: R_SHAPE, shape: 'stairs', opacity: 1, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'birch_planks' }));
+reg(def(B.SPRUCE_STAIRS, 'spruce_stairs', 'Spruce Stairs', { render: R_SHAPE, shape: 'stairs', opacity: 1, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'spruce_planks' }));
+// a trapdoor: a hatch of planks that swings up against the edge it hangs from
+reg(def(B.OAK_TRAPDOOR, 'oak_trapdoor', 'Oak Trapdoor', { render: R_SHAPE, shape: 'trapdoor', opacity: 0, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'oak_trapdoor' }));
+// a wall: a post, joined by a lower wall to the walls and blocks beside it
+reg(def(B.COBBLE_WALL, 'cobble_wall', 'Cobblestone Wall', { render: R_SHAPE, shape: 'wall', opacity: 0, hardness: 2, tool: TOOL_PICKAXE, minTier: 1, textures: 'cobblestone', icon: 'cobble_wall_item' }));
 reg(def(B.OAK_STAIRS, 'oak_stairs', 'Oak Stairs', { render: R_SHAPE, shape: 'stairs', opacity: 1, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'oak_planks' }));
 reg(def(B.COBBLE_STAIRS, 'cobble_stairs', 'Cobblestone Stairs', { render: R_SHAPE, shape: 'stairs', opacity: 1, hardness: 2, tool: TOOL_PICKAXE, minTier: 1, textures: 'cobblestone' }));
 reg(def(B.STONE_BRICK_STAIRS, 'stone_brick_stairs', 'Stone Brick Stairs', { render: R_SHAPE, shape: 'stairs', opacity: 1, hardness: 1.5, tool: TOOL_PICKAXE, minTier: 1, textures: 'stone_bricks' }));

@@ -104,6 +104,8 @@ export class Atlas {
       this.blockFaces[o + 7] = front >= 0 ? 1 : 0;
     }
 
+    this.axis = new Uint8Array(BLOCKS.length);
+    for (const b of BLOCKS) if (b?.axis) this.axis[b.id] = 1;
     this.iconCache = new Map();
   }
 
@@ -116,6 +118,11 @@ export class Atlas {
   // Layer for a block face. `orient` 0..3 rotates which horizontal face is the front.
   faceLayer(blockId, face, orient = 0) {
     const o = blockId * 8;
+    // a log laid on its side: its ends face along x (orient 1) or z (2)
+    if (this.axis[blockId] && orient) {
+      const end = orient === 1 ? face === FACE_PX || face === FACE_NX : orient === 2 ? face === FACE_PZ || face === FACE_NZ : false;
+      return this.blockFaces[o + (end ? FACE_PY : FACE_PX)];
+    }
     if (this.blockFaces[o + 7] === 1 && face !== FACE_PY && face !== FACE_NY) {
       // orient: 0=-z front, 1=+x, 2=+z, 3=-x  (matches placement yaw quadrant)
       const frontFace = [FACE_NZ, FACE_PX, FACE_PZ, FACE_NX][orient & 3];

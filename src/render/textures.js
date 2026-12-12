@@ -234,6 +234,22 @@ tile('oak_door_item', (ctx, rng) => {
   ctx.clearRect(6, 2, 4, 4); rect(ctx, 6, 7, 4, 1, d);
   rect(ctx, 9, 9, 1, 2, [70, 70, 76]);
 });
+// a trapdoor: planks in a frame, two slots to see through, iron hinges
+tile('oak_trapdoor', (ctx, rng) => {
+  planks(ctx, rng, P.woodOak);
+  const frame = P.woodOakD;
+  rect(ctx, 0, 0, 16, 2, frame); rect(ctx, 0, 14, 16, 2, frame);
+  rect(ctx, 0, 0, 2, 16, frame); rect(ctx, 14, 0, 2, 16, frame); rect(ctx, 7, 2, 2, 12, frame);
+  ctx.clearRect(3, 4, 3, 3); ctx.clearRect(10, 4, 3, 3); ctx.clearRect(3, 9, 3, 3); ctx.clearRect(10, 9, 3, 3);
+  rect(ctx, 2, 1, 3, 1, [70, 70, 76]); rect(ctx, 11, 1, 3, 1, [70, 70, 76]);
+});
+tile('cobble_wall_item', (ctx) => {
+  const c = [128, 128, 128], d = [92, 92, 92], l = [160, 160, 160];
+  rect(ctx, 5, 1, 6, 15, c); rect(ctx, 5, 1, 6, 1, l); rect(ctx, 10, 1, 1, 15, d);
+  rect(ctx, 0, 4, 5, 11, c); rect(ctx, 11, 4, 5, 11, c); rect(ctx, 0, 4, 5, 1, l); rect(ctx, 11, 4, 5, 1, l);
+  rect(ctx, 0, 14, 16, 2, d);
+  for (const [x, y] of [[2, 7], [13, 9], [7, 5], [8, 11], [3, 11]]) rect(ctx, x, y, 2, 1, d);
+});
 tile('oak_fence_item', (ctx) => {
   const w = P.woodOak, d = P.woodOakD, l = P.woodOakL;
   for (const x of [2, 11]) { rect(ctx, x, 1, 3, 15, w); rect(ctx, x, 1, 1, 15, l); rect(ctx, x + 2, 1, 1, 15, d); }

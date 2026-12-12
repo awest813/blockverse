@@ -288,7 +288,8 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Fire spreading to flammable blocks (with a switch): fire beside something that burns keeps going, burns it away (often leaving fire) and catches nearby air beside fuel; leaves, grass, wool, carpets and hay fastest, planks and fences next, logs slowest; TNT goes off; rain stops it; at most 300 fires at once; 'Fire spreads' setting
 - [x] Dyes, coloured wool and carpets; flowers make dyes
 - [x] Coloured glass: stained glass in all twelve dye colours (eight glass round a dye), tinted and half see-through, drawn with water and ice (which now leaves only water drifting)
-- [ ] Building set: stairs, slabs, doors and fences in every wood; walls; trapdoors; sideways logs; wall torches
+- [x] Building set, part one: birch and spruce stairs and slabs; cobblestone walls; oak trapdoors (signals open them too); logs set on their side
+- [ ] Building set: doors and fences in every wood; wall torches
 - [ ] Maps, compass and clock; item frames, armour stands, paintings; third-person view
 - [x] Crops, saplings, hives and kept animals catch up when a chunk loads (up to two days)
 - [x] Furnaces catch up while away (up to two days, as crops do): fuel fed in as needed, stopping when fuel, input or output room runs out
