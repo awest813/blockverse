@@ -135,6 +135,9 @@ for (const c of COLOURS) {
   shaped(c.carpet, 3, ['WW'], { W: [c.wool] });
   shaped(c.glass, 8, ['GGG', 'GDG', 'GGG'], { G: [B.GLASS], D: [c.dye] });
 }
+shaped(I.MINECART, 1, ['I.I', 'III'], { I: [I.IRON_INGOT] });
+shaped(B.RAIL, 16, ['I.I', 'ISI', 'I.I'], { I: [I.IRON_INGOT], S: [I.STICK] });
+shaped(B.BOOST_RAIL, 6, ['G.G', 'GSG', 'GRG'], { G: [I.GOLD_INGOT], S: [I.STICK], R: [I.REDSTONE_DUST] });
 shaped(I.BOAT, 1, ['XSX', 'XXX'], { X: ANY_PLANKS, S: [I.STICK] });   // (the stick: an oar)
 shaped(I.MAP, 1, ['PPP', 'PCP', 'PPP'], { P: [I.PAPER], C: [I.COMPASS] });
 shaped(I.COMPASS, 1, ['.I.', 'IRI', '.I.'], { I: [I.IRON_INGOT], R: [I.REDSTONE_DUST] });

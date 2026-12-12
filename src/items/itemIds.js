@@ -207,6 +207,7 @@ export const I = {
   HARE_RAW: 449,           // from hares
   HARE_COOKED: 450,
   COMPASS: 451,            // held: which way home is, and how far
+  MINECART: 455,           // set on a rail, climb in and ride
   BOAT: 454,               // set on water, climb in and row
   MAP: 453,                // held: the land round you from above
   CLOCK: 452,              // held: the time of day, and how long till dusk or dawn

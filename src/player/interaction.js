@@ -4,6 +4,7 @@ import { findFrame, lightPortal } from '../world/portal.js';
 import { REACH_DISTANCE, GAMEMODE_CREATIVE, CHUNK_Y } from '../core/constants.js';
 import { raycastBlocks } from '../world/raycast.js';
 import { hangPainting, removePainting } from '../world/paintings.js';
+import { RAILS, shapeRail, railSupported } from '../world/rails.js';
 import { B, BLOCKS, blockInfo, R_SHAPE, isSolid, isWater, FENCES, DOOR_TOP, DOOR_BOTTOM, DOOR_IDS } from '../blocks/blocks.js';
 import { COLOURS } from '../items/dyes.js';
 import { worldBoxes, shapeBoxes } from '../blocks/shapes.js';
@@ -28,7 +29,7 @@ const BUSH_GROUND = new Set([B.GRASS, B.DIRT, B.SNOWY_GRASS]);   // where a berr
 const BOW_DRAW_TIME = 1;     // seconds to full draw
 const CROPS = new Set(CROP_FAMILIES.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)));
 // Cross plants require solid ground below.
-const NEEDS_GROUND = new Set([...COLOURS.map((c) => c.carpet), B.CANDLE, B.CORNFLOWER, B.CAKE, B.FIRE, B.KELP, B.SEAGRASS, B.LILY_PAD, B.SNOW_LAYER, B.TALL_GRASS, B.DANDELION, B.POPPY, B.SUGAR_CANE, B.DEAD_BUSH, B.MUSHROOM_BROWN, B.MUSHROOM_RED, B.GLOWCAP, B.EMBERBLOOM, B.PRESSURE_PLATE, B.SIGNAL_WIRE, B.SIGNAL_WIRE_ON, B.SIGNAL_RELAY, B.SIGNAL_INVERTER, B.SIGNAL_GAUGE, B.STALAGMITE, B.CACTUS, B.TORCH, ...SAPLINGS, ...CROPS, B.CAMPFIRE, B.CAMPFIRE_OFF]);
+const NEEDS_GROUND = new Set([...COLOURS.map((c) => c.carpet), B.CANDLE, B.CORNFLOWER, B.CAKE, B.FIRE, B.KELP, B.SEAGRASS, B.LILY_PAD, B.SNOW_LAYER, B.TALL_GRASS, B.DANDELION, B.POPPY, B.SUGAR_CANE, B.DEAD_BUSH, B.MUSHROOM_BROWN, B.MUSHROOM_RED, B.GLOWCAP, B.EMBERBLOOM, B.PRESSURE_PLATE, B.SIGNAL_WIRE, B.SIGNAL_WIRE_ON, B.SIGNAL_RELAY, B.SIGNAL_INVERTER, B.SIGNAL_GAUGE, B.STALAGMITE, B.CACTUS, B.TORCH, ...SAPLINGS, ...CROPS, B.CAMPFIRE, B.CAMPFIRE_OFF, B.RAIL, B.BOOST_RAIL]);
 // the four horizontal edges, as in shapes.js: 0 = -z, 1 = +x, 2 = +z, 3 = -x
 const EDGE_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const STACKING = new Set([B.KELP, B.SUGAR_CANE, B.CACTUS]);
@@ -300,7 +301,7 @@ export class Interaction {
     }
     if (!spot && t && t.ny === 1 && isSolid(t.id)) spot = [t.x + 0.5, t.y + 1, t.z + 0.5];
     if (!spot) return false;
-    this.cb.placeBoat?.(spot[0], spot[1], spot[2], p.yaw);
+    this.cb.placeVehicle?.('boat', spot[0], spot[1], spot[2], p.yaw);
     if (p.mode !== GAMEMODE_CREATIVE) { p.consumeHeld(1); p.events.dispatchEvent(new CustomEvent('inventory')); }
     this.cb.playSound('place', { block: 'wood' });
     this.useCooldown = 0.4;
@@ -700,8 +701,10 @@ export class Interaction {
       this.world.setBlock(px, py + 1, pz, DOOR_TOP[info.id], meta);
     }
 
+    if (RAILS.has(info.id) && !railSupported(this.world, px, py, pz)) return;   // (rails lie on the ground)
     const old = this.world.setBlock(px, py, pz, info.id, meta);
     if (old === -1) return;
+    if (RAILS.has(info.id)) shapeRail(this.world, px, py, pz, [0, 1, 0, 1][yawQuad]);
     if (info.id === B.FURNACE) this.world.setBlockEntity(px, py, pz, null);
     // saplings remember when to grow (seconds of loaded time)
     if (SAPLINGS.has(info.id)) this.world.setBlockEntity(px, py, pz, { kind: 'sapling', grow: 60 + this.dropRng() * 120 });
@@ -925,6 +928,14 @@ export class Interaction {
     }
     if (held.id === I.WATERING_CAN) return this.useWateringCan(held, t);
     if (held.id === I.BOAT) return this.placeBoat(t);
+    if (held.id === I.MINECART) {
+      if (!t || !RAILS.has(t.id)) return false;
+      this.cb.placeVehicle?.('minecart', t.x + 0.5, t.y + 0.1, t.z + 0.5, p.yaw);
+      if (p.mode !== GAMEMODE_CREATIVE) { p.consumeHeld(1); p.events.dispatchEvent(new CustomEvent('inventory')); }
+      this.cb.playSound('place', { block: 'stone' });
+      this.useCooldown = 0.4;
+      return true;
+    }
     if (held.id === I.BUCKET || held.id === I.WATER_BUCKET || held.id === I.LAVA_BUCKET || held.id === B.LILY_PAD) {
       return this.useFluidItem(held);
     }

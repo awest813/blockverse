@@ -9,13 +9,14 @@ import { CinderBoar } from './scorchMobs.js';
 import { Deer } from './wildMobs.js';
 import { Cow, Chicken, Goat, Horse, Duck, Panda, Sloth, Capybara, PolarBear, Camel, Pelican, Crab } from './animals.js';
 import { Boat } from './boat.js';
+import { Minecart } from './minecart.js';
 import { isRare, isKnownItem } from '../items/items.js';
 import { worldClock } from '../core/clock.js';
 import { traitsOf, cleanTraits } from './traits.js';
 
 // animals that can be kept (stashed while far away, saved with the world)
 const KEPT = { pig: Pig, sheep: Sheep, cow: Cow, chicken: Chicken, goat: Goat, horse: Horse, duck: Duck,
-  panda: Panda, sloth: Sloth, capybara: Capybara, polarbear: PolarBear, camel: Camel, pelican: Pelican, crab: Crab, cinderboar: CinderBoar, deer: Deer, boat: Boat };
+  panda: Panda, sloth: Sloth, capybara: Capybara, polarbear: PolarBear, camel: Camel, pelican: Pelican, crab: Crab, cinderboar: CinderBoar, deer: Deer, boat: Boat, minecart: Minecart };
 const STASH_LIMIT = 300;
 
 export class EntityManager {

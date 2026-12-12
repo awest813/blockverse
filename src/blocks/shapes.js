@@ -8,7 +8,7 @@ const P = 1 / 16;
 // a cooking pot's contents by meta (1 water, 2+ meals): the tile its surface shows
 const POT_FILL = [null, 'pot_water', 'pot_stew', 'pot_soup', 'pot_chowder'];
 // tiles shapes draw beyond their block's own textures (the atlas needs them)
-export const SHAPE_TILES = [...POT_FILL.filter(Boolean), 'cake_inner', 'nest_egg', 'cheese_round', 'red_wool', 'wool', 'candle_wick', 'pusher_rod', 'moon_sensor'];
+export const SHAPE_TILES = ['rail_ew', 'rail_ne', 'rail_es', 'rail_sw', 'rail_wn', 'boost_ew', 'boost_ns_on', 'boost_ew_on', ...POT_FILL.filter(Boolean), 'cake_inner', 'nest_egg', 'cheese_round', 'red_wool', 'wool', 'candle_wick', 'pusher_rod', 'moon_sensor'];
 // the four horizontal edges, indexed like placement meta: 0 = -z, 1 = +x, 2 = +z, 3 = -x
 const EDGE_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
@@ -106,6 +106,22 @@ export function shapeBoxes(id, meta, nb, collision = false) {
       return boxes.map((b) => turnBox(b, meta & 3));
     }
     case 'ladder': return [edgeBox(meta, P)];
+    case 'rail': {
+      // flat, or (shapes 6-9) four thin steps rising toward N, E, S or W
+      const shape = meta & 15, boost = BLOCKS[id].name === 'boost_rail', on = boost && meta & 16 ? '_on' : '';
+      const tile = shape >= 2 && shape <= 5 ? ['rail_ne', 'rail_es', 'rail_sw', 'rail_wn'][shape - 2]
+        : `${boost ? 'boost' : 'rail'}_${shape === 1 || shape === 7 || shape === 9 ? 'ew' : 'ns'}${on}`;
+      if (shape < 6) return [[0, 0, 0, 1, P, 1, tile]];
+      const up = shape - 6, out = [];
+      for (let k = 0; k < 4; k++) {
+        const h = (k + 1) / 4, a = k / 4, b = (k + 1) / 4;
+        if (up === 0) out.push([0, h - P, 1 - b, 1, h, 1 - a, tile]);
+        else if (up === 2) out.push([0, h - P, a, 1, h, b, tile]);
+        else if (up === 1) out.push([a, h - P, 0, b, h, 1, tile]);
+        else out.push([1 - b, h - P, 0, 1 - a, h, 1, tile]);
+      }
+      return out;
+    }
     case 'stand': return [[P, 0, P, 15 * P, P, 15 * P]];   // (the base plate: the figure is drawn by render/standFx.js)
     case 'frame': return [edgeBox(meta, P, 2 * P, 14 * P)];
     case 'sign': {

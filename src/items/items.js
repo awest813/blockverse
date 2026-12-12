@@ -145,6 +145,7 @@ item(I.HARE_COOKED, 'hare_cooked', 'Roast Hare', { food: 5, sat: 6 });
 item(I.COMPASS, 'compass', 'Compass', { stack: 1 });
 item(I.MAP, 'map', 'Map', { stack: 1 });
 item(I.BOAT, 'boat', 'Boat', { stack: 1 });
+item(I.MINECART, 'minecart', 'Minecart', { stack: 1 });
 item(I.CLOCK, 'clock', 'Clock', { stack: 1 });
 item(I.SCORCH_PEPPER, 'scorch_pepper', 'Scorch Pepper', { food: 1, sat: 0.6, places: B.PEPPERS_0, warms: 30 });
 item(I.HONEY_BOWL, 'honey_bowl', 'Bowl of Honey', { food: 6, sat: 2.4, stack: 1, returns: I.BOWL, cures: true });
@@ -359,6 +360,9 @@ const USES = new Map([
   [B.FIREFLY_JAR, 'A firefly in a jar: a soft light that stands on a block or hangs under one.'],
   [I.VENISON_RAW, 'From deer, who bolt unless you creep up on them. Better cooked'],
   [I.VENISON_COOKED, 'Lean and rich'],
+  [I.MINECART, 'Use it on a rail to set it down, then use it to climb in. It follows the track round bends and up and down slopes; lean forward to push it, and booster rails with a signal send it flying. Sneak to get out'],
+  [B.RAIL, 'Lay it on the ground: it bends and slopes to join the rails beside it (a block up or down makes a slope)'],
+  [B.BOOST_RAIL, 'Given a signal (a lever beside it, a torch-lit block under it), it speeds a passing minecart on, or starts a still one off away from a wall; without one it brakes'],
   [I.BOAT, 'Use it on water to set it down, then use the boat to climb in. It turns to where you look and rows with forward; sneak to get out. Two good blows break it back into a boat'],
   [I.MAP, 'Held, it shows the land round you from above, 128 blocks across with north up: you in the middle, your bed if it\u2019s near'],
   [I.COMPASS, 'Held, it points home (your bed, or where you first woke) and says how far. Its needle spins in the Scorchlands'],

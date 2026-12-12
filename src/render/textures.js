@@ -203,6 +203,43 @@ tile('lava', (ctx, rng) => {
   for (let i = 0; i < 5; i++) blob(ctx, rng, (rng() * 14 + 1) | 0, (rng() * 14 + 1) | 0, 4, [[255, 196, 64], [255, 168, 40]]);
 });
 
+// rails: wooden sleepers under two iron (or, boosting, gold) rails
+function railTile(ctx, ew, rail, hi, glow) {
+  const tie = [118, 86, 52], tieD = [92, 66, 40];
+  for (const t of [1, 5, 9, 13]) {
+    if (ew) { rect(ctx, t, 1, 2, 14, tie); rect(ctx, t + 1, 1, 1, 14, tieD); }
+    else { rect(ctx, 1, t, 14, 2, tie); rect(ctx, 1, t + 1, 14, 1, tieD); }
+  }
+  for (const r of [3, 11]) {
+    if (ew) { rect(ctx, 0, r, 16, 2, rail); rect(ctx, 0, r, 16, 1, hi); }
+    else { rect(ctx, r, 0, 2, 16, rail); rect(ctx, r, 0, 1, 16, hi); }
+  }
+  if (glow) for (const t of [3, 11]) { if (ew) rect(ctx, t, 7, 2, 2, glow); else rect(ctx, 7, t, 2, 2, glow); }
+}
+const IRON_RAIL = [150, 150, 158], IRON_HI = [196, 196, 204];
+tile('rail_ns', (ctx) => railTile(ctx, false, IRON_RAIL, IRON_HI));
+tile('rail_ew', (ctx) => railTile(ctx, true, IRON_RAIL, IRON_HI));
+tile('boost_ns', (ctx) => railTile(ctx, false, [176, 140, 40], [210, 176, 70], [90, 30, 26]));
+tile('boost_ew', (ctx) => railTile(ctx, true, [176, 140, 40], [210, 176, 70], [90, 30, 26]));
+tile('boost_ns_on', (ctx) => railTile(ctx, false, [236, 196, 60], [255, 236, 120], [255, 70, 50]));
+tile('boost_ew_on', (ctx) => railTile(ctx, true, [236, 196, 60], [255, 236, 120], [255, 70, 50]));
+// a bend: the two rails as quarter circles round the corner between its two ends
+function railCurve(ctx, cx, cy) {
+  const tie = [118, 86, 52];
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, r = Math.hypot(dx, dy), ang = Math.atan2(Math.abs(dy), Math.abs(dx));
+    if (r > 2.5 && r < 14.5 && Math.abs(((ang / (Math.PI / 2)) * 4 + 0.5) % 1 - 0.5) < 0.17) px(ctx, x, y, tie);
+  }
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const r = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+    if (Math.abs(r - 4.5) < 0.9 || Math.abs(r - 12.5) < 0.9) px(ctx, x, y, Math.abs(r - 4.5) < 0.4 || Math.abs(r - 12.5) < 0.4 ? IRON_HI : IRON_RAIL);
+  }
+}
+// (a top face shows the tile's top row on its south side: the corners are flipped to suit)
+tile('rail_ne', (ctx) => railCurve(ctx, 16, 16));
+tile('rail_es', (ctx) => railCurve(ctx, 16, 0));
+tile('rail_sw', (ctx) => railCurve(ctx, 0, 0));
+tile('rail_wn', (ctx) => railCurve(ctx, 0, 16));
 // an armour stand's icon: a wooden figure on its plate
 tile('armour_stand', (ctx) => {
   const w = [176, 138, 88], d = [132, 100, 58];
@@ -1392,6 +1429,12 @@ tile('dragon_fang', (ctx) => {
   rect(ctx, 3, 1, 3, 2, root);
 });
 // a compass: a brass case, a pale face and a red and white needle
+tile('minecart', (ctx) => {
+  const m = [124, 127, 134], d = [74, 76, 82], l = [158, 162, 170];
+  rect(ctx, 1, 4, 14, 8, m); rect(ctx, 1, 4, 14, 1, l); rect(ctx, 2, 6, 12, 4, d);
+  rect(ctx, 1, 11, 14, 1, d);
+  for (const x of [3, 11]) { rect(ctx, x, 12, 3, 3, [40, 40, 44]); rect(ctx, x + 1, 13, 1, 1, [110, 110, 116]); }
+});
 tile('boat', (ctx) => {
   const w = [158, 122, 74], d = [110, 82, 46], l = [190, 150, 96];
   rect(ctx, 1, 7, 14, 2, w); rect(ctx, 1, 7, 14, 1, l);

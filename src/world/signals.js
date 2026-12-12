@@ -66,7 +66,7 @@ const MACHINES = new Set([B.HARVESTER, B.COLLECTOR, B.SHEARER, B.MILKER]);
 // are the signals' own doing, and set nothing off
 const family = (id) => (WIRES.has(id) ? 'wire' : LAMPS.has(id) ? 'lamp' : isDoor(id) ? 'door' : id);
 const PUSHERS = new Set([B.PUSHER, B.GRIP_PUSHER]);
-const RELEVANT = new Set([...SWITCHES, ...GATES, B.SIGNAL_GAUGE, ...PUSHERS, B.PUSHER_HEAD, ...WIRES, ...LAMPS, ...DOOR_IDS, B.OAK_FENCE_GATE, B.OAK_TRAPDOOR, ...MACHINES]);
+const RELEVANT = new Set([...SWITCHES, ...GATES, B.SIGNAL_GAUGE, ...PUSHERS, B.PUSHER_HEAD, ...WIRES, ...LAMPS, ...DOOR_IDS, B.OAK_FENCE_GATE, B.OAK_TRAPDOOR, B.BOOST_RAIL, ...MACHINES]);
 
 // blocks a signal goes through: plain full blocks
 const CONDUCTOR = new Uint8Array(256);
@@ -442,6 +442,11 @@ export class Signals {
     // a button or plate saved pressed (a world closed mid-press): let it go
     if (id === B.BUTTON && (w.getMetaW(x, y, z) & 8) && !this.buttons.some((b) => b[0] === x && b[1] === y && b[2] === z)) this.buttons.push([x, y, z, BUTTON_TIME]);
     if (id === B.PRESSURE_PLATE && (w.getMetaW(x, y, z) & 8)) this.plates.set(key(x, y, z), [x, y, z]);
+    if (id === B.BOOST_RAIL) {
+      const meta = w.getMetaW(x, y, z), on = this.poweredAt(x, y, z) || this.poweredAt(x, y - 1, z);
+      if (!!(meta & 16) !== on) w.setBlock(x, y, z, B.BOOST_RAIL, on ? meta | 16 : meta & ~16);
+      return;
+    }
     if (LAMPS.has(id)) {
       const want = this.poweredAt(x, y, z) ? B.SIGNAL_LAMP_ON : B.SIGNAL_LAMP;
       if (id !== want) w.setBlock(x, y, z, want);
