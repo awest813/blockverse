@@ -20,6 +20,7 @@ const DEATH_MESSAGES = {
   spider: 'You were slain by a Spider',
   explosion: 'You blew up',
   dog: 'You were mauled by a Dog',
+  watch: 'You were run off by the village watch',
   goat: 'You were butted off your feet by a Goat',
   polarbear: 'You were mauled by a Polar Bear',
   scorpion: 'You were stung by a Scorpion',

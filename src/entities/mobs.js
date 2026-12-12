@@ -322,6 +322,9 @@ export class Zombie extends Mob {
     }
     if (!this.senses(player, 18, dt)) {
       this.loseTarget();
+      // no one to go for: a villager caught out of doors will do (or the watch)
+      const prey = this.preyNear(dt);
+      if (prey) { this.goAfter(dt, prey); return; }
       if (!this.seekShade(dt)) super.think(dt, player, playerDist);
       return;
     }
@@ -333,6 +336,34 @@ export class Zombie extends Mob {
       // a burning zombie passes the fire on
       if (this.fireTime > 0) player.fireTime = Math.max(player.fireTime ?? 0, 3);
       this.onHit?.(player);
+    }
+  }
+
+  // a villager (or one of the watch) within ten blocks, in reach: none asleep
+  // indoors, none behind a wall (looked for once a second or so)
+  preyNear(dt) {
+    this.preyT = (this.preyT ?? Math.random()) - dt;
+    const far = (m) => Math.hypot(m.x - this.x, m.z - this.z);
+    if (this.prey && (this.prey.dead || this.prey.dying !== undefined || this.prey.sleeping || far(this.prey) > 14)) this.prey = null;
+    if (this.preyT > 0) return this.prey;
+    this.preyT = 1;
+    let best = null, bd = 10;
+    for (const m of this.fx?.mobs() ?? []) {
+      if ((m.kind !== 'villager' && m.kind !== 'watch') || m.dead || m.dying !== undefined || m.sleeping || Math.abs(m.y - this.y) > 2) continue;
+      const d = far(m);
+      if (d < bd && this.clearTo(m)) { best = m; bd = d; }
+    }
+    return (this.prey = best);
+  }
+
+  goAfter(dt, m) {
+    this.state = 'chase';
+    this.moving = true;
+    this.goTo(dt, m.x, m.y, m.z, 1.1);
+    if (Math.hypot(m.x - this.x, m.z - this.z) < 1.6 && this.attackCooldown <= 0) {
+      m.damage(this.meleeDamage ?? 3, this);
+      this.attackCooldown = 1.1;
+      this.fx?.sound('zombie', { pos: this, vol: 0.6 });
     }
   }
 

@@ -405,6 +405,15 @@ witness counts). Still to do: village blocks and animals.
 
 ## Phase 5: danger and defence
 
+**Done (first part):** the night watch (one guard in a village of four or
+more grown-ups, two at eight; out on the square from dusk, walking round
+the well, going for any monster in or at the edge of the village, and for
+you in a village that has shunned you; gone at dawn); zombies with no one
+else to go for go after a villager caught out of doors, or the watch; a
+bed left empty three days takes a newcomer, a grown-up with a free job (one
+a day at most, and not while the village distrusts you). Still to do:
+zombies at doors, villagers running home, raids and the bell.
+
 1. **Night:**
    - Surface monster spawns are blocked inside the village's lit bounds:
      lanterns and torches already stop spawns by light, and the village

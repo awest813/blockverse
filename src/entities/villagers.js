@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { Mob } from './mob.js';
 import { B, DOOR_TOP } from '../blocks/blocks.js';
 import { villageIn, plotFrame, mixedSeed, REGION } from '../world/villages.js';
-import { CHUNK_X, DAY_LENGTH_SECONDS } from '../core/constants.js';
+import { CHUNK_X, DAY_LENGTH_SECONDS, GAMEMODE_CREATIVE } from '../core/constants.js';
 import { coordRng } from '../core/rng.js';
 import { worldClock } from '../core/clock.js';
 import { isRipe, cropFamily, cropTime } from '../world/saplings.js';
@@ -31,6 +31,7 @@ const SQUARE = 5;         // (villages.js: the square's half-width)
 const GROW_UP = 3 * DAY_LENGTH_SECONDS;   // a child grows up in three days
 const MAX_RESIDENTS = 16;
 const MOURN = 2 * DAY_LENGTH_SECONDS;     // a loss is spoken of for two days
+const REFILL = 3 * DAY_LENGTH_SECONDS;    // an empty bed takes a newcomer after three days
 
 // workplaces and the jobs they make
 const WORKPLACE = { smithy: 'smith', kitchen: 'cook', library: 'librarian', farm: 'farmer', stable: 'stablehand', pasture: 'shepherd', smokehouse: 'butcher', apiary: 'beekeeper', fishery: 'fisher' };
@@ -225,6 +226,7 @@ function checkRecord(rec, v) {
       home: [r.home[0], r.home[1]], work: kid ? null : work,
       job: kid ? 'child' : work === null ? 'none' : WORKPLACE[v.pieces[work].name],
       kid, born: Number.isFinite(r.born) ? r.born : 0, alive: r.alive !== false,
+      diedAt: r.alive === false && Number.isFinite(r.diedAt) ? r.diedAt : undefined,
       lag: Number.isFinite(r.lag) ? Math.max(0, Math.min(0.03, r.lag)) : 0,
       // trading (villageTrade.js checks these as it reads them)
       xp: Number.isFinite(r.xp) ? r.xp : 0, stock: r.stock && typeof r.stock === 'object' && !Array.isArray(r.stock) ? r.stock : {}, stockAt: Number.isFinite(r.stockAt) ? r.stockAt : undefined,
@@ -239,7 +241,7 @@ function checkRecord(rec, v) {
   }
   if (rec.market && typeof rec.market === 'object') out.market = rec.market;   // (villageTrade.js checks it)
   // what it thinks of you and asks of you (villageStanding.js checks these as it reads them)
-  for (const k of ['standing', 'standingAt', 'reqDay']) if (Number.isFinite(rec[k])) out[k] = rec[k];
+  for (const k of ['standing', 'standingAt', 'reqDay', 'movedAt']) if (Number.isFinite(rec[k])) out[k] = rec[k];
   if (rec.ups && typeof rec.ups === 'object') out.ups = rec.ups;
   if (Array.isArray(rec.requests)) out.requests = rec.requests.slice(0, 3);
   if (rec.lost && typeof rec.lost.name === 'string' && Number.isFinite(rec.lost.at)) out.lost = { name: rec.lost.name.slice(0, 24), at: rec.lost.at };
@@ -814,6 +816,7 @@ export class Villager extends Mob {
     if (this.dying !== undefined) return;
     const g = this.fx?.game;
     this.res.alive = false;
+    this.res.diedAt = worldClock.now;
     if (g) {
       const rec = villageRecord(g, this.village);
       rec.lost = { name: this.res.name, at: worldClock.now };
@@ -834,6 +837,131 @@ export class Villager extends Mob {
     this.unsay();
     super.kill();
   }
+}
+
+// ---- the night watch ----
+
+// One or two of a village's grown-ups, out on the square after dark with a
+// spear and a lantern: they walk round the well and go for any monster that
+// comes near (and, in a village that won't have you, for you). Gone at dawn,
+// or when you've left: not residents, just whoever's turn it is.
+const WATCH_LINES = { greet: ['All quiet.', 'Mind how you go.', 'Long night.', 'Stay in the light.'], foe: ['To me!', 'Back, you!', 'Not in this village!'], hurt: ['Whose side are you on?', 'Oi! I\'m the watch!'], cold: ['Out. Now.', 'We know you here. Go.'] };
+const pickW = (k) => WATCH_LINES[k][(Math.random() * WATCH_LINES[k].length) | 0];
+export class Watch extends Mob {
+  constructor(scene, world, x, y, z, village, post) {
+    super(scene, world, x, y, z);
+    this.village = village;
+    this.post = post;            // (which of the ring round the well it starts from)
+    this.resident = true;        // (the village puts its watch away, not the spawner)
+    this.kind = 'watch';
+    this.label = 'watch';
+    this.w = 0.6; this.h = 1.9; this.health = this.maxHealth = 30;
+    this.speed = 1.5; this.fleeSpeed = 3.4;
+    this.countsForCap = false;
+    this.noLoot = true;
+    this.attackCooldown = 0;
+    this.roundT = 0;
+  }
+
+  buildModel() {
+    const coat = 0x34425e, trim = 0x8a2a2a, steel = 0x9aa2aa, skin = SKIN[(Math.random() * SKIN.length) | 0];
+    this.part(0.5, 0.72, 0.3, coat, 0, 1.06, 0);               // coat
+    this.part(0.3, 0.5, 0.04, trim, 0, 1.12, -0.17);           // the watch's red tabard
+    this.part(0.52, 0.08, 0.32, 0x3a2a1a, 0, 0.74, 0);         // belt
+    this.part(0.42, 0.42, 0.42, skin, 0, 1.64, 0);             // head
+    this.part(0.08, 0.08, 0.02, 0x1a1a1a, -0.1, 1.7, -0.22);
+    this.part(0.08, 0.08, 0.02, 0x1a1a1a, 0.1, 1.7, -0.22);
+    this.part(0.46, 0.2, 0.46, steel, 0, 1.9, 0);              // a steel cap
+    this.part(0.06, 0.06, 0.12, steel, 0, 1.84, -0.28);         // (its nasal)
+    this.part(0.14, 0.56, 0.16, coat, -0.32, 1.06, 0);         // arms
+    this.part(0.14, 0.56, 0.16, coat, 0.32, 1.06, 0);
+    this.part(0.06, 2.1, 0.06, 0x6a4a2a, 0.42, 1.2, -0.12);    // the spear
+    this.part(0.1, 0.24, 0.04, steel, 0.42, 2.34, -0.12);
+    this.glowPart(0.16, 0.2, 0.16, 0xf0c060, -0.42, 0.66, -0.06, 1);  // a lantern at the hip (lit)
+    const leg = (x) => {
+      const l = this.part(0.18, 0.66, 0.2, 0x2a2a30, x, 0.66, 0);
+      l.geometry = l.geometry.clone(); l.geometry.translate(0, -0.33, 0); l.position.y = 0.66;
+      return l;
+    };
+    this.legs = [leg(-0.13), leg(0.13)];
+  }
+
+  think(dt, player, playerDist) {
+    this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+    const g = this.fx?.game, v = this.village;
+    const inside = (m) => outside(v, m.x, m.z) < 8;
+    // a monster in (or at the edge of) the village: the nearest it can get at
+    let foe = null, fd = 16;
+    for (const m of this.fx?.mobs() ?? []) {
+      if (!m.hostile || m.dead || m.dying !== undefined || m.boss || m.flier || Math.abs(m.y - this.y) > 3 || !inside(m)) continue;
+      const d = Math.hypot(m.x - this.x, m.z - this.z);
+      if (d < fd) { foe = m; fd = d; }
+    }
+    // the likes of you, in a village that won't have you: off with you
+    const unwanted = g && !player.dead && player.mode !== GAMEMODE_CREATIVE && standing(villageRecord(g, v)) <= SHUNNED && inside(player) && playerDist < 10;
+    if (!foe && unwanted) foe = player;
+    if (foe) {
+      if (foe !== this.foe) { this.say(foe === player ? pickW('cold') : pickW('foe')); this.foe = foe; }
+      this.state = 'chase';
+      this.goTo(dt, foe.x, foe.y, foe.z, 1.6);
+      const reach = Math.hypot(foe.x - this.x, foe.z - this.z) < 2.2 && Math.abs(foe.y - this.y) < 2;
+      if (reach && this.attackCooldown <= 0) {
+        this.yaw = this.targetYaw = Math.atan2(-(foe.x - this.x), -(foe.z - this.z));
+        if (foe === player) this.meleeHit(player, 3, 'watch');
+        else foe.damage(6, this);
+        this.attackCooldown = 1.1;
+        this.fx?.sound('hit', { pos: this, vol: 0.7 });
+      }
+      return;
+    }
+    this.foe = null;
+    this.state = 'wander';
+    // the rounds: from point to point of the ring round the well, a while at each
+    this.roundT -= dt;
+    const c = ringCell(v, this.post);
+    if (this.goTo(dt, c.x + 0.5, c.y, c.z + 0.5, 1.2)) {
+      this.moving = false;
+      if (this.roundT <= 0) { this.post = (this.post + 1 + ((Math.random() * 2) | 0)) % 8; this.roundT = 6 + Math.random() * 6; }
+    }
+    if (playerDist < 3 && !this.bubble && Math.random() < dt * 0.3) this.say(pickW('greet'));
+  }
+
+  damage(amount, source) {
+    const hit = super.damage(amount, source);
+    const g = this.fx?.game;
+    if (hit && g && (source?.inventory || source?.byPlayer) && this.dying === undefined) {
+      shiftStanding(g, this.village, villageRecord(g, this.village), -10);
+      this.say(pickW('hurt'));
+    }
+    return hit;
+  }
+
+  die() {
+    if (this.dying !== undefined) return;
+    const g = this.fx?.game;
+    if (g && this.playerHurt) shiftStanding(g, this.village, villageRecord(g, this.village), -25);
+    this.unsay();
+    super.die();
+  }
+
+  kill() { this.unsay(); super.kill(); }
+}
+Watch.prototype.say = Villager.prototype.say;
+Watch.prototype.unsay = Villager.prototype.unsay;
+Watch.prototype.animate = function (dt) {
+  Mob.prototype.animate.call(this, dt);
+  if (this.bubble) {
+    this.bubble.t -= dt;
+    this.bubble.sprite.position.set(this.x, this.y + this.h + 0.9, this.z);
+    if (this.bubble.t <= 0) this.unsay();
+  }
+};
+
+// how many keep watch in v tonight: one, two in a village of eight or more
+// grown-ups (none in a village of fewer than four)
+function watchSize(rec) {
+  const n = rec.residents.filter((r) => r.alive && !r.kid).length;
+  return n >= 8 ? 2 : n >= 4 ? 1 : 0;
 }
 
 const shade = (c) => {
@@ -863,8 +991,11 @@ export function tickVillagers(game, dt) {
   timer = 1;
   const gen = game.world.gen, p = game.player, mobs = game.entities.mobs;
   const live = mobs.filter((m) => m.kind === 'villager' && !m.dead);
+  const watch = mobs.filter((m) => m.kind === 'watch' && !m.dead);
   const sheep = mobs.filter((m) => m.flock && !m.dead);
-  if (game.dimension !== 'overworld' || !gen || gen.version < 12) { for (const m of [...live, ...sheep]) m.kill(); return; }
+  if (game.dimension !== 'overworld' || !gen || gen.version < 12) { for (const m of [...live, ...sheep, ...watch]) m.kill(); return; }
+  // the watch goes home at dawn, or when you've gone
+  for (const m of watch) if (!game.isNight() || outside(m.village, p.x, p.z) > FAR) m.kill();
   // gone from villages left behind
   for (const m of live) if (outside(m.village, p.x, p.z) > FAR) m.kill();
   for (const m of sheep) {
@@ -890,6 +1021,9 @@ export function tickVillagers(game, dt) {
       r.kid = false; giveJob(v, rec.residents, r);
       body?.kill();
     }
+    // an empty bed, days after, takes a newcomer (not in a village that
+    // fears you, and never before your eyes: you're told of it)
+    refill(game, v, rec);
     const here = new Set(live.filter((m) => m.village.id === v.id && !m.dead).map((m) => m.res.id));
     for (const r of rec.residents) {
       if (!r.alive || here.has(r.id)) continue;
@@ -906,6 +1040,36 @@ export function tickVillagers(game, dt) {
       if (act === 'sleep') m.lieDown();
     }
     tendFlocks(game, v, rec, sheep);
+    // the night watch comes out on the square
+    if (game.isNight()) {
+      const on = watch.filter((m) => m.village.id === v.id && m.dying === undefined).length;
+      for (let i = on; i < watchSize(rec); i++) {
+        const post = (i * 4 + 1) % 8, c = ringCell(v, post);
+        if (!game.world.isLoaded(c.x, c.z)) break;
+        game.entities.addMob(new Watch(game.scene, game.world, c.x + 0.5, c.y + 0.05, c.z + 0.5, v, post));
+      }
+    }
+  }
+}
+
+// A newcomer in the bed of one long dead: a grown-up, with a name no one
+// living there has, into a free job. (A death from an old save, with no
+// day to it, counts from now.)
+function refill(game, v, rec) {
+  if (standing(rec) <= -15 || worldClock.now - (rec.movedAt ?? -Infinity) < DAY_LENGTH_SECONDS) return;
+  for (const r of rec.residents) {
+    if (r.alive) continue;
+    if (!Number.isFinite(r.diedAt)) { r.diedAt = worldClock.now; continue; }
+    if (worldClock.now - r.diedAt < REFILL) continue;
+    const used = new Set(rec.residents.filter((o) => o.alive).map((o) => o.name));
+    const free = FIRST.filter((n) => !used.has(n) && n !== r.name);
+    const name = free[(Math.random() * free.length) | 0] ?? 'Tam';
+    Object.assign(r, { name, kid: false, job: 'none', work: null, born: worldClock.now - (18 + Math.random() * 30) * DAY_LENGTH_SECONDS, alive: true, xp: 0, stock: {}, stockAt: undefined, lag: Math.random() * 0.03 });
+    delete r.diedAt;
+    rec.movedAt = worldClock.now;
+    giveJob(v, rec.residents, r);
+    game.hud.showLabel(`${name} has moved into ${v.name}`, true);
+    return;   // (one a day at most: the village fills back slowly)
   }
 }
 
