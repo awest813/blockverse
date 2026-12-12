@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { moveEntity, entityInWater, entityTouches, nudgeFree, entityCollides } from '../core/physics.js';
-import { B, isSolid } from '../blocks/blocks.js';
+import { B, isSolid, isDoor } from '../blocks/blocks.js';
 import { GAMEMODE_CREATIVE } from '../core/constants.js';
 import { I } from '../items/itemIds.js';
 import { itemInfo } from '../items/items.js';
@@ -239,11 +239,12 @@ export class Mob {
     return this.clearToXZ(m.x, m.z);
   }
 
-  clearToXZ(x, z) {
+  clearToXZ(x, z, doors = false) {
     const ox = this.x, oz = this.z, dx = x - ox, dz = z - oz;
     const steps = Math.ceil(Math.hypot(dx, dz) / 0.25), y = Math.floor(this.y + 0.3);
     for (let i = 1; i < steps; i++) {
       const id = this.world.getBlockW(Math.floor(ox + (dx * i) / steps), y, Math.floor(oz + (dz * i) / steps));
+      if (doors && (isDoor(id) || id === B.OAK_FENCE_GATE)) continue;   // (it'll open it on the way)
       if (isSolid(id) || FENCES.has(id)) return false;
     }
     return true;
@@ -255,11 +256,11 @@ export class Mob {
   goTo(dt, x, y, z, stop = 1.5) {
     if (Math.hypot(x - this.x, z - this.z) < stop) { this.path = null; this.moving = false; return true; }
     this.moving = true;
-    if (!this.path && this.clearToXZ(x, z)) { this.targetYaw = Math.atan2(-(x - this.x), -(z - this.z)); return false; }
+    if (!this.path && this.clearToXZ(x, z, this.opensDoors)) { this.targetYaw = Math.atan2(-(x - this.x), -(z - this.z)); return false; }
     let P = this.path;
     if (P) P.t -= dt;
     if (!P || P.t <= 0 || P.i >= P.pts.length || Math.hypot(P.gx - x, P.gz - z) > 2) {
-      const pts = findPath(this.world, this, { x, y, z }, Math.max(1, Math.floor(stop)));
+      const pts = findPath(this.world, this, { x, y, z }, Math.max(1, Math.floor(stop)), !!this.opensDoors);
       if (pts) P = this.path = pts.length ? { pts, i: 0, t: 3, gx: x, gz: z } : null;   // (null from findPath: none left this frame)
     }
     const wp = P?.pts[P.i];

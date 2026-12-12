@@ -30,12 +30,17 @@ const BUILT = new Set([B.OAK_FENCE, B.BIRCH_FENCE, B.SPRUCE_FENCE, B.OAK_FENCE_G
 const SPAN = 1 << 20;
 const cellKey = (x, z) => x * SPAN + z;
 
+// (while a path is found for someone who opens doors and gates: they're ways through)
+let passDoors = false;
+export function setPassDoors(on) { passDoors = on; }
+
 // how high a block's collision reaches (0: walk through; over 1: a fence's height)
 function top(world, x, y, z) {
   const id = world.getBlockW(x, y, z);
   if (!isSolid(id)) return 0;
   if (BLOCKS[id].render !== R_SHAPE) return 1;
-  if (isDoor(id) && (world.getMetaW(x, y, z) & 4)) return 0;   // an open door: a way out
+  if (isDoor(id) && (passDoors || (world.getMetaW(x, y, z) & 4))) return 0;   // an open door: a way out
+  if (passDoors && id === B.OAK_FENCE_GATE) return 0;   // (one who opens gates: a way through)
   let t = 0;
   for (const b of worldBoxes(world, x, y, z, id, true)) t = Math.max(t, b[4]);
   return t;

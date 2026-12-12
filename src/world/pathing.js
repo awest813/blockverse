@@ -4,7 +4,7 @@
 // searches a frame at most; an animal that can't get one this frame walks
 // straight for now and asks again.
 
-import { stepTo } from './ranch.js';
+import { stepTo, setPassDoors } from './ranch.js';
 
 const RADIUS = 16, MAX_NODES = 200, PER_FRAME = 3;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -17,9 +17,16 @@ export function newFrame() { budget = PER_FRAME; }
 // The way from (x, y, z) toward `to`: waypoints [{x, y, z}] (cells), the
 // last one as near the goal as it got; null when out of searches this
 // frame. `near`: how close counts as there.
-export function findPath(world, from, to, near = 1) {
+export function findPath(world, from, to, near = 1, doors = false) {
   if (budget <= 0) return null;
   budget--;
+  // (doors: the searcher opens doors and gates, so they're no walls to it)
+  if (!doors) return search(world, from, to, near);
+  setPassDoors(true);
+  try { return search(world, from, to, near); } finally { setPassDoors(false); }
+}
+
+function search(world, from, to, near) {
   const sx = Math.floor(from.x), sy = Math.floor(from.y + 0.2), sz = Math.floor(from.z);
   const gx = Math.floor(to.x), gz = Math.floor(to.z);
   const h = (x, z) => Math.abs(x - gx) + Math.abs(z - gz);

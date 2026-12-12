@@ -12,7 +12,7 @@
 
 import { Mob } from './mob.js';
 import { Villager } from './villagers.js';
-import { B } from '../blocks/blocks.js';
+import { B, DOOR_TOP } from '../blocks/blocks.js';
 import { BED_TOP } from '../blocks/shapes.js';
 import { I } from '../items/itemIds.js';
 import { DAY_LENGTH_SECONDS } from '../core/constants.js';
@@ -152,6 +152,8 @@ export class Hand extends Mob {
     this.setName(rec.name);
     this.job = null;      // what it's walking to: {x, y, z, kind}
     this.lookT = 0;
+    this.opensDoors = true;   // (paths go through doors and gates: it opens them, and shuts them behind)
+    this.opened = [];
   }
 
   buildModel() { Villager.prototype.buildModel.call(this); }
@@ -159,6 +161,7 @@ export class Hand extends Mob {
   think(dt, player, playerDist) {
     const g = this.fx?.game;
     if (!g) return;
+    this.doors();
     if (this.state === 'flee') { this.moving = true; this.stateTime -= dt; if (this.stateTime <= 0) this.state = 'idle'; return; }
     if (this.talkT > 0) { this.talkT -= dt; this.moving = false; this.targetYaw = Math.atan2(-(player.x - this.x), -(player.z - this.z)); return; }
     const bed = this.rec.bed;
@@ -187,6 +190,21 @@ export class Hand extends Mob {
       this.wanderTo = { x: bed.x + 0.5 + Math.cos(a) * d, z: bed.z + 0.5 + Math.sin(a) * d };
     }
     if (this.wanderTo && this.goTo(dt, this.wanderTo.x, this.y, this.wanderTo.z, 1)) this.wanderTo = null;
+  }
+
+  // a shut door or gate just ahead (walking into it): open it; ones it's
+  // through and clear of: shut again
+  doors() {
+    const w = this.world;
+    if (this.moving && !this.sleeping) {
+      const ax = Math.floor(this.x - Math.sin(this.yaw) * 0.7), az = Math.floor(this.z - Math.cos(this.yaw) * 0.7), ay = Math.floor(this.y + 0.2);
+      const id = w.getBlockW(ax, ay, az);
+      if ((DOOR_TOP[id] !== undefined || id === B.OAK_FENCE_GATE) && !(w.getMetaW(ax, ay, az) & 4) && !this.opened.some((c) => c.x === ax && c.y === ay && c.z === az)) {
+        const c = { x: ax, y: ay, z: az };
+        if (Villager.prototype.door.call(this, c, true)) this.opened.push(c);
+      }
+    }
+    this.opened = this.opened.filter((c) => Math.hypot(c.x + 0.5 - this.x, c.z + 0.5 - this.z) < 1.6 || !Villager.prototype.door.call(this, c, false));
   }
 
   findWork(g) {
@@ -316,7 +334,12 @@ export class Hand extends Mob {
     this.name = name;
   }
 
-  kill() { this.unsay(); super.kill(); }
+  kill() {
+    for (const c of this.opened) Villager.prototype.door.call(this, c, false, true);   // (put away: the doors it left open, shut)
+    this.opened = [];
+    this.unsay();
+    super.kill();
+  }
 }
 Hand.prototype.say = Villager.prototype.say;
 Hand.prototype.unsay = Villager.prototype.unsay;
