@@ -14,6 +14,7 @@ import { worldClock } from '../core/clock.js';
 import { offers, sellTo, buyFrom, quoteTo, LEVEL_NAMES } from '../world/villageTrade.js';
 import { villageRecord, JOB_LABEL } from '../entities/villagers.js';
 import { standing, standingLabel, shiftStanding, requests, daysLeft } from '../world/villageStanding.js';
+import { hire, hireBlock, DUTIES, WAGE } from '../entities/hands.js';
 
 const name = (id) => itemInfo(id)?.display ?? '?';
 
@@ -362,6 +363,8 @@ export class RanchPanel {
       cols.append(buyCol, sellCol);
       win.appendChild(cols);
       win.appendChild(this.requestsSection(m, rec));
+      // a friend of the village may take one of its people on
+      if (st >= 50 && !r.kid) win.appendChild(this.hireSection(m));
     });
   }
 
@@ -384,6 +387,17 @@ export class RanchPanel {
         sec.appendChild(this.row(q.item, `Bring ${q.n} ${name(q.item)} (you have ${have})`, pay, [['Hand in', () => this.finishRequest(i), have < q.n]]));
       }
     });
+    return sec;
+  }
+
+  hireSection(m) {
+    const sec = document.createElement('section');
+    sec.className = 'ranch-requests';
+    sec.innerHTML = `<h4>Work for you?</h4>`;
+    const why = hireBlock(this.game, m);
+    const sub = why || `${WAGE} coins or a loaf of bread a day, from the chest by their bed`;
+    sec.appendChild(this.row(I.WHEAT, `${m.res.name} would come and work your place`, sub,
+      Object.entries(DUTIES).map(([duty, label]) => [`As ${label.toLowerCase()}`, () => { if (hire(this.game, m, duty)) this.close(); }, !!why])));
     return sec;
   }
 

@@ -42,6 +42,7 @@ import { RanchPanel } from './ui/ranchPanel.js';
 import { bindStats } from './world/market.js';
 import { tickTrader, judge } from './entities/trader.js';
 import { tickVillagers, villageRecord } from './entities/villagers.js';
+import { tickHands } from './entities/hands.js';
 import { tickCustomers, buyAtStall, resetCustomers } from './entities/customers.js';
 import { villageAt, villageIn, inVillage, REGION } from './world/villages.js';
 import { MobSpawner } from './entities/mobSpawner.js';
@@ -1894,6 +1895,7 @@ export class Game {
         tickTrader(this, dt);
         tickCustomers(this, dt);
         tickVillagers(this, dt);
+        tickHands(this, dt);
         this.villageBanner(dt);
         if (this.dimension === SCORCH) this.updateDragon(dt);
 

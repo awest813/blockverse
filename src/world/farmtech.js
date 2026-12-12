@@ -244,7 +244,7 @@ function tickTrough(game, st, x, y, z) {
 
 // ---- chests beside a machine ----
 
-function chestBeside(w, x, y, z) {
+export function chestBeside(w, x, y, z) {
   for (const [dx, dy, dz] of NEIGHBOURS) {
     const cx = x + dx, cy = y + dy, cz = z + dz;
     if (w.getBlockW(cx, cy, cz) !== B.CHEST) continue;
@@ -256,7 +256,7 @@ function chestBeside(w, x, y, z) {
 }
 
 // put a stack in a chest; returns how many didn't fit
-function store(w, chest, stack) {
+export function store(w, chest, stack) {
   let left = stack.count;
   if (stack.dur !== undefined) {   // worn tools don't stack
     const i = chest.st.slots.indexOf(null);
@@ -273,7 +273,37 @@ function store(w, chest, stack) {
 // ---- harvester ----
 
 // a chest with no room left for anything
-const chestFull = (chest) => chest.st.slots.every((s) => s && s.count >= maxStack(s.id));
+export const chestFull = (chest) => chest.st.slots.every((s) => s && s.count >= maxStack(s.id));
+
+// Pick what's ripe at (x, y, z), into `chest` (or dropped there): a
+// fruit a stem has set (the stem left to set another), or a ripe crop
+// (replanted from its own seed). False if there was nothing to pick.
+// (the harvester's, and a farmhand's)
+export function reap(game, cx, cy, cz, chest) {
+  const w = game.world, id = w.getBlockW(cx, cy, cz);
+  const stem = id === B.PUMPKIN ? B.PUMPKIN_STEM_3 : id === B.MELON ? B.MELON_STEM_3 : 0;
+  if (stem && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([sx, sz]) => w.getBlockW(cx + sx, cy, cz + sz) === stem)) {
+    w.setBlock(cx, cy, cz, B.AIR);
+    const left = chest ? store(w, chest, { id, count: 1 }) : 1;
+    if (left > 0) game.entities.spawnDrops(cx + 0.5, cy + 0.3, cz + 0.5, [{ id, count: left }]);
+    return true;
+  }
+  if (!isRipe(id)) return false;
+  const fam = cropFamily(id);
+  const drops = blockInfo(id).drop?.(Math.random) ?? [];
+  // keep one seed (carrot, potato) back to replant
+  const seed = drops.find((d) => d.id === fam[2] && d.count > 0);
+  if (seed) seed.count--;
+  w.setBlock(cx, cy, cz, seed ? fam[0] : B.AIR);
+  if (seed) w.setBlockEntity(cx, cy, cz, { kind: 'crop', grow: cropTime(w, cx, cy, cz, Math.random) });
+  for (const d of drops) {
+    if (d.count <= 0) continue;
+    const left = chest ? store(w, chest, d) : d.count;
+    if (left > 0) game.entities.spawnDrops(cx + 0.5, cy + 0.3, cz + 0.5, [{ ...d, count: left }]);
+  }
+  game.sparks?.(cx + 0.5, cy + 0.5, cz + 0.5, 0x8fcf5a, 4);
+  return true;
+}
 
 function tickHarvester(game, st, x, y, z) {
   const w = game.world;
@@ -285,31 +315,7 @@ function tickHarvester(game, st, x, y, z) {
     for (let dx = -REACH; dx <= REACH && reaped < 6; dx++) {
       for (let dz = -REACH; dz <= REACH && reaped < 6; dz++) {
         const cx = x + dx, cy = y + dy, cz = z + dz;
-        const id = w.getBlockW(cx, cy, cz);
-        // a pumpkin (or melon) a stem has set: picked, and the stem left to set another
-        const stem = id === B.PUMPKIN ? B.PUMPKIN_STEM_3 : id === B.MELON ? B.MELON_STEM_3 : 0;
-        if (stem && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([sx, sz]) => w.getBlockW(cx + sx, cy, cz + sz) === stem)) {
-          w.setBlock(cx, cy, cz, B.AIR);
-          const left = chest ? store(w, chest, { id, count: 1 }) : 1;
-          if (left > 0) game.entities.spawnDrops(cx + 0.5, cy + 0.3, cz + 0.5, [{ id, count: left }]);
-          reaped++;
-          continue;
-        }
-        if (!isRipe(id)) continue;
-        const fam = cropFamily(id);
-        const drops = blockInfo(id).drop?.(Math.random) ?? [];
-        // keep one seed (carrot, potato) back to replant
-        const seed = drops.find((d) => d.id === fam[2] && d.count > 0);
-        if (seed) seed.count--;
-        w.setBlock(cx, cy, cz, seed ? fam[0] : B.AIR);
-        if (seed) w.setBlockEntity(cx, cy, cz, { kind: 'crop', grow: cropTime(w, cx, cy, cz, Math.random) });
-        for (const d of drops) {
-          if (d.count <= 0) continue;
-          const left = chest ? store(w, chest, d) : d.count;
-          if (left > 0) game.entities.spawnDrops(cx + 0.5, cy + 0.3, cz + 0.5, [{ ...d, count: left }]);
-        }
-        game.sparks?.(cx + 0.5, cy + 0.5, cz + 0.5, 0x8fcf5a, 4);
-        reaped++;
+        if (reap(game, cx, cy, cz, chest)) reaped++;
       }
     }
   }

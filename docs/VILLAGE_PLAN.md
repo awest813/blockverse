@@ -446,6 +446,21 @@ sound for now).
 
 ## Phase 6: growth and your own village
 
+**Done (first part): hired hands.** A friend of a village (standing 50 or
+more) gets a "Work for you?" line in any grown-up's trade window: as a
+farmhand or a shepherd. They need a spare bed within ten blocks of the one
+you sleep in (not a village's, not another hand's); up to six hands. The
+villager leaves the village (its bed fills again in time, as after a
+death) and lives in that bed: by day a farmhand picks what's ripe within
+twelve blocks and sows bare farmland from the seed in the chest by their
+bed (wheat, carrots, potatoes, beetroot), a shepherd shears the sheep about
+(not a village's flock) into it; by night they sleep. Each morning they're
+about, they take a loaf of bread or two coins from that chest; three days
+unpaid and they go home. Talk to one for how they're doing; sneak-use one
+twice to let them go. Unlike the machines, they range over the whole place
+and sow as well as reap, and they cost a wage. Still to do: villages
+growing, ash-folk outposts.
+
 1. **Villages grow:**
    - A thriving village (high standing, fed, full beds) adds a plot every
      few in-game days, on a free spot along a road.
