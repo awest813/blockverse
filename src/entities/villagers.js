@@ -333,6 +333,7 @@ const LINES = {
   mourn: ['We lost {lost}. It’s not the same without them.', 'I keep looking for {lost} on the square.', 'Poor {lost}. Who’d do such a thing?', '{lost} would have known what to do.'],
   mournKid: ['Where’s {lost} gone?', 'Is {lost} coming back?'],
   defend: ['Hey! Leave {name} alone!', 'What are you doing to {name}?', 'Somebody help {name}!'],
+  scared: ['Monsters! Inside, quick!', 'Run! Get indoors!', 'Something’s out there!', 'Shut the doors!'],
   friend: ['Good to see you again, friend!', 'Ah, it’s you! Come in, come in.', 'The whole village is talking about you. Kindly, mind.', 'Anything you need, just ask.'],
   cold: ['Hmph.', 'I’ve heard about you.', 'Keep your hands to yourself.', 'We’re watching you.'],
   shun: ['We’ve nothing for you here.', 'Go away.', 'You’re not welcome in {village}.'],
@@ -455,11 +456,21 @@ export class Villager extends Mob {
     }
     // every second or so: is it time for something else?
     this.checkT = (this.checkT ?? 0) - dt;
+    this.scared = Math.max(0, (this.scared ?? 0) - dt);
     if (this.checkT <= 0) {
       this.checkT = 1 + Math.random();
-      const act = activity(r, g.time, wet(g, this.village));
+      // a monster in sight, close by: home, and quick (the door shut behind)
+      const foe = !this.sleeping && this.fx.mobs().find((m) => m.hostile && !m.dead && m.dying === undefined && Math.abs(m.y - this.y) < 4
+        && Math.hypot(m.x - this.x, m.z - this.z) < 10 && this.canSee({ x: m.x, y: m.y - 0.6, z: m.z }));
+      if (foe) {
+        if (!this.scared && !this.bubble) this.say(pick(LINES.scared));
+        this.scared = 15;
+      }
+      let act = activity(r, g.time, wet(g, this.village));
+      if (this.scared && act !== 'sleep') act = 'home';
       if (act !== this.act) this.setAct(act);
     }
+    this.hurry = this.scared > 0;
     if (this.route) { this.walk(dt, player); return; }
     this.whenThere(dt, player, playerDist);
   }

@@ -411,8 +411,10 @@ the well, going for any monster in or at the edge of the village, and for
 you in a village that has shunned you; gone at dawn); zombies with no one
 else to go for go after a villager caught out of doors, or the watch; a
 bed left empty three days takes a newcomer, a grown-up with a free job (one
-a day at most, and not while the village distrusts you). Still to do:
-zombies at doors, villagers running home, raids and the bell.
+a day at most, and not while the village distrusts you); a villager who
+sees a monster close by runs home (and stays in a while); on hard, a zombie
+at a shut door with villagers behind it beats the door down in about ten
+seconds. Still to do: raids and the bell.
 
 1. **Night:**
    - Surface monster spawns are blocked inside the village's lit bounds:

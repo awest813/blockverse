@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Mob, tintPart } from './mob.js';
 const WHITE = new THREE.Color(0xffffff);
 import { I } from '../items/itemIds.js';
-import { B, isWater } from '../blocks/blocks.js';
+import { B, isWater, DOOR_TOP } from '../blocks/blocks.js';
 import { makeStack } from '../items/items.js';
 import { GAMEMODE_CREATIVE } from '../core/constants.js';
 import { generateTile } from '../render/textures.js';
@@ -325,6 +325,7 @@ export class Zombie extends Mob {
       // no one to go for: a villager caught out of doors will do (or the watch)
       const prey = this.preyNear(dt);
       if (prey) { this.goAfter(dt, prey); return; }
+      if (this.bashDoor(dt)) return;
       if (!this.seekShade(dt)) super.think(dt, player, playerDist);
       return;
     }
@@ -354,6 +355,41 @@ export class Zombie extends Mob {
       if (d < bd && this.clearTo(m)) { best = m; bd = d; }
     }
     return (this.prey = best);
+  }
+
+  // On hard: a shut door with villagers behind it (within eight blocks) is
+  // hammered at until it gives (ten seconds of it; a door opened or a
+  // zombie drawn off starts it over).
+  bashDoor(dt) {
+    if ((this.kind !== 'zombie' && this.kind !== 'husk') || this.fx?.game?.difficulty !== 3) { this.bash = null; return false; }
+    const w = this.world, B0 = this.bash;
+    const shut = (c) => DOOR_TOP[w.getBlockW(c.x, c.y, c.z)] !== undefined && !(w.getMetaW(c.x, c.y, c.z) & 4);
+    if (B0 && (!shut(B0) || Math.hypot(B0.x + 0.5 - this.x, B0.z + 0.5 - this.z) > 2)) this.bash = null;
+    if (!this.bash) {
+      this.bashLook = (this.bashLook ?? Math.random()) - dt;
+      if (this.bashLook > 0) return false;
+      this.bashLook = 1;
+      const x0 = Math.floor(this.x), y0 = Math.floor(this.y), z0 = Math.floor(this.z);
+      let door = null;
+      for (let dx = -1; dx <= 1 && !door; dx++) for (let dz = -1; dz <= 1 && !door; dz++) if (shut({ x: x0 + dx, y: y0, z: z0 + dz })) door = { x: x0 + dx, y: y0, z: z0 + dz };
+      if (!door || !this.fx.mobs().some((m) => m.kind === 'villager' && !m.dead && Math.hypot(m.x - door.x, m.z - door.z) < 8)) return false;
+      this.bash = { ...door, t: 0, knock: 0 };
+    }
+    const D = this.bash;
+    this.state = 'chase';
+    this.moving = false;
+    this.targetYaw = Math.atan2(-(D.x + 0.5 - this.x), -(D.z + 0.5 - this.z));
+    D.t += dt; D.knock -= dt;
+    if (D.knock <= 0) { D.knock = 0.9 + Math.random() * 0.4; this.fx.sound('hit', { pos: D, vol: 0.8 }); this.fx.sound('break', { block: 'wood', pos: D, vol: 0.4 }); }
+    if (D.t >= 10) {
+      const top = DOOR_TOP[w.getBlockW(D.x, D.y, D.z)];
+      if (w.getBlockW(D.x, D.y + 1, D.z) === top) w.setBlock(D.x, D.y + 1, D.z, B.AIR);
+      w.setBlock(D.x, D.y, D.z, B.AIR);
+      this.fx.sound('break', { block: 'wood', pos: D });
+      this.fx.spark?.(D.x + 0.5, D.y + 1, D.z + 0.5, 0x8a6a3a, 14);
+      this.bash = null;
+    }
+    return true;
   }
 
   goAfter(dt, m) {
