@@ -15,6 +15,7 @@ import { offers, sellTo, buyFrom, quoteTo, LEVEL_NAMES } from '../world/villageT
 import { villageRecord, JOB_LABEL } from '../entities/villagers.js';
 import { standing, standingLabel, shiftStanding, requests, daysLeft } from '../world/villageStanding.js';
 import { hire, hireBlock, DUTIES, WAGE } from '../entities/hands.js';
+import { ashOffers, ashDeal, ASH_JOBS } from '../entities/ashfolk.js';
 
 const name = (id) => itemInfo(id)?.display ?? '?';
 
@@ -388,6 +389,66 @@ export class RanchPanel {
       }
     });
     return sec;
+  }
+
+  // ---- one of the ash-folk ----
+
+  openAshFolk(m, line = '') {
+    this.kind = 'ashfolk';
+    this.villager = m;
+    this.line = line;
+    this.game.setUiOpen(true);
+    this.renderAshFolk();
+  }
+
+  renderAshFolk() {
+    const g = this.game, p = g.player, m = this.villager;
+    if (!m || m.dead || m.dying !== undefined) { this.close(); return; }
+    const rec = m.rec, f = m.folk, o = ashOffers(rec, f), st = Math.round(standing(rec));
+    const creative = p.mode === GAMEMODE_CREATIVE;
+    this.frame(`${f.name} the ${ASH_JOBS[f.job]}, of ${rec.name}`, (win) => {
+      if (this.line) win.appendChild(Object.assign(document.createElement('p'), { className: 'ranch-made', textContent: `\u201c${this.line}\u201d` }));
+      win.appendChild(Object.assign(document.createElement('p'), { className: 'ranch-purse', textContent: `Your coins: ${p.countOf(I.COIN)} \u00b7 ${rec.name} thinks you: ${standingLabel(st)} (${st > 0 ? '+' : ''}${st}): ${st < 0 ? 'they ask more of an Overworlder, and pay less, till they know you' : 'fair prices'}` }));
+      const cols = document.createElement('div');
+      cols.className = 'ranch-cols';
+      const buyCol = document.createElement('section');
+      buyCol.innerHTML = `<h4>${f.name} buys</h4>`;
+      for (const b of o.buys) {
+        const have = p.countOf(b.id);
+        buyCol.appendChild(this.row(b.id, `${name(b.id)} \u00d7${b.count} (you have ${have})`, b.left > 0 ? `pays ${coinsOf(b.price)} \u00b7 wants ${b.left} more today` : 'has all it wants today', [['Sell', () => this.ashTrade('b', b), have < b.count || b.left <= 0]]));
+      }
+      const sellCol = document.createElement('section');
+      sellCol.innerHTML = `<h4>${f.name} sells</h4>`;
+      const coins = p.countOf(I.COIN);
+      for (const s2 of o.sells) {
+        const sub = s2.locked ? `not to the likes of you (yet): needs ${standingLabel(s2.min)}` : s2.left > 0 ? `${coinsOf(s2.price)} \u00b7 ${s2.left} left today` : 'sold out: more tomorrow';
+        sellCol.appendChild(this.row(s2.id, `${name(s2.id)}${s2.count > 1 ? ` \u00d7${s2.count}` : ''}`, sub, [['Buy', () => this.ashTrade('s', s2), s2.locked || s2.left <= 0 || (!creative && coins < s2.price)]]));
+      }
+      cols.append(buyCol, sellCol);
+      win.appendChild(cols);
+    });
+  }
+
+  ashTrade(kind, t) {
+    const g = this.game, p = g.player, m = this.villager;
+    if (!m || m.dead || m.dying !== undefined) { this.close(); return; }
+    const creative = p.mode === GAMEMODE_CREATIVE;
+    if (kind === 'b') {
+      if (p.countOf(t.id) < t.count || t.left <= 0) return;
+      p.take(t.id, t.count);
+      giveOrDrop(g, I.COIN, t.price);
+      bump(g.worldMeta, 'coins', t.price);
+    } else {
+      if (t.locked || t.left <= 0 || (!creative && p.countOf(I.COIN) < t.price)) return;
+      if (!creative) p.take(I.COIN, t.price);
+      giveOrDrop(g, t.id, t.count);
+    }
+    ashDeal(g, m.rec, m.folk, kind, t.id);
+    g.gainXp?.(1);
+    p.events.dispatchEvent(new CustomEvent('inventory'));
+    g.sfx?.play('pickup', { pitch: 1.4 });
+    this.line = '';
+    this.renderAshFolk();
   }
 
   hireSection(m) {

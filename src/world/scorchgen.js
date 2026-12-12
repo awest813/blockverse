@@ -20,10 +20,11 @@ import { WorldGen, BIOME } from './worldgen.js';
 // differ only in their low bits; 3 = ember crystals glowing on cave floors,
 // veins of gold in the rock, and cinder vents (small cones with a glowing
 // throat of lava, ringed with slag) out on the ash wastes, a patchwork of
-// ground and ruined watchtowers; 4 = emberblooms on the burnt forest floor.
+// ground and ruined watchtowers; 4 = emberblooms on the burnt forest floor;
+// 5 = the ash-folk's outposts (three huts round a lava forge).
 // (Every roll the new things make comes from seeds of their own, so nothing
 // older moves.)
-export const SCORCH_LATEST = 4;
+export const SCORCH_LATEST = 5;
 export const LAVA_LEVEL = 38;   // lava lakes fill up to here
 
 // castles: at most one per CELL×CELL chunks, its middle kept well inside
@@ -33,6 +34,10 @@ const CASTLE_R = 11;     // half its width
 const CLEAR_R = 20;      // trees keep this far from its middle (and its causeway)
 const ROOST_R = 21;      // the roost's mesa reaches this far out
 const STAIR_END = 23;    // and its stair (a step down a block from the rim at 14)
+export const OUTPOST_R = 9;     // an outpost's yard reaches this far from its forge
+// (where each of an outpost's three huts stands, from the forge, and the side its doorway's on)
+export const OUTPOST_HUTS = [[0, -6, 0, 1], [6, 2, -1, 0], [-6, 2, 1, 0]];
+const OUTPOST_NAMES = [['Ash', 'Cinder', 'Ember', 'Slag', 'Soot', 'Char', 'Flint', 'Brand', 'Kiln'], ['hold', 'forge', 'reach', 'hearth', 'stead', 'gate', 'rest']];
 
 // [id, min, max, chance]
 const CASTLE_LOOT = [
@@ -94,6 +99,7 @@ export class ScorchGen {
     this.overworld = null;   // for a sapling someone plants here
     this.castles = new Map();
     this.towers = new Map();
+    this.outposts = new Map();
   }
 
   // The castle of the cell holding chunk (cx, cz), or null:
@@ -133,7 +139,59 @@ export class ScorchGen {
   // inside a castle's grounds, on the roost or (version 3) by a watchtower
   // (where nothing else is built, and nobody arrives)
   nearStructure(wx, wz) {
-    return this.nearCastleOrRoost(wx, wz) || (this.version >= 3 && this.nearTower(wx, wz));
+    return this.nearCastleOrRoost(wx, wz) || (this.version >= 3 && this.nearTower(wx, wz)) || (this.version >= 5 && !!this.outpostNear(wx, wz, OUTPOST_R + 2));
+  }
+
+  // (version 5) The ash-folk outpost rooted in chunk (cx, cz), or null: one
+  // in seventy-odd chunks, on dry, fairly level ground well clear of the
+  // castles, the roost and the watchtowers. {wx, wz, wy (its floor), name, id}
+  outpostIn(cx, cz) {
+    if (this.version < 5) return null;
+    const key = `${cx},${cz}`;
+    if (this.outposts.has(key)) return this.outposts.get(key);
+    if (this.outposts.size > 2048) this.outposts.clear();
+    let plan = null;
+    const rng = coordRng(this.featureSeed, cx, cz, 913);
+    if (rng() < 0.03) {
+      const wx = cx * CHUNK_X + 6 + ((rng() * 4) | 0), wz = cz * CHUNK_Z + 6 + ((rng() * 4) | 0);
+      const hs = [];
+      let ok = true;
+      for (let dx = -8; dx <= 8; dx += 4) for (let dz = -8; dz <= 8; dz += 4) {
+        const col = this.columnAt(wx + dx, wz + dz);
+        if (col.lava || col.h <= LAVA_LEVEL + 2) ok = false;
+        hs.push(Math.floor(col.h));
+      }
+      hs.sort((a, b) => a - b);
+      const mid = hs[hs.length >> 1], wy = mid + 1;
+      const name = OUTPOST_NAMES[0][(rng() * OUTPOST_NAMES[0].length) | 0] + OUTPOST_NAMES[1][(rng() * OUTPOST_NAMES[1].length) | 0];
+      if (ok && hs[hs.length - 3] - hs[2] <= 4 && wy + 10 < CHUNK_Y && this.groundOk(wx, mid, wz) && !this.nearCastleOrRoost(wx, wz)
+        && Math.max(Math.abs(wx - this.roost().x), Math.abs(wz - this.roost().z)) > 48 && !this.towerNear(wx, wz, 24)) {
+        plan = { wx, wz, wy, name, id: `${cx},${cz}` };
+      }
+    }
+    this.outposts.set(key, plan);
+    return plan;
+  }
+
+  // an outpost whose middle is within r blocks of (wx, wz) (rooted in this chunk or a neighbour)
+  outpostNear(wx, wz, r) {
+    if (this.version < 5) return null;
+    const cx = Math.floor(wx / CHUNK_X), cz = Math.floor(wz / CHUNK_Z);
+    for (let x = cx - 1; x <= cx + 1; x++) for (let z = cz - 1; z <= cz + 1; z++) {
+      const o = this.outpostIn(x, z);
+      if (o && Math.max(Math.abs(wx - o.wx), Math.abs(wz - o.wz)) <= r) return o;
+    }
+    return null;
+  }
+
+  // a watchtower whose foot is within r blocks of (wx, wz)
+  towerNear(wx, wz, r) {
+    const cx = Math.floor(wx / CHUNK_X), cz = Math.floor(wz / CHUNK_Z);
+    for (let x = cx - 2; x <= cx + 2; x++) for (let z = cz - 2; z <= cz + 2; z++) {
+      const t = this.towerIn(x, z);
+      if (t && Math.max(Math.abs(wx - t.wx), Math.abs(wz - t.wz)) <= r) return true;
+    }
+    return false;
   }
 
   nearCastleOrRoost(wx, wz) {
@@ -338,6 +396,9 @@ export class ScorchGen {
       const t = this.towerIn(cx, cz);
       if (t) out.push({ type: 'tower', ...t });
     }
+    // (version 5) the ash-folk's outposts
+    const op = this.outpostIn(cx, cz);
+    if (op) out.push({ type: 'outpost', ...op, seed: 913 });
     // (version 3) a cinder vent now and then out on the open wastes
     if (this.version >= 3 && centre.wastes > 0.4) {
       const vr = coordRng(this.featureSeed, cx, cz, 905);
@@ -412,6 +473,56 @@ export class ScorchGen {
   // lantern burns (seen over the dead trees) beside the lookout's chest. A
   // cage of skeletons at its foot: archers to shoot at you as you climb.
   // (Built a chunk at a time, like the castles: every chunk replays the same rolls.)
+  // An ash-folk outpost: a yard of trodden ash round a lava forge ringed
+  // with slag brick, three charred-brick huts with their doorways to it, a
+  // pepper patch, and ember lanterns. (Every chunk it touches replays the
+  // same rolls.)
+  buildOutpost(put, f, rng, get) {
+    const { wx, wz, wy } = f, R = OUTPOST_R;
+    for (let dx = -R; dx <= R; dx++) {
+      for (let dz = -R; dz <= R; dz++) {
+        const roll = rng();
+        if (Math.hypot(dx, dz) > R + 0.5) continue;
+        const x = wx + dx, z = wz + dz;
+        for (let yy = wy - 2; yy > wy - 10 && yy > 1; yy--) { const cur = get(x, yy, z); if (cur !== B.AIR && cur !== B.LAVA && cur !== B.CHARRED_LEAVES) break; put(x, yy, z, B.SCORCHED_STONE, false); }
+        put(x, wy - 1, z, roll < 0.2 ? B.CHARRED_STONE : roll < 0.35 ? B.SCORCHED_STONE : B.ASH, false);
+        for (let yy = wy; yy < wy + 7; yy++) put(x, yy, z, B.AIR, false);
+      }
+    }
+    // the forge: a pool of lava sunk in a ring of slag brick, a lantern at each corner
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        const rim = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+        put(wx + dx, wy - 2, wz + dz, B.SLAG_BRICKS, false);
+        put(wx + dx, wy - 1, wz + dz, rim ? B.SLAG_BRICKS : B.LAVA, false);
+        if (rim) put(wx + dx, wy, wz + dz, Math.abs(dx) === 2 && Math.abs(dz) === 2 ? B.EMBER_LANTERN : B.SLAG_BRICK_SLAB, false);
+      }
+    }
+    // the huts
+    for (const [hx, hz, ddx, ddz] of OUTPOST_HUTS) {
+      const cx0 = wx + hx, cz0 = wz + hz;
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dz = -2; dz <= 2; dz++) {
+          const x = cx0 + dx, z = cz0 + dz, edge = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+          put(x, wy - 1, z, B.SCORCHED_BRICKS, false);
+          for (let yy = wy; yy < wy + 3; yy++) put(x, yy, z, edge ? (rng() < 0.1 ? B.CHARRED_STONE : B.SCORCHED_BRICKS) : B.AIR, false);
+          put(x, wy + 3, z, edge ? B.SCORCHED_BRICKS : B.SCORCHED_BRICK_SLAB, false);
+        }
+      }
+      // its doorway (toward the forge), a window opposite, a lantern within
+      for (let k = 0; k < 2; k++) put(cx0 + ddx * 2, wy + k, cz0 + ddz * 2, B.AIR, false);
+      put(cx0 - ddx * 2, wy + 1, cz0 - ddz * 2, B.AIR, false);
+      put(cx0 - ddx - ddz, wy, cz0 - ddz - ddx, B.EMBER_LANTERN, false);
+    }
+    // the pepper patch, on the forge's open side
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = 5; dz <= 6; dz++) {
+        put(wx + dx, wy - 1, wz + dz, B.FARMLAND, false);
+        put(wx + dx, wy, wz + dz, rng() < 0.6 ? B.PEPPERS_3 : B.PEPPERS_1, false);
+      }
+    }
+  }
+
   buildTower(put, f, rng, entities, get) {
     const { wx, wz, wy, height: H } = f;
     const brick = () => (rng() < 0.12 ? B.CHARRED_STONE : B.SCORCHED_BRICKS);
@@ -680,6 +791,8 @@ export class ScorchGen {
       for (let i = 0; i < f.tall; i++) put(f.wx, f.wy + i, f.wz, i === f.tall - 1 ? B.SMOULDERING_STUMP : B.CHARRED_LOG, false);
     } else if (f.type === 'tower') {
       this.buildTower(put, f, rng, entities, get);
+    } else if (f.type === 'outpost') {
+      this.buildOutpost(put, f, rng, get);
     } else if (f.type === 'vent') {
       // a cinder vent: a squat cone of scorched stone, flecked with charred
       // stone, round a throat of lava open to the sky

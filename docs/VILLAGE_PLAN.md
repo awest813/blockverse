@@ -458,8 +458,23 @@ bed (wheat, carrots, potatoes, beetroot), a shepherd shears the sheep about
 about, they take a loaf of bread or two coins from that chest; three days
 unpaid and they go home. Talk to one for how they're doing; sneak-use one
 twice to let them go. Unlike the machines, they range over the whole place
-and sow as well as reap, and they cost a wage. Still to do: villages
-growing, ash-folk outposts.
+and sow as well as reap, and they cost a wage.
+
+**Done: ash-folk outposts** (Scorchlands generator 5; worlds whose
+Scorchlands were made earlier keep them as they were). About one in a
+hundred-odd chunks of dry, level ground: a yard of trodden ash round a lava
+forge ringed with slag brick, three charred-brick huts with their doorways
+to it, a pepper patch and ember lanterns; no monsters spawn within sixteen
+blocks. Three ash-folk live there (grey-skinned, hooded, ember-eyed,
+fireproof): a forge-smith (ember shards, slag bricks, ember lanterns, and
+dragon-scale boots and helms to a friend; buys iron, gold, coal), a herder
+(ash goat milk, cinder pork, goat horns; buys wool, wheat, bread, hay) and
+a grower (scorch peppers, ember shards, emberblooms; buys seeds, apples,
+carrots, potatoes, buckets). They start Distrusted (−25), and their prices
+swing further with standing than villagers' do; trading and gifts (each
+likes a few Overworld things) warm them, and striking or killing one sets
+them against you. One who dies is replaced three days on. Still to do:
+villages growing.
 
 1. **Villages grow:**
    - A thriving village (high standing, fed, full beds) adds a plot every

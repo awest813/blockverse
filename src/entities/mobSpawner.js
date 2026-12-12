@@ -216,6 +216,7 @@ export class MobSpawner {
       const [wx, wz] = col;
       const y = this.world.surfaceHeight(wx, wz) + 1;
       if (!ok(wx, wz, this.world.getBlockW(wx, y - 1, wz)) || !clear(wx, y, wz)) continue;
+      if (this.dimension === 'scorch' && this.world.gen?.outpostNear?.(wx, wz, 16)) continue;   // (the ash-folk keep their yards clear)
       for (let k = 0; k < n; k++) {
         const ox = k ? Math.round((Math.random() - 0.5) * 4) : 0, oz = k ? Math.round((Math.random() - 0.5) * 4) : 0;
         if (k && (this.world.surfaceHeight(wx + ox, wz + oz) + 1 !== y || !clear(wx + ox, y, wz + oz))) continue;
@@ -379,6 +380,7 @@ export class MobSpawner {
         if (light > 7) continue;
         // nor in a village (on its roofs, in its gardens): its lamps keep the night off
         if (this.dimension !== 'scorch' && inVillage(this.world.gen, wx, wz, 4)) continue;   // (4: across its roads too)
+        if (this.dimension === 'scorch' && this.world.gen?.outpostNear?.(wx, wz, 16)) continue;   // (nor in the ash-folk's yards)
         // deserts breed husks instead of zombies, the snows rimewalkers;
         // swamps have their toads
         let Cls = pickHostile(this.hostileTable());
