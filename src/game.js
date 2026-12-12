@@ -27,6 +27,7 @@ import { FrameFx } from './render/frameFx.js';
 import { PlayerModel } from './render/playerModel.js';
 import { PaintingFx } from './render/paintingFx.js';
 import { StandFx } from './render/standFx.js';
+import { MapView } from './ui/mapView.js';
 import { removePainting } from './world/paintings.js';
 import { ScorchFx } from './render/scorchFx.js';
 import { WeatherFx } from './render/weatherFx.js';
@@ -223,6 +224,7 @@ export class Game {
     this.frameFx = new FrameFx(this.scene, this.world, atlas);
     this.paintingFx = new PaintingFx(this.scene, this.world);
     this.standFx = new StandFx(this.scene, this.world, atlas);
+    this.mapView = new MapView(this.world);
     this.campfireFx = new CampfireFx(this.scene, this.world, atlas, (name, opts) => this.sfx?.play(name, opts));
     this.signFx = new SignFx(this.scene, this.world);
 
@@ -1903,6 +1905,14 @@ export class Game {
     this.frameFx.update(dt, this.player);
     this.paintingFx.update(dt, this.player);
     this.standFx.update(dt, this.player);
+    {
+      const p = this.player, on = p.heldStack()?.id === I.MAP && !this.uiOpen && !p.dead && !this.hud.root.classList.contains('bare');
+      this.mapView.show(on);
+      if (on) {
+        const bed = this.dimension === SCORCH ? null : p.bedPos;
+        this.mapView.update(p, bed, `${Math.floor(p.x)}, ${Math.floor(p.z)} \u00b7 ${this.dimension === SCORCH ? 'the Scorchlands' : BIOME_NAMES[this.world.biomeAt(Math.floor(p.x), Math.floor(p.z))] ?? ''}`);
+      }
+    }
     this.scorchFx?.update(gamePaused ? 0 : dt, this.player, !this.player.headInWater);
     this.signFx.update(dt, this.player);
 

@@ -207,5 +207,6 @@ export const I = {
   HARE_RAW: 449,           // from hares
   HARE_COOKED: 450,
   COMPASS: 451,            // held: which way home is, and how far
+  MAP: 453,                // held: the land round you from above
   CLOCK: 452,              // held: the time of day, and how long till dusk or dawn
 };

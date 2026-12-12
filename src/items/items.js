@@ -143,6 +143,7 @@ item(I.DUSK_SHARD, 'dusk_shard', 'Dusk Shard', {});
 item(I.HARE_RAW, 'hare_raw', 'Raw Hare', { food: 2, sat: 1.2 });
 item(I.HARE_COOKED, 'hare_cooked', 'Roast Hare', { food: 5, sat: 6 });
 item(I.COMPASS, 'compass', 'Compass', { stack: 1 });
+item(I.MAP, 'map', 'Map', { stack: 1 });
 item(I.CLOCK, 'clock', 'Clock', { stack: 1 });
 item(I.SCORCH_PEPPER, 'scorch_pepper', 'Scorch Pepper', { food: 1, sat: 0.6, places: B.PEPPERS_0, warms: 30 });
 item(I.HONEY_BOWL, 'honey_bowl', 'Bowl of Honey', { food: 6, sat: 2.4, stack: 1, returns: I.BOWL, cures: true });
@@ -357,6 +358,7 @@ const USES = new Map([
   [B.FIREFLY_JAR, 'A firefly in a jar: a soft light that stands on a block or hangs under one.'],
   [I.VENISON_RAW, 'From deer, who bolt unless you creep up on them. Better cooked'],
   [I.VENISON_COOKED, 'Lean and rich'],
+  [I.MAP, 'Held, it shows the land round you from above, 128 blocks across with north up: you in the middle, your bed if it\u2019s near'],
   [I.COMPASS, 'Held, it points home (your bed, or where you first woke) and says how far. Its needle spins in the Scorchlands'],
   [I.CLOCK, 'Held, it tells the time, and how long till dusk or dawn'],
   [I.HARE_RAW, 'From hares, if you can catch one: creep up, or use a bow. Better roasted'],
