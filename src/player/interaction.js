@@ -288,6 +288,25 @@ export class Interaction {
     this.resetBreaking();
   }
 
+  // a boat goes on the first open water you look at (or on top of the block aimed at)
+  placeBoat(t) {
+    const p = this.player, d = p.lookDir(), w = this.world;
+    let spot = null;
+    for (let s = 0.3; s <= 5 && !spot; s += 0.1) {
+      const x = p.x + d.x * s, y = p.eyeY + d.y * s, z = p.z + d.z * s;
+      const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z), id = w.getBlockW(bx, by, bz);
+      if (isWater(id) && !isWater(w.getBlockW(bx, by + 1, bz)) && !isSolid(w.getBlockW(bx, by + 1, bz))) spot = [bx + 0.5, by + 1 - 0.1, bz + 0.5];
+      else if (isSolid(id)) break;
+    }
+    if (!spot && t && t.ny === 1 && isSolid(t.id)) spot = [t.x + 0.5, t.y + 1, t.z + 0.5];
+    if (!spot) return false;
+    this.cb.placeBoat?.(spot[0], spot[1], spot[2], p.yaw);
+    if (p.mode !== GAMEMODE_CREATIVE) { p.consumeHeld(1); p.events.dispatchEvent(new CustomEvent('inventory')); }
+    this.cb.playSound('place', { block: 'wood' });
+    this.useCooldown = 0.4;
+    return true;
+  }
+
   useStand(t, held) {
     const p = this.player, w = this.world;
     const st = w.blockEntityAt(t.x, t.y, t.z) ?? { kind: 'stand', armor: [null, null, null, null], held: null };
@@ -905,6 +924,7 @@ export class Interaction {
       return true;
     }
     if (held.id === I.WATERING_CAN) return this.useWateringCan(held, t);
+    if (held.id === I.BOAT) return this.placeBoat(t);
     if (held.id === I.BUCKET || held.id === I.WATER_BUCKET || held.id === I.LAVA_BUCKET || held.id === B.LILY_PAD) {
       return this.useFluidItem(held);
     }

@@ -28,6 +28,7 @@ import { PlayerModel } from './render/playerModel.js';
 import { PaintingFx } from './render/paintingFx.js';
 import { StandFx } from './render/standFx.js';
 import { MapView } from './ui/mapView.js';
+import { Boat } from './entities/boat.js';
 import { removePainting } from './world/paintings.js';
 import { ScorchFx } from './render/scorchFx.js';
 import { WeatherFx } from './render/weatherFx.js';
@@ -279,6 +280,7 @@ export class Game {
 
     this.interaction = new Interaction(this.world, this.player, {
       spawnDrops: (x, y, z, drops) => this.entities.spawnDrops(x, y, z, drops),
+      placeBoat: (x, y, z, yaw) => { const b = new Boat(this.scene, this.world, x, y, z); b.yaw = yaw; this.entities.addMob(b); b.update(0, this.player); },
       openUI: (kind, pos) => {
         if (kind === 'crafting') this.containers.openCrafting();
         else if (kind === 'furnace') this.containers.openFurnace(pos);

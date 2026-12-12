@@ -41,6 +41,7 @@ export class PlayerModel {
     this.box(0.44, 0.44, 0.44, C.skin, this.head, 0, 0.22, 0);
     if (!stand) {
       this.hair = this.box(0.46, 0.14, 0.46, HAIR, this.head, 0, 0.4, 0.01);
+      this.box(0.46, 0.3, 0.06, HAIR, this.head, 0, 0.27, 0.215);   // (down the back of the head)
       this.box(0.07, 0.07, 0.02, 0x1a1a1a, this.head, -0.1, 0.24, -0.225);
       this.box(0.07, 0.07, 0.02, 0x1a1a1a, this.head, 0.1, 0.24, -0.225);
     }

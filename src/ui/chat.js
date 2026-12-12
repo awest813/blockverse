@@ -57,8 +57,8 @@ for (const id of Object.values(I)) {
   if (info) NAME_TO_ID.set(info.name, id);
 }
 
-// blocks by name, for /setblock and /fill (air too)
-const BLOCK_NAMES = new Map([['air', B.AIR]]);
+// blocks by name, for /setblock and /fill (air, water and lava too: pools and moats)
+const BLOCK_NAMES = new Map([['air', B.AIR], ['water', B.WATER], ['lava', B.LAVA]]);
 for (const b of BLOCKS) if (b && b.id !== 0 && !isTechnicalBlock(b.id)) BLOCK_NAMES.set(b.name, b.id);
 const FILL_LIMIT = 32768;
 

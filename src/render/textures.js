@@ -1392,6 +1392,13 @@ tile('dragon_fang', (ctx) => {
   rect(ctx, 3, 1, 3, 2, root);
 });
 // a compass: a brass case, a pale face and a red and white needle
+tile('boat', (ctx) => {
+  const w = [158, 122, 74], d = [110, 82, 46], l = [190, 150, 96];
+  rect(ctx, 1, 7, 14, 2, w); rect(ctx, 1, 7, 14, 1, l);
+  rect(ctx, 2, 9, 12, 2, w); rect(ctx, 3, 11, 10, 2, d); rect(ctx, 4, 13, 8, 1, d);
+  rect(ctx, 0, 6, 2, 2, l); rect(ctx, 14, 6, 2, 2, l);
+  rect(ctx, 5, 2, 1, 7, [106, 74, 42]); rect(ctx, 4, 2, 3, 1, [130, 96, 58]);
+});
 tile('map', (ctx) => {
   rect(ctx, 1, 2, 14, 12, [214, 196, 152]); rect(ctx, 1, 2, 14, 1, [236, 222, 186]); rect(ctx, 1, 13, 14, 1, [170, 150, 110]);
   rect(ctx, 2, 4, 5, 4, [96, 150, 76]); rect(ctx, 8, 7, 6, 5, [70, 110, 180]); rect(ctx, 3, 9, 4, 3, [120, 160, 90]);
