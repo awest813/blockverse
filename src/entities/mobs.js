@@ -324,8 +324,10 @@ export class Zombie extends Mob {
       this.loseTarget();
       // no one to go for: a villager caught out of doors will do (or the watch)
       const prey = this.preyNear(dt);
-      if (prey) { this.goAfter(dt, prey); return; }
       if (this.bashDoor(dt)) return;
+      if (prey) { this.goAfter(dt, prey); return; }
+      // a raider with no one in reach makes for the square
+      if (this.raidTo) { this.state = 'chase'; this.goTo(dt, this.raidTo.x, this.raidTo.y, this.raidTo.z, 3); return; }
       if (!this.seekShade(dt)) super.think(dt, player, playerDist);
       return;
     }
@@ -345,14 +347,16 @@ export class Zombie extends Mob {
   preyNear(dt) {
     this.preyT = (this.preyT ?? Math.random()) - dt;
     const far = (m) => Math.hypot(m.x - this.x, m.z - this.z);
-    if (this.prey && (this.prey.dead || this.prey.dying !== undefined || this.prey.sleeping || far(this.prey) > 14)) this.prey = null;
+    // (a raider hunts the whole village, through its walls and in its beds)
+    const raid = !!this.raid, R = raid ? 40 : 10;
+    if (this.prey && (this.prey.dead || this.prey.dying !== undefined || (this.prey.sleeping && !raid) || far(this.prey) > R + 4)) this.prey = null;
     if (this.preyT > 0) return this.prey;
     this.preyT = 1;
-    let best = null, bd = 10;
+    let best = null, bd = R;
     for (const m of this.fx?.mobs() ?? []) {
-      if ((m.kind !== 'villager' && m.kind !== 'watch') || m.dead || m.dying !== undefined || m.sleeping || Math.abs(m.y - this.y) > 2) continue;
+      if ((m.kind !== 'villager' && m.kind !== 'watch') || m.dead || m.dying !== undefined || (m.sleeping && !raid) || Math.abs(m.y - this.y) > (raid ? 4 : 2)) continue;
       const d = far(m);
-      if (d < bd && this.clearTo(m)) { best = m; bd = d; }
+      if (d < bd && (raid || this.clearTo(m))) { best = m; bd = d; }
     }
     return (this.prey = best);
   }
@@ -361,7 +365,9 @@ export class Zombie extends Mob {
   // hammered at until it gives (ten seconds of it; a door opened or a
   // zombie drawn off starts it over).
   bashDoor(dt) {
-    if ((this.kind !== 'zombie' && this.kind !== 'husk') || this.fx?.game?.difficulty !== 3) { this.bash = null; return false; }
+    // (raiders do it on normal too)
+    const hard = this.fx?.game?.difficulty === 3 || (this.raid && this.fx?.game?.difficulty === 2);
+    if ((this.kind !== 'zombie' && this.kind !== 'husk') || !hard) { this.bash = null; return false; }
     const w = this.world, B0 = this.bash;
     const shut = (c) => DOOR_TOP[w.getBlockW(c.x, c.y, c.z)] !== undefined && !(w.getMetaW(c.x, c.y, c.z) & 4);
     if (B0 && (!shut(B0) || Math.hypot(B0.x + 0.5 - this.x, B0.z + 0.5 - this.z) > 2)) this.bash = null;

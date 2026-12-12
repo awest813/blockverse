@@ -21,7 +21,8 @@ import { coordRng } from '../core/rng.js';
 import { worldClock } from '../core/clock.js';
 import { isRipe, cropFamily, cropTime } from '../world/saplings.js';
 import { TRADES } from '../world/villageTrade.js';
-import { Sheep } from './mobs.js';
+import { Sheep, Zombie, Husk } from './mobs.js';
+import { I } from '../items/itemIds.js';
 import { BED_TOP } from '../blocks/shapes.js';
 
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // (as villages.js: a plot's rot indexes these)
@@ -968,6 +969,93 @@ Watch.prototype.animate = function (dt) {
   }
 };
 
+// ---- raids ----
+
+// Now and then, on a night you're in a village (one of four or more
+// grown-ups), a band of the dead comes in by a road, a captain at its head:
+// the bell rings, and they go for the village's people, beating at doors.
+// Put them all down and the village is in your debt (standing, coins,
+// experience); leave and they go with you, and it's as if they never came.
+const RAID_CHANCE = 0.1;   // of a night
+const raiding = new Map();   // village id -> the raid under way this session
+export class RaidCaptain extends Zombie {
+  constructor(scene, world, x, y, z) {
+    super(scene, world, x, y, z);
+    this.health = 40;
+    this.meleeDamage = 5;
+    this.speed = 1.3; this.fleeSpeed = 3.1;
+    this.group.scale.setScalar(1.12);
+    this.setName('Raid captain');
+  }
+
+  buildModel() {
+    super.buildModel(0x4a7044, 0x6a2a22, 0x2a2622);
+    this.part(0.48, 0.16, 0.48, 0x6a6a72, 0, 1.96, 0);         // a dented helm
+    this.part(0.06, 0.22, 0.06, 0x6a6a72, 0, 2.1, 0);
+    this.part(0.56, 0.3, 0.34, 0x8a5a34, 0, 1.3, 0);           // a rusted breastplate
+  }
+
+  onDeath() {
+    super.onDeath();
+    this.dropFn?.([{ id: I.IRON_INGOT, count: 1 + ((Math.random() * 2) | 0) }]);
+  }
+}
+
+function ringBell(game, v) {
+  const at = { x: v.x + 0.5, y: v.y + 2, z: v.z + 0.5 };
+  for (let k = 0; k < 3; k++) setTimeout(() => game.sfx?.play('bell', { pos: at }), k * 700);
+}
+
+function raidTick(game, v, rec) {
+  const p = game.player, R = raiding.get(v.id);
+  const alive = game.entities.mobs.filter((m) => m.raid === v.id && !m.dead && m.dying === undefined);
+  if (R) {
+    if (alive.length) return;
+    raiding.delete(v.id);
+    delete rec.raid;
+    if (R.slain * 2 < R.n) return;   // (most gone with the dawn, burnt: no one beat them; or left, with you)
+    shiftStanding(game, v, rec, 15);
+    game.entities.spawnDrops(v.x + 0.5, v.y + 1.5, v.z + 0.5, [{ id: I.COIN, count: 6 + R.n * 3 }]);
+    game.gainXp?.(10 + R.n * 2, v.x + 0.5, v.y + 2, v.z + 0.5);
+    game.hud.showLabel(`The raid on ${v.name} is beaten off!`, true);
+    ringBell(game, v);
+    return;
+  }
+  delete rec.raid;   // (one from before a reload, or left behind: over)
+  // a night's roll, once a night, with you in the village
+  if (!game.isNight() || game.difficulty === 0 || outside(v, p.x, p.z) > 0) return;
+  if (worldClock.now - (rec.raidRoll ?? -Infinity) < DAY_LENGTH_SECONDS * 0.6) return;
+  rec.raidRoll = worldClock.now;
+  if (watchSize(rec) === 0 || worldClock.now - (rec.created ?? 0) < DAY_LENGTH_SECONDS || Math.random() >= (game.raidChance ?? RAID_CHANCE)) return;
+  startRaid(game, v, rec);
+}
+
+export function startRaid(game, v, rec) {
+  // in by the road farthest from you
+  const roads = v.pieces.filter((q) => q.kind === 'road');
+  const ends = roads.map((r) => onRoad(v, r, r.len)).filter((c) => c && game.world.isLoaded(c.x, c.z));
+  if (!ends.length) return false;
+  const p = game.player;
+  const from = ends.sort((a, b) => Math.hypot(b.x - p.x, b.z - p.z) - Math.hypot(a.x - p.x, a.z - p.z))[0];
+  const adults = rec.residents.filter((r) => r.alive && !r.kid).length;
+  const n = Math.min(7, 3 + Math.floor(adults / 3));
+  const R = { n: n + 1, slain: 0 };
+  const to = { x: v.x + 0.5, y: v.y + 1, z: v.z + 0.5 };
+  for (let i = 0; i <= n; i++) {
+    const Kind = i === 0 ? RaidCaptain : v.style === 'sand' ? Husk : Zombie;
+    const m = new Kind(game.scene, game.world, from.x + 0.5 + (Math.random() - 0.5) * 2, from.y + 0.05, from.z + 0.5 + (Math.random() - 0.5) * 2);
+    m.raid = v.id; m.raidTo = to; m.countsForCap = false;
+    const die = m.die.bind(m);
+    m.die = () => { if (m.dying === undefined && game.isNight()) R.slain++; die(); };   // (by you or the watch: not the sunrise)
+    game.entities.addMob(m);
+  }
+  raiding.set(v.id, R);
+  rec.raid = { at: worldClock.now, n: R.n };
+  ringBell(game, v);
+  game.hud.showLabel(`A raid on ${v.name}! The dead are coming up the road`, true);
+  return true;
+}
+
 // how many keep watch in v tonight: one, two in a village of eight or more
 // grown-ups (none in a village of fewer than four)
 function watchSize(rec) {
@@ -1051,6 +1139,7 @@ export function tickVillagers(game, dt) {
       if (act === 'sleep') m.lieDown();
     }
     tendFlocks(game, v, rec, sheep);
+    raidTick(game, v, rec);
     // the night watch comes out on the square
     if (game.isNight()) {
       const on = watch.filter((m) => m.village.id === v.id && m.dying === undefined).length;

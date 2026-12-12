@@ -105,7 +105,7 @@ export class MobSpawner {
       const d = Math.hypot(m.x - player.x, m.y - player.y, m.z - player.z);
       // a dungeon boss waits longer, and only goes once you're well away (its
       // cage summons it again, at full strength, when you come back)
-      if (this.difficulty === 0 || (m.boss ? d > 64 : d > 48 && Math.random() < 0.15)) m.kill();
+      if (this.difficulty === 0 || (m.boss ? d > 64 : d > 48 && !m.raid && Math.random() < 0.15)) m.kill();   // (a raid's put away with its village)
     }
 
     const cap = this.difficulty === 3 ? HOSTILE_CAP + 4 : this.difficulty === 1 ? HOSTILE_CAP - 3 : HOSTILE_CAP;

@@ -414,7 +414,15 @@ bed left empty three days takes a newcomer, a grown-up with a free job (one
 a day at most, and not while the village distrusts you); a villager who
 sees a monster close by runs home (and stays in a while); on hard, a zombie
 at a shut door with villagers behind it beats the door down in about ten
-seconds. Still to do: raids and the bell.
+seconds. Raids: on one night in ten that you're in a village (one with a
+watch, a day old or more), the bell rings and a band of the dead (three to
+seven, husks in the desert) comes up the road farthest from you behind a
+raid captain (tougher, helmed, drops iron). Raiders hunt the village's
+people through walls and in their beds and beat at doors on normal as well
+as hard. Put most of them down by dawn (you or the watch) and the village
+pays: +15 standing, coins at the well, experience. Leave and the raid goes
+with you. Still to do: a bell block on the square (the bell is only a
+sound for now).
 
 1. **Night:**
    - Surface monster spawns are blocked inside the village's lit bounds:

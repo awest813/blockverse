@@ -426,6 +426,12 @@ export class Sfx {
         this.noise({ freq: 900, q: 0.4, dur: 1.2, gain: 0.16, type: 'bandpass', pitchDrop: 300 });
         this.noise({ freq: 200, q: 0.5, dur: 1.2, gain: 0.12, type: 'lowpass' });
         break;
+      case 'bell':       // the village bell: a struck bronze note, ringing on
+        this.tone({ freq: 523 * detune, dur: 1.6, gain: 0.14, type: 'sine' });
+        this.tone({ freq: 1250 * detune, dur: 0.9, gain: 0.05, type: 'sine' });
+        this.tone({ freq: 1568 * detune, dur: 0.5, gain: 0.03, type: 'triangle' });
+        this.noise({ freq: 2400, q: 3, dur: 0.05, gain: 0.08 });
+        break;
       case 'clang':      // steel on a shield
         this.tone({ freq: 880 * detune, endFreq: 820, dur: 0.25, gain: 0.12, type: 'square' });
         this.tone({ freq: 1320 * detune, dur: 0.18, gain: 0.06, type: 'triangle' });
