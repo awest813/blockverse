@@ -2269,6 +2269,8 @@ export class Game {
       mode: this.player.mode,   // the world list shows it (after /gamemode too)
       playerData: this.player.serialize(this.containers.heldStacks()),
       drops: this.entities.savedDrops(),
+      // water and lava still running when you left keep running when you're back
+      fluidsByDim: { ...(this.worldMeta.fluidsByDim ?? {}), [this.dimension]: this.blockUpdates?.fluids.pending() ?? this.worldMeta.fluidsByDim?.[this.dimension] ?? [] },
       lastPlayed: Date.now(),
     });
     const done = this.store.saveWorld(this.worldMeta, [...loaded, ...evicted], this.dimension).then(() => {

@@ -2,7 +2,7 @@
 // furnace, and the creative item palette. Handles cursor stack drag logic,
 // right-click split, shift-click quick move, and tooltips.
 
-import { RUNES, runesOf, runeLabel, keenBonus } from '../items/runes.js';
+import { RUNES, runesOf, runeLabel, keenBonus, mergeRunes } from '../items/runes.js';
 import { itemInfo, maxStack, makeStack, WEAPON_STATS, itemUse } from '../items/items.js';
 import { matchRecipe, SMELTING, SMELT_TIME, RECIPES, recipeSize, recipeCells, recipeNeeds, recipeAvailability, CRAFT_REMAINDER, MELT_DOWN } from '../items/recipes.js';
 import { furnaceState } from '../items/furnace.js';
@@ -1222,7 +1222,8 @@ export class Containers {
     const info = itemInfo(items[0].id);
     const max = info?.tool?.durability ?? info?.armor?.durability ?? info?.bow?.durability;
     if (!max || info?.tool?.class === 'watering') return null;   // (water isn't wear)
-    return { id: items[0].id, count: 1, dur: Math.min(max, items[0].dur + items[1].dur + Math.floor(max * 0.05)) };
+    const runes = mergeRunes(items[0], items[1]);   // (their runes come through the mending)
+    return { id: items[0].id, count: 1, dur: Math.min(max, items[0].dur + items[1].dur + Math.floor(max * 0.05)), ...(runes ? { runes } : {}) };
   }
 
   beRef(st, field) {

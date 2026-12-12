@@ -326,7 +326,7 @@ function tickCollector(game, x, y, z) {
   for (const d of game.entities.drops) {
     if (d.dead || d.pickupDelay > 0.2) continue;
     if (Math.hypot(d.x - x - 0.5, d.z - z - 0.5) > REACH || Math.abs(d.y - y - 0.5) > 2.5) continue;
-    const left = store(w, chest, { id: d.id, count: d.count, dur: d.dur });
+    const left = store(w, chest, { id: d.id, count: d.count, dur: d.dur, ...(d.runes ? { runes: d.runes } : {}) });
     if (left === d.count) continue;   // chest full
     took = true;
     if (left > 0) d.count = left;

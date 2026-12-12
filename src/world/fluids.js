@@ -16,15 +16,17 @@
 //
 // Running water washes plants, torches and the like away (dropping them);
 // lava burns them. Water meeting lava sets it: a lava source to obsidian,
-// running lava to cobblestone.
+// running lava to cobblestone. Lava sets what burns beside it alight.
 
 import { B, BLOCKS, blockInfo, R_CROSS, R_TORCH } from '../blocks/blocks.js';
+import { flammability, lightFire } from './fire.js';
 
 export const SOURCE = 0, FALLING = 8;
 const WATER_DELAY = 0.25, LAVA_DELAY = 1.5;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const N6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-const PER_FRAME = 300;   // cells looked at a frame at most (the rest wait)
+const PER_FRAME = 300;
+const MAX_SAVED = 4000;   // settling cells kept in a save at most   // cells looked at a frame at most (the rest wait)
 
 // the fluid a block counts as (kelp and seagrass stand in water), or 0
 export function fluidOf(id) {
@@ -94,6 +96,18 @@ export class Fluids {
     this.queue = [];          // [due, x, y, z] in order of due time (two delays: kept as two queues)
     this.lavaQueue = [];
     this.queued = new Set();
+    // cells still settling when the world was saved (or whose chunk went out
+    // of reach mid-flow): looked at again once their chunk is loaded
+    const saved = game.worldMeta?.fluidsByDim?.[game.dimension];
+    this.restore = Array.isArray(saved) ? saved.filter((c) => Array.isArray(c) && c.length === 3 && c.every(Number.isInteger)).slice(0, MAX_SAVED) : [];
+    this.restoreFor = 120;   // seconds to wait for their chunks before letting them go
+  }
+
+  // what's still settling, for the save
+  pending() {
+    const cells = [...this.restore];
+    for (const q of [this.queue, this.lavaQueue]) for (const [, x, y, z] of q) cells.push([x, y, z]);
+    return cells.slice(0, MAX_SAVED);
   }
 
   get world() { return this.game.world; }
@@ -127,6 +141,13 @@ export class Fluids {
 
   update(dt) {
     this.t += dt;
+    if (this.restore.length && (this.restoreFor -= dt) > 0 && (this.t % 1) < dt) {
+      this.restore = this.restore.filter(([x, y, z]) => {
+        if (!this.world.isLoaded(x, z)) return true;
+        this.poke(x, y, z);
+        return false;
+      });
+    } else if (this.restoreFor <= 0) this.restore = [];
     let n = 0;
     for (const q of [this.queue, this.lavaQueue]) {
       let i = 0;
@@ -140,6 +161,17 @@ export class Fluids {
     }
   }
 
+  // an empty spot above or beside lava, next to something that burns, catches
+  kindle(x, y, z) {
+    const w = this.world;
+    for (const [dx, dy, dz] of N6) {
+      if (dy < 0) continue;
+      const ax = x + dx, ay = y + dy, az = z + dz;
+      if (w.getBlockW(ax, ay, az) !== B.AIR) continue;
+      if (N6.some(([ex, ey, ez]) => flammability(w.getBlockW(ax + ex, ay + ey, az + ez)) > 0)) { lightFire(w, ax, ay, az); return; }
+    }
+  }
+
   // what's in the way flows aside: water drops what it washes off, lava burns it
   flowInto(x, y, z, fluid, level) {
     const w = this.world, here = w.getBlockW(x, y, z);
@@ -149,13 +181,21 @@ export class Fluids {
   }
 
   tick(x, y, z) {
-    const w = this.world, id = w.getBlockW(x, y, z), fluid = fluidOf(id);
+    const w = this.world;
+    // (a chunk unloaded mid-flow: pick it up again when it's back)
+    if (!w.isLoaded(x, z)) {
+      if (this.restore.length < MAX_SAVED) { this.restore.push([x, y, z]); this.restoreFor = Math.max(this.restoreFor, 120); }
+      return;
+    }
+    const id = w.getBlockW(x, y, z), fluid = fluidOf(id);
     if (!fluid) return;
     // meeting the other fluid sets one of them (and that's all this cell does)
     fluidContact(w, x, y, z, this.fizz);
     if (w.getBlockW(x, y, z) !== id) return;
     const { step } = this.reach(fluid);
     const same = (nid) => fluidOf(nid) === fluid;
+    // lava sets light to what burns beside it (with fire spread on)
+    if (fluid === B.LAVA && this.game.settings?.fireSpread !== false && Math.random() < 0.3) this.kindle(x, y, z);
     let level = fluidLevel(w, x, y, z, id);
 
     // running fluid: is it still fed, and from how near?

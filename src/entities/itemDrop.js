@@ -91,7 +91,7 @@ export class ItemDrop {
       const distSq = dx * dx + dy * dy + dz * dz;
       if (distSq < 1.1) {
         const leftover = this.dur !== undefined
-          ? player.giveStack({ id: this.id, count: this.count, dur: this.dur })
+          ? player.giveStack({ id: this.id, count: this.count, dur: this.dur, ...(this.runes ? { runes: this.runes } : {}) })
           : player.give(this.id, this.count);
         if (leftover === 0) {
           this.kill();

@@ -89,6 +89,7 @@ export class EntityManager {
         Math.cos(a) * s, 2.2 + Math.random(), Math.sin(a) * s,
         d.dur,
       ));
+      if (d.runes) this.drops[this.drops.length - 1].runes = d.runes;   // (an etched item stays etched)
       if (owned) this.drops[this.drops.length - 1].owned = true;
     }
   }
@@ -104,7 +105,7 @@ export class EntityManager {
   savedDrops() {
     // (ones still waiting for their chunk to load are kept too)
     return [...this.drops.filter((d) => !d.dead).map((d) => ({
-      id: d.id, count: d.count, dur: d.dur, x: d.x, y: d.y, z: d.z, age: d.age, ...(d.owned ? { owned: true } : {}),
+      id: d.id, count: d.count, dur: d.dur, x: d.x, y: d.y, z: d.z, age: d.age, ...(d.owned ? { owned: true } : {}), ...(d.runes ? { runes: d.runes } : {}),
     })), ...(this.pendingDrops ?? [])].slice(-200);
   }
 
@@ -119,6 +120,7 @@ export class EntityManager {
         const d = new ItemDrop(this.scene, this.world, s.id, s.count, s.x, s.y, s.z, 0, 0, 0, s.dur);
         d.age = s.age ?? 0;
         d.pickupDelay = 0;
+        if (s.runes && typeof s.runes === 'object') d.runes = s.runes;
         if (s.owned) d.owned = true;
         this.drops.push(d);
         return false;

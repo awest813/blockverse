@@ -77,6 +77,15 @@ export function offersFor(stack, shelves, seed) {
   });
 }
 
+// two items mended into one keep the runes of both (the stronger of each;
+// the two strongest if that's more than an item takes), or none: undefined
+export function mergeRunes(a, b) {
+  const all = {};
+  for (const [k, t] of [...runesOf(a), ...runesOf(b)]) all[k] = Math.max(all[k] ?? 0, Math.min(MAX_TIER, t));
+  const keep = Object.entries(all).sort((p, q) => q[1] - p[1]).slice(0, MAX_RUNES);
+  return keep.length ? Object.fromEntries(keep) : undefined;
+}
+
 export function etch(stack, offer) {
   stack.runes = { ...(stack.runes ?? {}), [offer.key]: offer.tier };
 }
