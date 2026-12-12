@@ -293,7 +293,8 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Building set: birch and spruce doors (each its own look; villages use their wood's)
 - [x] Compass (distance and bearing to your bed or spawn) and clock (time, minutes to dusk or dawn), read out while held
 - [x] Item frames: show an item on a wall, turn it in eighths; a gauge reads the turn
-- [ ] Maps; armour stands, paintings; third-person view
+- [x] Third-person view (F5: behind, in front), with a player model that wears your armour, holds your item, walks, sneaks and rides
+- [ ] Maps; armour stands, paintings
 - [x] Crops, saplings, hives and kept animals catch up when a chunk loads (up to two days)
 - [x] Furnaces catch up while away (up to two days, as crops do): fuel fed in as needed, stopping when fuel, input or output room runs out
 - [x] Papercuts, part one: chest Sort and Stash (puts away what's already in it, not your hotbar); /setblock and /fill (hollow, outline, keep, replace; 32,768 blocks at most)

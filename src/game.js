@@ -24,6 +24,7 @@ import { tickRandomGrowth } from './world/randomTicks.js';
 import { tickFires } from './world/fire.js';
 import { CampfireFx } from './render/campfireFx.js';
 import { FrameFx } from './render/frameFx.js';
+import { PlayerModel } from './render/playerModel.js';
 import { ScorchFx } from './render/scorchFx.js';
 import { WeatherFx } from './render/weatherFx.js';
 import { SignFx } from './render/signFx.js';
@@ -185,6 +186,8 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.08, 800);
     this.scene.add(this.camera);   // so the held-item view model (a camera child) renders
     this.viewModel = new ViewModel(this.camera);
+    this.playerModel = new PlayerModel(this.scene, atlas);
+    this.viewMode = 0;   // 0 first person, 1 from behind, 2 from in front (F5)
 
     // which side of the portal: the overworld or the Scorchlands (one at a time)
     this.dimension = dimensionOf(worldMeta);
@@ -872,6 +875,11 @@ export class Game {
       if (input.is(code, 'debug')) {
         e.preventDefault();
         this.hud.toggleDebug();
+        return true;
+      }
+      if (input.is(code, 'view') && !e.repeat) {
+        e.preventDefault();
+        this.viewMode = (this.viewMode + 1) % 3;
         return true;
       }
       if (input.is(code, 'hideHud')) {
@@ -1895,6 +1903,7 @@ export class Game {
     this.camera.rotation.set(0, 0, 0, 'YXZ');
     this.camera.rotateY(this.player.yaw);
     this.camera.rotateX(this.player.pitch);
+    if (this.viewMode && !this.player.dead) this.thirdPersonCamera();
     // the hurt flinch: a quick roll that settles (off with view bobbing, and
     // so for anyone who asked their system for less motion)
     if (this._flinch > 0) {
@@ -1944,10 +1953,33 @@ export class Game {
     }
   }
 
+  // F5's views: the camera pulled back behind the player (or out in front,
+  // looking back at them), drawn in short of any block in the way
+  thirdPersonCamera() {
+    const p = this.player, d = p.lookDir(), sign = this.viewMode === 1 ? -1 : 1;
+    const ex = p.x, ey = p.eyeY, ez = p.z;
+    let dist = 4;
+    for (let t = 0.2; t <= 4; t += 0.1) {
+      const id = this.world.getBlockW(Math.floor(ex + d.x * t * sign), Math.floor(ey + d.y * t * sign), Math.floor(ez + d.z * t * sign));
+      if (isSolid(id) && blockInfo(id).opacity > 0) { dist = Math.max(0.3, t - 0.3); break; }
+    }
+    this.camera.position.set(ex + d.x * dist * sign, ey + d.y * dist * sign, ez + d.z * dist * sign);
+    if (this.viewMode === 2) {
+      this.camera.rotation.set(0, 0, 0, 'YXZ');
+      this.camera.rotateY(p.yaw + Math.PI);
+      this.camera.rotateX(-p.pitch);
+    }
+  }
+
   updateViewModel(dt, paused) {
     const p = this.player;
     const x = Math.floor(p.x), y = Math.floor(p.eyeY), z = Math.floor(p.z);
     const light = this.world.lightAt(x, y, z) || 0;
+    this.playerModel.update(paused ? 0 : dt, p, {
+      visible: this.viewMode !== 0 && !p.dead,
+      swinging: !paused && !!this.interaction.breakTarget && this.input.mouseDown(0),
+      light: this.world.lightAt(p.x, p.y + 1, p.z) || 0,
+    });
     this.viewModel.update(paused ? 0 : dt, {
       held: p.heldStack()?.id ?? 0,
       draw: this.interaction.bowCharge,
@@ -1957,7 +1989,7 @@ export class Game {
       speed: Math.hypot(p.vx, p.vz),
       onGround: p.onGround && !p.flying,
       light,
-      visible: !p.dead && !this.hud.root.classList.contains('bare'),
+      visible: !p.dead && this.viewMode === 0 && !this.hud.root.classList.contains('bare'),
       chest: (p.armor[1] && itemInfo(p.armor[1].id)?.armor?.material) ?? null,
     });
   }
@@ -2239,6 +2271,7 @@ export class Game {
       () => this.touch?.dispose(),
       () => this.viewModel?.dispose(),
       () => this.campfireFx?.dispose(),
+      () => this.playerModel?.dispose(),
       () => this.frameFx?.dispose(),
       () => this.scorchFx?.dispose(),
       () => this.weatherFx?.dispose(),

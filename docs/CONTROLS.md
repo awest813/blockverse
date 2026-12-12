@@ -89,6 +89,7 @@ Touch controls appear automatically on the first touch.
 | T or / | Open chat (/ pre-fills a command) |
 | F1 | Hide the HUD |
 | F3 | Debug overlay |
+| F5 | Change view (first person / from behind / from in front) |
 
 ### Recipe book
 

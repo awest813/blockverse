@@ -209,6 +209,7 @@ A second dimension, under a night that never ends: a burnt forest of charred tre
 | **F1** | Hide HUD |
 | **F2** | Save a screenshot |
 | **F3** | Debug overlay |
+| **F5** | Change view: first person, from behind, from in front (you in your armour, holding what you hold) |
 | **Esc** | Pause |
 
 All keys can be rebound in **Settings → Controls**. **Gamepads** and **touch screens** are supported too (menus and inventories included). Full details in [docs/CONTROLS.md](docs/CONTROLS.md).

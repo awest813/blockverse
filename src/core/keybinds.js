@@ -17,6 +17,7 @@ export const ACTIONS = [
   { id: 'command', label: 'Open command', def: 'Slash', group: 'Interface' },
   { id: 'hideHud', label: 'Hide HUD', def: 'F1', group: 'Interface' },
   { id: 'debug', label: 'Debug overlay', def: 'F3', group: 'Interface' },
+  { id: 'view', label: 'Change view (first / third person)', def: 'F5', group: 'Interface' },
   { id: 'screenshot', label: 'Screenshot', def: 'F2', group: 'Interface' },
 ];
 
