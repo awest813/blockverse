@@ -211,29 +211,57 @@ tile('ladder', (ctx) => {
   for (const y of [2, 6, 10, 14]) { rect(ctx, 4, y, 8, 2, rung); rect(ctx, 4, y, 8, 1, hi); }
 });
 
-function doorHalf(ctx, rng, upper) {
-  planks(ctx, rng, P.woodOak);
-  const frame = P.woodOakD;
+// door halves and items, by wood: colours and a window/panel pattern each
+const DOOR_WOODS = {
+  oak: { w: P.woodOak, d: P.woodOakD, l: P.woodOakL, pl: P.woodOak, look: 'oak' },
+  birch: { w: [206, 190, 150], d: [150, 134, 100], l: [228, 214, 178], pl: [206, 190, 150], look: 'birch' },
+  spruce: { w: [112, 84, 50], d: [74, 52, 30], l: [138, 106, 66], pl: [112, 84, 50], look: 'spruce' },
+};
+function doorHalf(ctx, rng, upper, k) {
+  const c = DOOR_WOODS[k], frame = c.d;
+  planks(ctx, rng, c.pl);
   rect(ctx, 0, 0, 16, 1, frame); rect(ctx, 0, 15, 16, 1, frame);
   rect(ctx, 0, 0, 1, 16, frame); rect(ctx, 15, 0, 1, 16, frame);
-  if (upper) {
-    // two little windows
-    ctx.clearRect(3, 3, 4, 6); ctx.clearRect(9, 3, 4, 6);
-    rect(ctx, 7, 3, 2, 6, frame);
+  if (c.look === 'oak') {
+    if (upper) {
+      // two little windows
+      ctx.clearRect(3, 3, 4, 6); ctx.clearRect(9, 3, 4, 6);
+      rect(ctx, 7, 3, 2, 6, frame);
+    } else {
+      rect(ctx, 3, 3, 10, 1, frame); rect(ctx, 3, 12, 10, 1, frame);
+      rect(ctx, 12, 1, 2, 2, [70, 70, 76]);   // handle
+    }
+  } else if (c.look === 'birch') {
+    if (upper) {
+      // a tall window of four panes
+      ctx.clearRect(3, 2, 10, 11);
+      rect(ctx, 7, 2, 2, 11, frame); rect(ctx, 3, 7, 10, 1, frame);
+    } else {
+      ctx.clearRect(3, 4, 10, 4);
+      rect(ctx, 7, 4, 2, 4, frame);
+      rect(ctx, 3, 10, 10, 1, frame);
+      rect(ctx, 12, 1, 2, 2, [70, 70, 76]);
+    }
   } else {
-    rect(ctx, 3, 3, 10, 1, frame); rect(ctx, 3, 12, 10, 1, frame);
-    rect(ctx, 12, 1, 2, 2, [70, 70, 76]);   // handle
+    // spruce: solid, iron-banded, a slit to look out of
+    for (const y of [4, 12]) { rect(ctx, 1, y, 14, 2, [64, 62, 66]); rect(ctx, 1, y, 14, 1, [92, 90, 96]); }
+    if (upper) ctx.clearRect(6, 7, 4, 3);
+    else rect(ctx, 12, 1, 2, 2, [120, 118, 124]);
   }
 }
-tile('oak_door_lower', (ctx, rng) => doorHalf(ctx, rng, false));
-tile('oak_door_upper', (ctx, rng) => doorHalf(ctx, rng, true));
-tile('oak_door_item', (ctx, rng) => {
-  const d = P.woodOakD, w = P.woodOak, l = P.woodOakL;
-  rect(ctx, 4, 0, 8, 16, w); rect(ctx, 4, 0, 1, 16, l);
-  rect(ctx, 4, 0, 8, 1, d); rect(ctx, 4, 15, 8, 1, d); rect(ctx, 11, 0, 1, 16, d);
-  ctx.clearRect(6, 2, 4, 4); rect(ctx, 6, 7, 4, 1, d);
-  rect(ctx, 9, 9, 1, 2, [70, 70, 76]);
-});
+for (const k of Object.keys(DOOR_WOODS)) {
+  tile(`${k}_door_lower`, (ctx, rng) => doorHalf(ctx, rng, false, k));
+  tile(`${k}_door_upper`, (ctx, rng) => doorHalf(ctx, rng, true, k));
+  tile(`${k}_door_item`, (ctx) => {
+    const { d, w, l, look } = DOOR_WOODS[k];
+    rect(ctx, 4, 0, 8, 16, w); rect(ctx, 4, 0, 1, 16, l);
+    rect(ctx, 4, 0, 8, 1, d); rect(ctx, 4, 15, 8, 1, d); rect(ctx, 11, 0, 1, 16, d);
+    if (look === 'oak') { ctx.clearRect(6, 2, 4, 4); rect(ctx, 6, 7, 4, 1, d); }
+    else if (look === 'birch') { ctx.clearRect(6, 2, 4, 5); rect(ctx, 6, 4, 4, 1, d); rect(ctx, 6, 10, 4, 1, d); }
+    else { for (const y of [3, 12]) rect(ctx, 5, y, 6, 1, [70, 68, 72]); ctx.clearRect(7, 5, 2, 1); }
+    rect(ctx, 9, 9, 1, 2, [70, 70, 76]);
+  });
+}
 // a trapdoor: planks in a frame, two slots to see through, iron hinges
 tile('oak_trapdoor', (ctx, rng) => {
   planks(ctx, rng, P.woodOak);

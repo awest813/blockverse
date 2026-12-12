@@ -13,7 +13,7 @@
 
 import * as THREE from 'three';
 import { Mob } from './mob.js';
-import { B } from '../blocks/blocks.js';
+import { B, DOOR_TOP } from '../blocks/blocks.js';
 import { villageIn, plotFrame, mixedSeed, REGION } from '../world/villages.js';
 import { CHUNK_X, DAY_LENGTH_SECONDS } from '../core/constants.js';
 import { coordRng } from '../core/rng.js';
@@ -550,7 +550,7 @@ export class Villager extends Mob {
   // shutting it (the player, a sheep, a neighbour)
   door(c, open, force = false) {
     const w = this.world, id = w.getBlockW(c.x, c.y, c.z);
-    if (id !== B.OAK_DOOR && id !== B.OAK_FENCE_GATE) return true;
+    if (DOOR_TOP[id] === undefined && id !== B.OAK_FENCE_GATE) return true;
     const meta = w.getMetaW(c.x, c.y, c.z);
     if (!!(meta & 4) === open) return true;
     const inWay = (x, y, z, hw, h) => Math.abs(x - (c.x + 0.5)) < 0.5 + hw && Math.abs(z - (c.z + 0.5)) < 0.5 + hw && y < c.y + 2 && y + h > c.y;
@@ -558,7 +558,7 @@ export class Villager extends Mob {
     if (!open && inWay(p.x, p.y, p.z, 0.3, 1.8)) return false;
     if (!open && this.fx.mobs().some((m) => (m !== this || !force) && !m.dead && inWay(m.x, m.y, m.z, m.w / 2, m.h))) return false;
     w.setBlock(c.x, c.y, c.z, id, meta ^ 4);
-    if (id === B.OAK_DOOR && w.getBlockW(c.x, c.y + 1, c.z) === B.OAK_DOOR_TOP) w.setBlock(c.x, c.y + 1, c.z, B.OAK_DOOR_TOP, meta ^ 4);
+    if (DOOR_TOP[id] !== undefined && w.getBlockW(c.x, c.y + 1, c.z) === DOOR_TOP[id]) w.setBlock(c.x, c.y + 1, c.z, DOOR_TOP[id], meta ^ 4);
     this.fx.sound?.('door', { open, pos: this, vol: 0.6 });
     return true;
   }

@@ -12,7 +12,7 @@
 // and no monsters prowling near. Happy animals give wool, eggs and milk
 // sooner and their young grow faster; miserable ones won't breed.
 
-import { B, BLOCKS, R_SHAPE, isSolid, isWater } from '../blocks/blocks.js';
+import { B, BLOCKS, R_SHAPE, isSolid, isWater, DOOR_IDS, isDoor } from '../blocks/blocks.js';
 import { worldBoxes } from '../blocks/shapes.js';
 import { worldClock } from '../core/clock.js';
 import { newFrame } from './pathing.js';
@@ -26,7 +26,7 @@ const ROOF = 8;            // how high a roof may be and still shelter
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // what a rancher builds: a pen needs at least one of these in its bounds
 // (a cow in a hollow of the hills isn't anyone's)
-const BUILT = new Set([B.OAK_FENCE, B.BIRCH_FENCE, B.SPRUCE_FENCE, B.OAK_FENCE_GATE, B.TROUGH, B.OAK_DOOR, B.OAK_DOOR_TOP]);
+const BUILT = new Set([B.OAK_FENCE, B.BIRCH_FENCE, B.SPRUCE_FENCE, B.OAK_FENCE_GATE, B.TROUGH, ...DOOR_IDS]);
 const SPAN = 1 << 20;
 const cellKey = (x, z) => x * SPAN + z;
 
@@ -35,7 +35,7 @@ function top(world, x, y, z) {
   const id = world.getBlockW(x, y, z);
   if (!isSolid(id)) return 0;
   if (BLOCKS[id].render !== R_SHAPE) return 1;
-  if ((id === B.OAK_DOOR || id === B.OAK_DOOR_TOP) && (world.getMetaW(x, y, z) & 4)) return 0;   // an open door: a way out
+  if (isDoor(id) && (world.getMetaW(x, y, z) & 4)) return 0;   // an open door: a way out
   let t = 0;
   for (const b of worldBoxes(world, x, y, z, id, true)) t = Math.max(t, b[4]);
   return t;

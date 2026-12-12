@@ -203,6 +203,7 @@ export const B = {
   COBBLE_WALL: 227,
   BIRCH_STAIRS: 228, BIRCH_SLAB: 229, SPRUCE_STAIRS: 230, SPRUCE_SLAB: 231,
   BIRCH_FENCE: 232, SPRUCE_FENCE: 233,
+  BIRCH_DOOR: 234, BIRCH_DOOR_TOP: 235, SPRUCE_DOOR: 236, SPRUCE_DOOR_TOP: 237,
 };
 
 // Tool classes
@@ -539,6 +540,11 @@ reg(def(B.LADDER, 'ladder', 'Ladder', {
 const door = { render: R_SHAPE, shape: 'door', opacity: 0, hardness: 3, tool: TOOL_AXE, sound: 'wood', icon: 'oak_door_item' };
 reg(def(B.OAK_DOOR, 'oak_door', 'Oak Door', { ...door, textures: { top: 'oak_planks', bottom: 'oak_planks', side: 'oak_door_lower' } }));
 reg(def(B.OAK_DOOR_TOP, 'oak_door_top', 'Oak Door', { ...door, drop: null, textures: { top: 'oak_planks', bottom: 'oak_planks', side: 'oak_door_upper' } }));
+for (const wood of ['birch', 'spruce']) {
+  const W = wood.toUpperCase(), name = wood[0].toUpperCase() + wood.slice(1) + ' Door', pl = `${wood}_planks`;
+  reg(def(B[`${W}_DOOR`], `${wood}_door`, name, { ...door, icon: `${wood}_door_item`, textures: { top: pl, bottom: pl, side: `${wood}_door_lower` } }));
+  reg(def(B[`${W}_DOOR_TOP`], `${wood}_door_top`, name, { ...door, drop: null, icon: `${wood}_door_item`, textures: { top: pl, bottom: pl, side: `${wood}_door_upper` } }));
+}
 reg(def(B.OAK_FENCE, 'oak_fence', 'Oak Fence', {
   render: R_SHAPE, shape: 'fence', opacity: 0, hardness: 2, tool: TOOL_AXE, sound: 'wood', textures: 'oak_planks', icon: 'oak_fence_item',
 }));
@@ -751,11 +757,16 @@ export function isSolid(id) {
 export function isTechnicalBlock(id) {
   return id === B.FURNACE_LIT || id === B.WATER || id === B.LAVA || (id >= B.WHEAT_0 && id <= B.WHEAT_3) ||
     (id >= B.CARROTS_0 && id <= B.POTATOES_3) || (id >= B.BEETROOTS_0 && id <= B.PEPPERS_3) || (id >= B.BERRY_BUSH_0 && id <= B.RICE_3 && id !== B.BERRY_BUSH_3) || (id >= B.MELON_STEM_0 && id <= B.MELON_STEM_3) ||
-    id === B.CAMPFIRE_OFF || id === B.SIGNAL_WIRE_ON || id === B.SIGNAL_LAMP_ON || id === B.PUSHER_HEAD || id === B.OAK_DOOR_TOP || id === B.FIRE || id === B.COCONUT || id === B.EMBER_PORTAL;
+    id === B.CAMPFIRE_OFF || id === B.SIGNAL_WIRE_ON || id === B.SIGNAL_LAMP_ON || id === B.PUSHER_HEAD || DOOR_BOTTOM[id] !== undefined || id === B.FIRE || id === B.COCONUT || id === B.EMBER_PORTAL;
 }
 
 // every fence (they join each other, hold leads and pen animals)
 export const FENCES = new Set([B.OAK_FENCE, B.BIRCH_FENCE, B.SPRUCE_FENCE]);
+// doors: each lower half (the item) and its top half
+export const DOOR_TOP = { [B.OAK_DOOR]: B.OAK_DOOR_TOP, [B.BIRCH_DOOR]: B.BIRCH_DOOR_TOP, [B.SPRUCE_DOOR]: B.SPRUCE_DOOR_TOP };
+export const DOOR_BOTTOM = Object.fromEntries(Object.entries(DOOR_TOP).map(([b, t]) => [t, +b]));
+export const DOOR_IDS = [...Object.keys(DOOR_TOP), ...Object.keys(DOOR_BOTTOM)].map(Number);
+export const isDoor = (id) => DOOR_TOP[id] !== undefined || DOOR_BOTTOM[id] !== undefined;
 
 export function isWater(id) {
   return id === B.WATER || (BLOCKS[id]?.waterlogged ?? false);

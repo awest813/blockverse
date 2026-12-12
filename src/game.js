@@ -56,7 +56,7 @@ import { tickRanch } from './world/ranch.js';
 import { checkPortalsNear, forgetPortal, rememberPortal, nearestPortal, portalAt, buildPortal, standSpot } from './world/portal.js';
 import { LAVA_LEVEL } from './world/scorchgen.js';
 import { DAY_LENGTH_SECONDS, GAMEMODE_CREATIVE, GAMEMODE_SURVIVAL, SEA_LEVEL } from './core/constants.js';
-import { B, isWater, isSolid, R_CROSS } from './blocks/blocks.js';
+import { B, isWater, isSolid, R_CROSS, DOOR_TOP, DOOR_BOTTOM } from './blocks/blocks.js';
 import { raycastBlocks } from './world/raycast.js';
 import { isLowEndDevice, isChromeOS } from './ui/display.js';
 import { Music } from './audio/music.js';
@@ -1193,7 +1193,7 @@ export class Game {
     if (!t) return;
     let id = t.id === B.FURNACE_LIT ? B.FURNACE : t.id;
     if (cropFamily(id)) id = cropFamily(id)[2];   // crops pick their seed (or carrot / potato)
-    else if (id === B.OAK_DOOR_TOP) id = B.OAK_DOOR;
+    else if (DOOR_BOTTOM[id] !== undefined) id = DOOR_BOTTOM[id];
     else if (id === B.COCONUT) id = I.COCONUT;   // a hanging coconut picks the nut
     else if (!isBlockItem(id) || id === B.WATER || id === B.LAVA || id === B.FIRE) return;
     const p = this.player;
@@ -1393,8 +1393,8 @@ export class Game {
           // kelp and seagrass leave their water behind
           this.world.setBlock(bx, by, bz, blockInfo(id).waterlogged ? B.WATER : B.AIR);
           // a door goes as a whole
-          if (id === B.OAK_DOOR && this.world.getBlockW(bx, by + 1, bz) === B.OAK_DOOR_TOP) this.world.setBlock(bx, by + 1, bz, B.AIR);
-          if (id === B.OAK_DOOR_TOP && this.world.getBlockW(bx, by - 1, bz) === B.OAK_DOOR) this.world.setBlock(bx, by - 1, bz, B.AIR);
+          if (DOOR_TOP[id] !== undefined && this.world.getBlockW(bx, by + 1, bz) === DOOR_TOP[id]) this.world.setBlock(bx, by + 1, bz, B.AIR);
+          if (DOOR_BOTTOM[id] !== undefined && this.world.getBlockW(bx, by - 1, bz) === DOOR_BOTTOM[id]) this.world.setBlock(bx, by - 1, bz, B.AIR);
           // a third of the blocks survive as drops
           if (Math.random() < 0.3) this.interaction.spawnBlockDrops(bx, by, bz, blockInfo(id), true);
           removed.push(bx, by, bz);

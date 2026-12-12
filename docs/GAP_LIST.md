@@ -290,7 +290,7 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Coloured glass: stained glass in all twelve dye colours (eight glass round a dye), tinted and half see-through, drawn with water and ice (which now leaves only water drifting)
 - [x] Building set, part one: birch and spruce stairs and slabs; cobblestone walls; oak trapdoors (signals open them too); logs set on their side
 - [x] Building set, part two: birch and spruce fences (they join, hold leads and pen animals like oak); wall torches
-- [ ] Building set: doors in every wood
+- [x] Building set: birch and spruce doors (each its own look; villages use their wood's)
 - [x] Compass (distance and bearing to your bed or spawn) and clock (time, minutes to dusk or dawn), read out while held
 - [ ] Maps; item frames, armour stands, paintings; third-person view
 - [x] Crops, saplings, hives and kept animals catch up when a chunk loads (up to two days)

@@ -14,7 +14,7 @@
 
 import { CHUNK_X, CHUNK_Y, CHUNK_Z, SEA_LEVEL, blockIndex } from '../core/constants.js';
 import { coordRng, hashCoords } from '../core/rng.js';
-import { B } from '../blocks/blocks.js';
+import { B, DOOR_TOP } from '../blocks/blocks.js';
 import { I } from '../items/itemIds.js';
 import { makeStack } from '../items/items.js';
 
@@ -29,8 +29,8 @@ const GROUND = new Set([B.STONE, B.DIRT, B.GRASS, B.SAND, B.SANDSTONE, B.GRAVEL,
 
 const STYLES = {
   oak: { wall: B.OAK_PLANKS, post: B.OAK_LOG, floor: B.OAK_PLANKS, base: B.COBBLESTONE, roof: B.OAK_STAIRS, ridge: B.OAK_SLAB, road: B.DIRT_PATH, plaza: B.DIRT_PATH, gable: true },
-  birch: { wall: B.BIRCH_PLANKS, post: B.BIRCH_LOG, floor: B.BIRCH_PLANKS, base: B.COBBLESTONE, roof: B.OAK_STAIRS, ridge: B.OAK_SLAB, road: B.DIRT_PATH, plaza: B.GRAVEL, gable: true },
-  spruce: { wall: B.SPRUCE_PLANKS, post: B.SPRUCE_LOG, floor: B.SPRUCE_PLANKS, base: B.COBBLESTONE, roof: B.OAK_STAIRS, ridge: B.OAK_SLAB, road: B.DIRT_PATH, plaza: B.COBBLESTONE, gable: true },
+  birch: { door: B.BIRCH_DOOR, wall: B.BIRCH_PLANKS, post: B.BIRCH_LOG, floor: B.BIRCH_PLANKS, base: B.COBBLESTONE, roof: B.OAK_STAIRS, ridge: B.OAK_SLAB, road: B.DIRT_PATH, plaza: B.GRAVEL, gable: true },
+  spruce: { door: B.SPRUCE_DOOR, wall: B.SPRUCE_PLANKS, post: B.SPRUCE_LOG, floor: B.SPRUCE_PLANKS, base: B.COBBLESTONE, roof: B.OAK_STAIRS, ridge: B.OAK_SLAB, road: B.DIRT_PATH, plaza: B.COBBLESTONE, gable: true },
   sand: { wall: B.SANDSTONE, post: B.CHISELED_SANDSTONE, floor: B.SANDSTONE, base: B.SANDSTONE, roof: B.SANDSTONE, ridge: B.SANDSTONE, road: B.SANDSTONE, plaza: B.SANDSTONE, gable: false },
 };
 // biome id (worldgen BIOME) -> style
@@ -381,8 +381,9 @@ function shell(b, S, w, d, h = 3, opts = {}) {
   }
   if (opts.open) { for (let lx = 1; lx < w - 1; lx++) for (let ly = 1; ly <= h; ly++) b.set(lx, ly, 0, B.AIR); }
   else {
-    b.set(mid, 1, 0, B.OAK_DOOR, 0);
-    b.set(mid, 2, 0, B.OAK_DOOR_TOP, 0);
+    const door = S.door ?? B.OAK_DOOR;   // (in the style's wood)
+    b.set(mid, 1, 0, door, 0);
+    b.set(mid, 2, 0, DOOR_TOP[door], 0);
   }
   // windows: a pane in each side wall and the back
   const wz = d >> 1;

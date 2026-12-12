@@ -3,7 +3,7 @@
 import { findFrame, lightPortal } from '../world/portal.js';
 import { REACH_DISTANCE, GAMEMODE_CREATIVE, CHUNK_Y } from '../core/constants.js';
 import { raycastBlocks } from '../world/raycast.js';
-import { B, BLOCKS, blockInfo, R_SHAPE, isSolid, isWater, FENCES } from '../blocks/blocks.js';
+import { B, BLOCKS, blockInfo, R_SHAPE, isSolid, isWater, FENCES, DOOR_TOP, DOOR_BOTTOM, DOOR_IDS } from '../blocks/blocks.js';
 import { COLOURS } from '../items/dyes.js';
 import { worldBoxes, shapeBoxes } from '../blocks/shapes.js';
 import { itemInfo, isBlockItem } from '../items/items.js';
@@ -32,7 +32,7 @@ const NEEDS_GROUND = new Set([...COLOURS.map((c) => c.carpet), B.CANDLE, B.CORNF
 const EDGE_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const STACKING = new Set([B.KELP, B.SUGAR_CANE, B.CACTUS]);
 const CAMPFIRES = new Set([B.CAMPFIRE, B.CAMPFIRE_OFF]);
-const DOORS = new Set([B.OAK_DOOR, B.OAK_DOOR_TOP]);
+const DOORS = new Set(DOOR_IDS);
 const SLABS = new Set(BLOCKS.filter((b) => b?.shape === 'slab').map((b) => b.id));
 const STAIRS = new Set(BLOCKS.filter((b) => b?.shape === 'stairs').map((b) => b.id));
 // ladder meta from the face clicked: the wall is behind the ladder
@@ -260,10 +260,10 @@ export class Interaction {
       this.cb.notify?.('Your bed is gone: you\u2019ll wake at the world spawn until you sleep in another');
     }
     // a door's other half goes with it
-    if (t.id === B.OAK_DOOR && this.world.getBlockW(t.x, t.y + 1, t.z) === B.OAK_DOOR_TOP) this.world.setBlock(t.x, t.y + 1, t.z, B.AIR);
-    if (t.id === B.OAK_DOOR_TOP && this.world.getBlockW(t.x, t.y - 1, t.z) === B.OAK_DOOR) {
+    if (DOOR_TOP[t.id] !== undefined && this.world.getBlockW(t.x, t.y + 1, t.z) === DOOR_TOP[t.id]) this.world.setBlock(t.x, t.y + 1, t.z, B.AIR);
+    if (DOOR_BOTTOM[t.id] !== undefined && this.world.getBlockW(t.x, t.y - 1, t.z) === DOOR_BOTTOM[t.id]) {
       this.world.setBlock(t.x, t.y - 1, t.z, B.AIR);
-      if (!creative) this.cb.spawnDrops(t.x + 0.5, t.y - 0.7, t.z + 0.5, [{ id: B.OAK_DOOR, count: 1 }]);
+      if (!creative) this.cb.spawnDrops(t.x + 0.5, t.y - 0.7, t.z + 0.5, [{ id: DOOR_BOTTOM[t.id], count: 1 }]);
     }
 
     settleWater(this.world, t.x, t.y, t.z, () => this.cb.playSound('sizzle', {}));
@@ -292,9 +292,9 @@ export class Interaction {
       const above = w.getBlockW(x, yy, z);
       const standing = (above === B.OAK_SIGN && !(w.getMetaW(x, yy, z) & 4)) || (LANTERNS.has(above) && !(w.getMetaW(x, yy, z) & 1)) || (WALL_SWITCHES.has(above) && !(w.getMetaW(x, yy, z) & 4));
       const hung = above === B.TORCH && (w.getMetaW(x, yy, z) & 4);   // (a wall torch doesn't need the block under it)
-      if ((!NEEDS_GROUND.has(above) || hung) && above !== B.OAK_DOOR && !standing) break;
+      if ((!NEEDS_GROUND.has(above) || hung) && DOOR_TOP[above] === undefined && !standing) break;
       const ainfo = blockInfo(above);
-      if (above === B.OAK_DOOR) w.setBlock(x, yy + 1, z, B.AIR);
+      if (DOOR_TOP[above] !== undefined) w.setBlock(x, yy + 1, z, B.AIR);
       // a campfire's food spills before setBlock clears it
       const contents = entityContents(w.blockEntityAt(x, yy, z));
       if (contents.length) this.cb.spawnDrops(x + 0.5, yy + 0.5, z + 0.5, contents.map((s) => ({ ...s })));
@@ -414,12 +414,13 @@ export class Interaction {
 
     // doors open and shut (both halves)
     if (t && DOORS.has(t.id) && !p.sneaking) {
-      const lowerY = t.id === B.OAK_DOOR_TOP ? t.y - 1 : t.y;
-      if (this.world.getBlockW(t.x, lowerY, t.z) !== B.OAK_DOOR) return;   // a stray top half (blown off its base)
+      const base = DOOR_BOTTOM[t.id] ?? t.id, top = DOOR_TOP[base];
+      const lowerY = t.id === top ? t.y - 1 : t.y;
+      if (this.world.getBlockW(t.x, lowerY, t.z) !== base) return;   // a stray top half (blown off its base)
       const meta = this.world.getMetaW(t.x, lowerY, t.z) ^ 4;
-      if (this.shapeHitsPlayer(t.x, lowerY, t.z, B.OAK_DOOR, meta) || this.shapeHitsPlayer(t.x, lowerY + 1, t.z, B.OAK_DOOR, meta)) return;
-      this.world.setBlock(t.x, lowerY, t.z, B.OAK_DOOR, meta);
-      if (this.world.getBlockW(t.x, lowerY + 1, t.z) === B.OAK_DOOR_TOP) this.world.setBlock(t.x, lowerY + 1, t.z, B.OAK_DOOR_TOP, meta);
+      if (this.shapeHitsPlayer(t.x, lowerY, t.z, base, meta) || this.shapeHitsPlayer(t.x, lowerY + 1, t.z, base, meta)) return;
+      this.world.setBlock(t.x, lowerY, t.z, base, meta);
+      if (this.world.getBlockW(t.x, lowerY + 1, t.z) === top) this.world.setBlock(t.x, lowerY + 1, t.z, top, meta);
       this.cb.playSound('door', { open: !!(meta & 4) });
       this.useCooldown = 0.25;
       return;
@@ -576,7 +577,7 @@ export class Interaction {
       const fy = (t.point?.y ?? py) - Math.floor(t.point?.y ?? py);
       meta = t.ny === -1 || (t.ny === 0 && fy > 0.5) ? 1 : 0;
     }
-    if (info.id === B.OAK_DOOR) {
+    if (DOOR_TOP[info.id] !== undefined) {
       // two blocks tall, standing on something, panel on the far edge
       if (!this.supportsTop(px, py - 1, pz)) return;
       if (py + 1 >= CHUNK_Y) return;   // no room for the top half
@@ -584,7 +585,7 @@ export class Interaction {
       if (this.intersectsPlayer(px, py, pz) || this.intersectsPlayer(px, py + 1, pz)) return;
       const yaw = ((p.yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       meta = [0, 3, 2, 1][Math.round(yaw / (Math.PI / 2)) % 4];
-      this.world.setBlock(px, py + 1, pz, B.OAK_DOOR_TOP, meta);
+      this.world.setBlock(px, py + 1, pz, DOOR_TOP[info.id], meta);
     }
 
     const old = this.world.setBlock(px, py, pz, info.id, meta);

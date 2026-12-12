@@ -38,7 +38,7 @@
 // Power is worked out again only round a change: a switch thrown, a plate
 // stepped on, wire or a lamp laid or broken (BlockUpdates passes changes on).
 
-import { B, blockInfo, R_SOLID } from '../blocks/blocks.js';
+import { B, blockInfo, R_SOLID, DOOR_TOP, DOOR_BOTTOM, DOOR_IDS, isDoor } from '../blocks/blocks.js';
 import { itemInfo } from '../items/items.js';
 import { CHUNK_Y } from '../core/constants.js';
 import { nudgeFree, collides } from '../core/physics.js';
@@ -60,13 +60,13 @@ const GATE_ON = 16;
 const DIR6 = [[0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
 const PUSH_LIMIT = 12;
 const PUSHER_OUT = 8;
-const UNPUSHABLE = new Set([B.OAK_DOOR, B.OAK_DOOR_TOP, B.BED, B.PUSHER_HEAD, B.EMBER_PORTAL]);
+const UNPUSHABLE = new Set([...DOOR_IDS, B.BED, B.PUSHER_HEAD, B.EMBER_PORTAL]);
 const MACHINES = new Set([B.HARVESTER, B.COLLECTOR, B.SHEARER, B.MILKER]);
 // changes between two of the same family (wire lighting up, a door swinging)
 // are the signals' own doing, and set nothing off
-const family = (id) => (WIRES.has(id) ? 'wire' : LAMPS.has(id) ? 'lamp' : id === B.OAK_DOOR || id === B.OAK_DOOR_TOP ? 'door' : id);
+const family = (id) => (WIRES.has(id) ? 'wire' : LAMPS.has(id) ? 'lamp' : isDoor(id) ? 'door' : id);
 const PUSHERS = new Set([B.PUSHER, B.GRIP_PUSHER]);
-const RELEVANT = new Set([...SWITCHES, ...GATES, B.SIGNAL_GAUGE, ...PUSHERS, B.PUSHER_HEAD, ...WIRES, ...LAMPS, B.OAK_DOOR, B.OAK_DOOR_TOP, B.OAK_FENCE_GATE, B.OAK_TRAPDOOR, ...MACHINES]);
+const RELEVANT = new Set([...SWITCHES, ...GATES, B.SIGNAL_GAUGE, ...PUSHERS, B.PUSHER_HEAD, ...WIRES, ...LAMPS, ...DOOR_IDS, B.OAK_FENCE_GATE, B.OAK_TRAPDOOR, ...MACHINES]);
 
 // blocks a signal goes through: plain full blocks
 const CONDUCTOR = new Uint8Array(256);
@@ -446,15 +446,15 @@ export class Signals {
       if (id !== want) w.setBlock(x, y, z, want);
       return;
     }
-    if (id === B.OAK_DOOR || id === B.OAK_DOOR_TOP) {
-      const lower = id === B.OAK_DOOR ? y : y - 1;
-      if (w.getBlockW(x, lower, z) !== B.OAK_DOOR) return;
+    if (isDoor(id)) {
+      const base = DOOR_BOTTOM[id] ?? id, top = DOOR_TOP[base], lower = id === base ? y : y - 1;
+      if (w.getBlockW(x, lower, z) !== base) return;
       const on = this.poweredAt(x, lower, z) || this.poweredAt(x, lower + 1, z);
       if (!this.edge(x, lower, z, on)) return;
       const meta = (w.getMetaW(x, lower, z) & ~4) | (on ? 4 : 0);
       if (meta === w.getMetaW(x, lower, z)) return;
-      w.setBlock(x, lower, z, B.OAK_DOOR, meta);
-      if (w.getBlockW(x, lower + 1, z) === B.OAK_DOOR_TOP) w.setBlock(x, lower + 1, z, B.OAK_DOOR_TOP, meta);
+      w.setBlock(x, lower, z, base, meta);
+      if (w.getBlockW(x, lower + 1, z) === top) w.setBlock(x, lower + 1, z, top, meta);
       this.game.sfx?.play('door', { open: on, pos: { x: x + 0.5, y: lower + 1, z: z + 0.5 } });
       return;
     }
