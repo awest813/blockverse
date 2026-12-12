@@ -167,6 +167,19 @@ export class Hud {
     for (const line of card.lines) { const d = document.createElement('div'); d.textContent = line; el.appendChild(d); }
   }
 
+  // a steady line above the held item's name: what a compass or clock in
+  // hand says (null hides it)
+  setReadout(text) {
+    if (!this.readoutEl) {
+      this.readoutEl = document.createElement('div');
+      this.readoutEl.id = 'tool-readout';
+      this.readoutEl.setAttribute('aria-live', 'off');
+      this.labelEl.parentNode.appendChild(this.readoutEl);
+    }
+    if (this.readoutEl.textContent !== (text ?? '')) this.readoutEl.textContent = text ?? '';
+    this.readoutEl.classList.toggle('hidden', !text);
+  }
+
   showLabel(text = null, warn = false) {
     const s = this.player.heldStack();
     this.labelEl.textContent = text ?? (s ? itemInfo(s.id)?.display ?? '' : '');

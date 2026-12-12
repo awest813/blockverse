@@ -1661,6 +1661,34 @@ export class Game {
   }
 
   // in-game clock, "HH:MM" (time 0 is sunrise at 06:00)
+  // what a compass or clock in hand says
+  toolReadout() {
+    const p = this.player, held = p.heldStack()?.id;
+    if (held === I.COMPASS) {
+      if (this.dimension === SCORCH) return 'The needle spins: there\u2019s no north here';
+      const home = p.bedPos ? { x: p.bedPos.x + 0.5, z: p.bedPos.z + 0.5 } : p.worldSpawn ?? p.spawnPoint;
+      if (!home) return null;
+      const dx = home.x - p.x, dz = home.z - p.z, d = Math.hypot(dx, dz);
+      if (d < 3) return `${p.bedPos ? 'Your bed' : 'Home'} is right here`;
+      const dir = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][((Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) % 8) + 8) % 8];
+      // and which way to turn: the bearing against where you look
+      const look = Math.atan2(-Math.cos(p.yaw), -Math.sin(p.yaw)), want = Math.atan2(dz, dx);
+      let off = (want - look) * 180 / Math.PI;
+      off = ((off + 540) % 360) - 180;
+      const turn = Math.abs(off) < 20 ? 'ahead' : Math.abs(off) > 150 ? 'behind you' : off > 0 ? 'to your right' : 'to your left';
+      return `${p.bedPos ? 'Your bed' : 'Home'}: ${Math.round(d)} blocks ${dir} (${turn})`;
+    }
+    if (held === I.CLOCK) {
+      if (this.dimension === SCORCH) return `${this.clockTime()} at home (no day or night here)`;
+      const t = this.time % 1, night = this.isNight();
+      // (dusk: night falls at 0.51; dawn at 0.985)
+      const left = night ? (0.985 - t + 1) % 1 : (0.51 - t + 1) % 1;
+      const mins = Math.max(1, Math.round((left * DAY_LENGTH_SECONDS) / 60));
+      return `${this.clockTime()} \u2014 ${night ? 'dawn' : 'dusk'} in ${mins} min`;
+    }
+    return null;
+  }
+
   clockTime() {
     const h = (((this.time % 1) + 0.25) % 1) * 24;
     return `${Math.floor(h).toString().padStart(2, '0')}:${Math.floor((h % 1) * 60).toString().padStart(2, '0')}`;
@@ -1907,6 +1935,7 @@ export class Game {
       this.statTimer = 0;
       this.hud.renderStats();
       this.hud.setFps(this.fps, this.player);
+      this.hud.setReadout(this.uiOpen || this.player.dead ? null : this.toolReadout());
       this.hints.update(0.25);
       this.updateDebug();
     }

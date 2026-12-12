@@ -135,6 +135,8 @@ for (const c of COLOURS) {
   shaped(c.carpet, 3, ['WW'], { W: [c.wool] });
   shaped(c.glass, 8, ['GGG', 'GDG', 'GGG'], { G: [B.GLASS], D: [c.dye] });
 }
+shaped(I.COMPASS, 1, ['.I.', 'IRI', '.I.'], { I: [I.IRON_INGOT], R: [I.REDSTONE_DUST] });
+shaped(I.CLOCK, 1, ['.G.', 'GRG', '.G.'], { G: [I.GOLD_INGOT], R: [I.REDSTONE_DUST] });
 shaped(B.TNT, 1, ['GSG', 'SGS', 'GSG'], { G: [I.GUNPOWDER], S: [B.SAND] });
 
 // building blocks

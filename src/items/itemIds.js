@@ -206,4 +206,6 @@ export const I = {
   DUSK_SHARD: 448,         // from shades: smokes glass dark
   HARE_RAW: 449,           // from hares
   HARE_COOKED: 450,
+  COMPASS: 451,            // held: which way home is, and how far
+  CLOCK: 452,              // held: the time of day, and how long till dusk or dawn
 };

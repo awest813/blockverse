@@ -1340,6 +1340,26 @@ tile('dragon_fang', (ctx) => {
   for (let i = 0; i < 10; i++) { rect(ctx, 4 + i, 2 + i, 3 - (i >> 2) || 1, 1, i > 6 ? shadow : ivory); }
   rect(ctx, 3, 1, 3, 2, root);
 });
+// a compass: a brass case, a pale face and a red and white needle
+tile('compass', (ctx) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    if (d < 6.2) px(ctx, x, y, d > 5 ? [176, 132, 52] : d > 4.4 ? [214, 172, 76] : [222, 218, 204]);
+  }
+  for (let i = 0; i < 3; i++) { px(ctx, 7 + (i > 0 ? 1 : 0), 4 + i, [200, 40, 32]); px(ctx, 7, 4 + i, [220, 50, 40]); }
+  for (let i = 0; i < 3; i++) { px(ctx, 8, 9 + i, [240, 240, 236]); px(ctx, 7 + (i < 2 ? 0 : 1), 9 + i, [200, 200, 196]); }
+  px(ctx, 7, 7, [60, 60, 66]); px(ctx, 8, 8, [60, 60, 66]); px(ctx, 7, 8, [90, 90, 96]); px(ctx, 8, 7, [90, 90, 96]);
+});
+// a clock: a gold case, half its face day-blue with a sun, half night with a moon
+tile('clock', (ctx) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    if (d < 6.2) px(ctx, x, y, d > 5 ? [196, 150, 40] : d > 4.4 ? [240, 200, 80] : y < 8 ? [110, 170, 230] : [40, 46, 92]);
+  }
+  for (const [x, y] of [[7, 4], [8, 4], [7, 5], [8, 5]]) px(ctx, x, y, [255, 220, 80]);
+  for (const [x, y] of [[7, 10], [8, 10], [7, 11]]) px(ctx, x, y, [230, 230, 210]);
+  rect(ctx, 3, 7, 10, 1, [70, 60, 40]);
+});
 tile('shears', (ctx) => {
   const map = [
     '..........b.....',
