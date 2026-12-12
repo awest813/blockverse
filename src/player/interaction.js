@@ -6,6 +6,7 @@ import { raycastBlocks } from '../world/raycast.js';
 import { hangPainting, removePainting } from '../world/paintings.js';
 import { RAILS, shapeRail, railSupported } from '../world/rails.js';
 import { fluidContact, SOURCE } from '../world/fluids.js';
+import { swiftMult, bountyExtra } from '../items/runes.js';
 import { B, BLOCKS, blockInfo, R_SHAPE, isSolid, isWater, FENCES, DOOR_TOP, DOOR_BOTTOM, DOOR_IDS } from '../blocks/blocks.js';
 import { COLOURS } from '../items/dyes.js';
 import { worldBoxes, shapeBoxes } from '../blocks/shapes.js';
@@ -20,7 +21,7 @@ import { useProduce, nestContents, pressContents } from '../world/produce.js';
 import { mulberry32 } from '../core/rng.js';
 
 // Blocks that open a UI instead of being a normal placement target.
-const USABLE = new Set([B.CRAFTING_TABLE, B.FURNACE, B.FURNACE_LIT, B.CHEST, B.BED]);
+const USABLE = new Set([B.CRAFTING_TABLE, B.FURNACE, B.FURNACE_LIT, B.CHEST, B.BED, B.ETCHING_TABLE]);
 const SAPLINGS = new Set([B.OAK_SAPLING, B.BIRCH_SAPLING, B.SPRUCE_SAPLING, B.PALM_SAPLING]);
 const SOIL = new Set([B.GRASS, B.DIRT, B.SNOWY_GRASS, B.ASH, B.ASHEN_GRASS, B.SMOULDERING_ASH]);   // (a hoe makes farmland of the Scorchlands' ash too)
 const LANTERNS = new Set([B.LANTERN, B.EMBER_LANTERN, B.MOTH_JAR, B.FIREFLY_JAR]);
@@ -62,6 +63,10 @@ export function entityContents(st) {
   if (st.kind === 'stand') return [...(st.armor ?? []), st.held].filter(Boolean);   // (the shelf, the till, the empties)
   return [];
 }
+
+// experience for ore that breaks into what it holds (iron and gold give
+// theirs at the furnace)
+const ORE_XP = new Map([[B.COAL_ORE, 1], [B.REDSTONE_ORE, 2], [B.DIAMOND_ORE, 5], [B.EMBER_CRYSTAL, 3]]);
 
 // what decides how a block breaks: the held tool's class, tier and speed
 const toolKey = (stack) => {
@@ -203,7 +208,7 @@ export class Interaction {
     const held = p.heldStack();
     const tool = held ? itemInfo(held.id)?.tool : null;
     let mult = 1;
-    if (info.tool && tool && tool.class === info.tool) mult = tool.speed;
+    if (info.tool && tool && tool.class === info.tool) mult = tool.speed * swiftMult(held);   // (a Swift rune digs faster)
     const canHarvest = info.minTier === 0 || (tool && tool.class === info.tool && tool.tier >= info.minTier);
     this.breakCanHarvest = canHarvest;
     const base = info.hardness * (canHarvest || !info.tool ? 1.5 : 5);
@@ -255,7 +260,19 @@ export class Interaction {
       const shearing = p.heldStack()?.id === I.SHEARS && SHEARABLE.has(t.id);
       if (shearing) this.cb.spawnDrops(t.x + 0.5, t.y + 0.3, t.z + 0.5, [{ id: t.id, count: 1 }]);
       else if (t.id === B.ICE && !lifted) { /* melted */ }
-      else if (this.breakCanHarvest) this.spawnBlockDrops(t.x, t.y, t.z, info, true);
+      else if (this.breakCanHarvest) {
+        this.spawnBlockDrops(t.x, t.y, t.z, info, true);
+        // ore that breaks into what it holds gives experience, and a Bounty
+        // pickaxe now and then one more of it
+        const xp = ORE_XP.get(t.id);
+        if (xp) {
+          this.cb.gainXp?.(xp, t.x + 0.5, t.y + 0.5, t.z + 0.5);
+          if (bountyExtra(p.heldStack()) && typeof info.drop === 'function') {
+            const more = info.drop(this.dropRng)?.[0];
+            if (more) this.cb.spawnDrops(t.x + 0.5, t.y + 0.3, t.z + 0.5, [{ id: more.id, count: 1 }]);
+          }
+        }
+      }
       // tools wear on real digging (and shears on what they cut), not on
       // crops, flowers, grass or torches that break at a touch
       if (shearing || info.hardness > 0.05) p.damageHeldTool(1);
@@ -505,6 +522,7 @@ export class Interaction {
 
     // 1) use a block (crafting table, furnace) — unless sneaking
     if (t && USABLE.has(t.id) && !p.sneaking) {
+      if (t.id === B.ETCHING_TABLE) { this.cb.openEtching?.(t); return; }
       const kind = { [B.CRAFTING_TABLE]: 'crafting', [B.CHEST]: 'chest', [B.BED]: 'bed' }[t.id] ?? 'furnace';
       if (kind === 'chest') this.cb.playSound('chest', {});
       this.cb.openUI(kind, t);

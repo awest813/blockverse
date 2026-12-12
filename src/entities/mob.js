@@ -222,6 +222,7 @@ export class Mob {
       this.fx?.hearts?.(baby.x, baby.y + 0.6, baby.z, 6);
     }
     this.fx?.sound(this.hurtSound ?? this.ambientSound ?? 'pickup', { pos: this, pitch: 1.6 });
+    this.fx?.xp?.(2 + Math.floor(Math.random() * 3), this, 16);   // (to the rancher, if they're about)
   }
 
   // a fence, gate or trough within a few blocks: someone's pen
@@ -916,6 +917,8 @@ export class Mob {
   damage(amount, source) {
     if (this.dead || this.dying !== undefined || this.hurtCooldown > 0) return false;
     this.hurtCooldown = 0.45;
+    this.fullHealth ??= this.health;   // (as it was before its first hurt: what its experience is reckoned from)
+    if (source?.inventory || source?.byPlayer) this.playerHurt = true;   // (a kill you'd get experience for)
     this.health -= amount;
     this.flashTime = 0.25;
     if (source) {
@@ -947,6 +950,12 @@ export class Mob {
 
   die() {
     if (this.dying !== undefined) return;
+    // experience for the player who brought it down: a monster's from how
+    // tough it was, game's a point or two (none for summoned or tamed things)
+    if (this.playerHurt && !this.noLoot && !this.tamed && !this.owned) {
+      const hp = this.fullHealth ?? 10;
+      this.fx?.xp?.(this.xpValue ?? (this.hostile || this.boss ? Math.max(2, Math.round(hp / (this.boss ? 2 : 3))) : this.baby ? 0 : 1 + Math.round(hp / 10)), this);
+    }
     if (this.name) this.fx?.notify?.(`${this.name} has died`);
     if (!this.baby && !this.noLoot) {   // (summoned minions drop nothing)
       // an animal that dies on fire drops its meat cooked

@@ -5,6 +5,7 @@ import { World } from './world/world.js';
 import { chunkKey } from './world/chunk.js';
 import { Player } from './player/player.js';
 import { Interaction, entityContents } from './player/interaction.js';
+import { keenBonus, kindlingTime, powerMult } from './items/runes.js';
 import { PrimedTnt } from './entities/mobs.js';
 import { PET_CLASSES, Chicken } from './entities/animals.js';
 import { Thrown, Bobber } from './entities/projectile.js';
@@ -35,6 +36,7 @@ import { ScorchFx } from './render/scorchFx.js';
 import { WeatherFx } from './render/weatherFx.js';
 import { SignFx } from './render/signFx.js';
 import { SignEditor } from './ui/signEditor.js';
+import { EtchPanel } from './ui/etchPanel.js';
 import { RanchPanel } from './ui/ranchPanel.js';
 import { bindStats } from './world/market.js';
 import { tickTrader, judge } from './entities/trader.js';
@@ -241,6 +243,10 @@ export class Game {
       } else this.sfx?.play('pickup');
     };
     this.entities.fx.glint = (x, y, z) => this.sparks(x, y, z, 0xffe27a, 2);
+    // (near: only if you're that close: a birth in a pen across the ranch earns nothing)
+    this.entities.fx.xp = (n, at, near = Infinity) => {
+      if (Math.hypot(at.x - this.player.x, at.z - this.player.z) <= near) this.gainXp(n, at.x, at.y + (at.h ?? 1) * 0.6, at.z);
+    };
     this.entities.fx.explode = (x, y, z, power) => this.explode(x, y, z, power);
     this.entities.fx.sound = (name, opts) => this.sfx?.play(name, opts);
     this.entities.fx.notify = (text) => this.hud.showLabel(text);
@@ -292,11 +298,13 @@ export class Game {
       throwItem: (kind) => this.throwItem(kind),
       castRod: () => this.castRod(),
       editSign: (x, y, z) => this.signEditor.open(x, y, z),
+      openEtching: (t) => this.etchPanel.open(t),
       signalled: (x, y, z) => !!this.signals?.poweredAt(x, y, z),
       useSwitch: (x, y, z) => (this.signals ??= new Signals(this)).use(x, y, z),
       openMarket: (t) => this.ranchPanel.openMarket(t),
       openLedger: () => this.ranchPanel.openLedger(),
       fireBow: (power) => this.fireBow(power),
+      gainXp: (n, x, y, z) => this.gainXp(n, x, y, z),
       notify: (text) => this.hud.showLabel(text),
       tieLeashes: (t) => this.tieLeashes(t),
       mobInBlock: (x, y, z) => this.entities.mobs.some((m) => !m.dead && m.dying === undefined
@@ -330,6 +338,7 @@ export class Game {
     this.weatherFx = this.dimension === SCORCH ? null : new WeatherFx(this.scene);
     this.containers = new Containers(this);
     this.signEditor = new SignEditor(this);
+    this.etchPanel = new EtchPanel(this);
     this.ranchPanel = new RanchPanel(this);
     bindStats(worldMeta);
     this._furnaceUiTimer = 0;
@@ -414,6 +423,14 @@ export class Game {
     this.player.events.addEventListener('cold', () => {
       this.hud.showLabel('You\u2019re getting cold \u2014 warm up by a fire or a torch, or wear leather', true);
     });
+    this.player.events.addEventListener('xp', (e) => {
+      if (e.detail.n > 0) this.sfx?.play('xp');
+      if (e.detail.levelUp) {
+        this.sfx?.play('levelup');
+        if (e.detail.levelUp % 5 === 0) this.hud.showLabel(`Level ${e.detail.levelUp}!`);
+      }
+      this.hud.renderXp();
+    });
     this.player.events.addEventListener('toolbreak', (e) => {
       this.sfx?.play('toolbreak');
       this.hud.showLabel(`${itemInfo(e.detail.id)?.display ?? 'Tool'} broke!`, true);
@@ -436,6 +453,7 @@ export class Game {
       this.containers.close();
       this.ranchPanel.close();
       if (this.signEditor.isOpen()) this.signEditor.close(!!this.signEditor.prompt);   // (a sign keeps its text; a name is dropped)
+      this.etchPanel.close();
       const dropped = this.dropInventoryOnDeath();
       this.uiHooks?.showDeath?.(e.detail?.cause, dropped);
     });
@@ -832,6 +850,10 @@ export class Game {
         if (code === 'Escape') this.signEditor.close(!!this.signEditor.prompt);   // (Escape cancels a name)
         return true;
       }
+      if (this.etchPanel.isOpen()) {
+        if (code === 'Escape' || input.is(code, 'inventory')) this.etchPanel.close();
+        return true;
+      }
       if (this.uiHooks?.handleKey?.(code, e)) return true;
       if (this.sleeping) return true;   // no inventory / chat / pause mid-fade
 
@@ -1072,7 +1094,7 @@ export class Game {
     // don't swat your own pets or horse (sneak to mean it)
     if ((best.tamed || best.owned) && !p.sneaking) return true;
     const charge = this.attackCharge();
-    const base = held ? itemInfo(held.id)?.tool?.damage ?? 1 : 1;
+    const base = (held ? itemInfo(held.id)?.tool?.damage ?? 1 : 1) + keenBonus(held);
     // spamming does little; a full swing does full damage
     let dmg = base * (0.2 + 0.8 * charge * charge);
     // critical hit: a full-strength blow while falling
@@ -1088,7 +1110,7 @@ export class Game {
     if (!landed) return true;
     this.sinceAttack = 0;
     // the Ember Blade sets what it strikes alight
-    const ignites = held ? itemInfo(held.id)?.tool?.ignites : 0;
+    const ignites = Math.max(held ? itemInfo(held.id)?.tool?.ignites ?? 0 : 0, kindlingTime(held));   // (or a Kindling rune)
     if (ignites && !onShield && !best.fireproof && !best.dead) best.fireTime = Math.max(best.fireTime ?? 0, ignites);
     const dir = p.lookDir();
     const hd = Math.hypot(dir.x, dir.z) || 1;
@@ -1366,9 +1388,16 @@ export class Game {
     this.entities.fx.fire(
       p.x + dir.x * 0.5, p.eyeY - 0.1 + dir.y * 0.5, p.z + dir.z * 0.5,
       dir.x * speed, dir.y * speed, dir.z * speed,
-      Math.round(1 + 8 * power * power), !creative);
+      Math.round((1 + 8 * power * power) * powerMult(p.heldStack())), !creative);
     if (!creative) p.damageHeldTool(1, true);
     this.viewModel.loose();
+  }
+
+  // experience earned at a spot: a twinkle there, a ping, a chime on a new level
+  gainXp(n, x, y, z) {
+    if (!(n > 0) || this.player.mode === GAMEMODE_CREATIVE) return;
+    this.player.addXp(n);
+    if (x !== undefined) this.sparks(x, y, z, 0xb8ff6a, Math.min(12, 2 + n));
   }
 
   // ---------- explosions ----------

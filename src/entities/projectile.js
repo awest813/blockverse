@@ -126,7 +126,7 @@ export class Arrow {
 
   hitMob(m) {
     m.hurtCooldown = 0;
-    m.damage(this.damage, { x: this.x - this.vx, z: this.z - this.vz });
+    m.damage(this.damage, { x: this.x - this.vx, z: this.z - this.vz, byPlayer: this.owner === 'player' });
     this.kill();
   }
 

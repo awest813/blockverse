@@ -136,6 +136,7 @@ for (const c of COLOURS) {
   shaped(c.glass, 8, ['GGG', 'GDG', 'GGG'], { G: [B.GLASS], D: [c.dye] });
 }
 shaped(I.MINECART, 1, ['I.I', 'III'], { I: [I.IRON_INGOT] });
+shaped(B.ETCHING_TABLE, 1, ['.K.', 'DOD', 'OOO'], { K: [I.BOOK], D: [I.DIAMOND], O: [B.OBSIDIAN] });
 shaped(B.RAIL, 16, ['I.I', 'ISI', 'I.I'], { I: [I.IRON_INGOT], S: [I.STICK] });
 shaped(B.BOOST_RAIL, 6, ['G.G', 'GSG', 'GRG'], { G: [I.GOLD_INGOT], S: [I.STICK], R: [I.REDSTONE_DUST] });
 shaped(I.BOAT, 1, ['XSX', 'XXX'], { X: ANY_PLANKS, S: [I.STICK] });   // (the stick: an oar)

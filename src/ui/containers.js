@@ -2,6 +2,7 @@
 // furnace, and the creative item palette. Handles cursor stack drag logic,
 // right-click split, shift-click quick move, and tooltips.
 
+import { RUNES, runesOf, runeLabel, keenBonus } from '../items/runes.js';
 import { itemInfo, maxStack, makeStack, WEAPON_STATS, itemUse } from '../items/items.js';
 import { matchRecipe, SMELTING, SMELT_TIME, RECIPES, recipeSize, recipeCells, recipeNeeds, recipeAvailability, CRAFT_REMAINDER, MELT_DOWN } from '../items/recipes.js';
 import { furnaceState } from '../items/furnace.js';
@@ -185,6 +186,12 @@ export class Containers {
     const info = itemInfo(stack.id);
     const t = this.tooltipEl;
     t.textContent = info?.display ?? '?';
+    for (const [key, tier] of runesOf(stack)) {
+      const d = document.createElement('div');
+      d.className = 'tooltip-sub tooltip-rune';
+      d.textContent = `${runeLabel(key, tier)} \u2014 ${RUNES[key].about}`;
+      t.appendChild(d);
+    }
     const max = info?.tool?.durability ?? info?.armor?.durability ?? info?.bow?.durability;
     if (stack.dur !== undefined && max) {
       const d = document.createElement('div');
@@ -228,7 +235,7 @@ export class Containers {
       const d = document.createElement('div');
       d.className = 'tooltip-sub';
       const extra = [w.reach ? `+${w.reach} reach` : '', info.tool.class === 'sword' ? 'sweeps' : ''].filter(Boolean);
-      d.textContent = `${info.tool.damage} attack damage, ${(1 / w.cooldown).toFixed(1)} hits/s` + (extra.length ? ` · ${extra.join(', ')}` : '');
+      d.textContent = `${+(info.tool.damage + keenBonus(stack)).toFixed(2)} attack damage, ${(1 / w.cooldown).toFixed(1)} hits/s` + (extra.length ? ` · ${extra.join(', ')}` : '');
       t.appendChild(d);
     }
     // digging tools: how fast, and (pickaxes) what they can bring home
@@ -1305,6 +1312,22 @@ export class Containers {
   }
 
   takeOutput(ref, shift) {
+    // smelting pays a little experience as it comes out (a third of a point an item)
+    if (ref.output === 'furnace') {
+      const before = ref.get();
+      this.takeOutputInner(ref, shift);
+      const after = ref.get();
+      const n = (before?.count ?? 0) - (after && after.id === before?.id ? after.count : 0);
+      if (n > 0 && this.player.mode !== GAMEMODE_CREATIVE) {
+        const pts = n / 3;
+        this.player.addXp(Math.floor(pts) + (Math.random() < pts % 1 ? 1 : 0));
+      }
+      return;
+    }
+    this.takeOutputInner(ref, shift);
+  }
+
+  takeOutputInner(ref, shift) {
     const doOnce = () => {
       const out = ref.get();
       if (!out) return false;

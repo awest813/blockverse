@@ -169,17 +169,26 @@ html, body {
 }
 
 #status-bars {
-  position: absolute; left: 50%; bottom: 62px;
+  position: absolute; left: 50%; bottom: 58px;
   transform: translateX(-50%);
   width: 424px;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-areas: "armor air" "health hunger";
+  grid-template-areas: "armor air" "health hunger" "xp xp";
   row-gap: 2px;
   pointer-events: none;
 }
 
 .stat-bar { display: flex; gap: 1px; min-height: 18px; }
+/* experience: a thin green bar under the hearts, the level over its middle */
+#xp-bar { grid-area: xp; position: relative; height: 5px; margin-top: 1px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(0, 0, 0, 0.7); }
+#xp-bar.hidden { visibility: hidden; }
+#xp-bar .xp-fill { height: 100%; width: 0; background: linear-gradient(#c8ff7a, #6fd23a); transition: width 0.2s; }
+#xp-bar .xp-level {
+  position: absolute; left: 50%; bottom: 1px; transform: translateX(-50%);
+  color: #b8ff6a; font-size: 14px; font-weight: 700; line-height: 1;
+  text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000;
+}
 #health-bar { grid-area: health; justify-content: flex-start; }
 #hunger-bar { grid-area: hunger; justify-content: flex-end; }
 #air-bar { grid-area: air; justify-content: flex-end; }
@@ -195,6 +204,10 @@ html, body {
   image-rendering: pixelated;
   filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.5));
 }
+
+/* an etched item shimmers */
+.slot.etched img { animation: etched 2.4s ease-in-out infinite; }
+@keyframes etched { 0%, 100% { filter: drop-shadow(0 0 1px #c9a6ff); } 50% { filter: drop-shadow(0 0 4px #b48cff) brightness(1.15); } }
 
 /* hotbar slot that just received items */
 #hotbar .slot.bump img { animation: slot-bump 0.25s ease-out; }
@@ -670,6 +683,7 @@ html, body {
   white-space: nowrap;
 }
 .tooltip-sub { color: #aaa; font-size: 12px; font-weight: 400; }
+.tooltip-sub.tooltip-rune { color: #c9a6ff; }
 .tooltip-use { color: #cfe6a8; max-width: 260px; white-space: normal; font-style: italic; }
 
 /* death screen */
@@ -738,7 +752,7 @@ html, body {
 
 @media (prefers-reduced-motion: reduce) {
   #click-to-play, .stat-icon, #hotbar .slot img, #vignette.low,
-  #inventory-hint, .keybind.listening, .toast, .tc-inv { animation: none !important; transition: none !important; }
+  #inventory-hint, .keybind.listening, .toast, .tc-inv, .slot.etched img { animation: none !important; transition: none !important; }
   #vignette.low { opacity: 0.4; }
 }
 
@@ -945,3 +959,20 @@ html, body {
 .ranch-empty { font-size: 12px; color: #555; }
 .ranch-shelf { margin: 0 0 8px; padding: 2px 8px 4px; background: rgba(0,0,0,0.06); border-radius: 4px; max-height: calc(30vh / var(--gui)); overflow: auto; flex: none; }
 @media (max-width: 560px) { .ranch-cols { grid-template-columns: 1fr; } }
+
+/* etching table: the item in hand, three runes to choose from */
+.etch-panel {
+  display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+  width: min(460px, 94vw); padding: 16px 18px;
+  background: linear-gradient(#2a1f3e, #1a1428); border: 3px solid #4a3670; border-radius: 4px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); color: #eee;
+}
+.etch-panel h2 { margin: 0; color: #d9c2ff; text-shadow: 2px 2px 0 #000; text-align: center; }
+.etch-item { display: flex; gap: 12px; align-items: center; }
+.etch-name { font-weight: 700; }
+.etch-sub { color: #b9add0; font-size: 13px; }
+.etch-offers { display: flex; flex-direction: column; gap: 6px; }
+.btn.etch-offer { min-width: 0; display: flex; justify-content: space-between; gap: 12px; padding: 9px 14px; text-align: left; font-weight: 400; }
+.btn.etch-offer .etch-cost { color: #b8ff6a; font-weight: 700; white-space: nowrap; }
+.btn.etch-offer:disabled .etch-cost { color: #ff8a80; }
+.etch-panel > .btn.small { align-self: center; }

@@ -20,7 +20,7 @@ const RANGE_BY_CATEGORY = { mobs: 20, blocks: 24, ui: 24 };
 // at most N copies of a sound per window (seconds): a pile of pickups or a
 // sweep through a crowd shouldn't become one deafening burst
 const LIMITS = { pickup: [2, 0.06], mobhurt: [3, 0.1], mobdeath: [3, 0.1], explode: [2, 0.12], hit: [3, 0.05], step: [2, 0.08], splash: [2, 0.1], arrowhit: [3, 0.06], swim: [1, 0.2],
-  crackle: [2, 0.3], lavapop: [2, 0.3], simmer: [1, 0.4] };
+  crackle: [2, 0.3], lavapop: [2, 0.3], simmer: [1, 0.4], xp: [2, 0.05] };
 
 export class Sfx {
   constructor() {
@@ -604,6 +604,17 @@ export class Sfx {
         this.tone({ freq: 62 * detune, endFreq: 130, dur: 0.6, gain: 0.13, type: 'sawtooth' });
         this.noise({ freq: 380, q: 0.8, dur: 1.2, gain: 0.14 });
         this.later(() => this.tone({ freq: 130 * detune, endFreq: 52, dur: 0.9, gain: 0.13, type: 'sawtooth' }), 550);
+        break;
+      case 'xp':       // experience: a soft glassy ping, never quite the same twice
+        this.tone({ freq: (1400 + Math.random() * 500) * detune, endFreq: 2100, dur: 0.07, gain: 0.07, type: 'sine' });
+        break;
+      case 'levelup':  // a level gained: three notes climbing
+        [659, 880, 1175].forEach((f, i) => this.later(() => this.tone({ freq: f, dur: 0.2, gain: 0.12, type: 'triangle', hold: i === 2 ? 0.25 : 0 }), i * 80));
+        break;
+      case 'etch':     // a rune cut: a scratch of the stylus and a ringing note
+        this.noise({ freq: 3200, q: 2, dur: 0.18, gain: 0.12, type: 'bandpass', pitchDrop: 1600 });
+        this.later(() => this.tone({ freq: 784, dur: 0.5, gain: 0.12, type: 'triangle', hold: 0.4 }), 140);
+        this.later(() => this.tone({ freq: 1175, dur: 0.5, gain: 0.08, type: 'sine', hold: 0.4 }), 140);
         break;
       case 'rare':     // picked up something special: a bright two-note chime
         this.tone({ freq: 988, dur: 0.18, gain: 0.16, type: 'triangle' });

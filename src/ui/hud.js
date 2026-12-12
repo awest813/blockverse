@@ -1,6 +1,7 @@
 // HUD: hotbar, health / hunger / air bars, held-item label, debug overlay,
 // and the "click to play" prompt shown while the pointer isn't locked.
 
+import { levelOf, runesOf } from '../items/runes.js';
 import { itemInfo } from '../items/items.js';
 import { GAMEMODE_CREATIVE } from '../core/constants.js';
 import { HUD_ICONS } from './icons.js';
@@ -14,6 +15,7 @@ export function durabilityColor(frac) {
 // Shared by the hotbar and every container window.
 export function fillSlot(el, stack, atlas) {
   el.innerHTML = '';
+  el.classList.toggle('etched', runesOf(stack).length > 0);   // (a faint shimmer on a runed item)
   if (!stack) return;
   const img = document.createElement('img');
   img.src = atlas.icon(stack.id);
@@ -49,6 +51,7 @@ export class Hud {
     this.root = document.getElementById('hud');
     this.hotbarEl = document.getElementById('hotbar');
     this.healthEl = document.getElementById('health-bar');
+    this.xpEl = document.getElementById('xp-bar');
     this.hungerEl = document.getElementById('hunger-bar');
     this.airEl = document.getElementById('air-bar');
     this.armorEl = document.getElementById('armor-bar');
@@ -212,9 +215,24 @@ export class Hud {
     }));
   }
 
+  // experience: the bar fills toward the next level (not in creative)
+  renderXp() {
+    const p = this.player, el = this.xpEl;
+    if (!el) return;
+    const { level, frac } = levelOf(p.xp);
+    const key = p.mode === GAMEMODE_CREATIVE ? 'c' : `${level}|${Math.round(frac * 200)}`;
+    if (key === this._xpKey) return;
+    this._xpKey = key;
+    el.classList.toggle('hidden', p.mode === GAMEMODE_CREATIVE);
+    el.firstElementChild.style.width = `${(frac * 100).toFixed(1)}%`;
+    el.lastElementChild.textContent = level > 0 ? level : '';
+    el.title = `Experience: level ${level}, ${Math.round(frac * 100)}% to the next`;
+  }
+
   renderStats() {
     const p = this.player;
     this.renderEffects();
+    this.renderXp();
     const creative = p.mode === GAMEMODE_CREATIVE;
     // called several times a second; only touch the DOM when something changed
     const armor = p.armorPoints();

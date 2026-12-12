@@ -205,9 +205,10 @@ export const B = {
   BIRCH_FENCE: 232, SPRUCE_FENCE: 233,
   BIRCH_DOOR: 234, BIRCH_DOOR_TOP: 235, SPRUCE_DOOR: 236, SPRUCE_DOOR_TOP: 237,
   ITEM_FRAME: 238,       // meta bits 0-1 the wall's edge, 2-4 the item's turn (eighths)
-  ARMOUR_STAND: 240,
+  ARMOUR_STAND: 240,     // meta bits 0-1 the way it faces; its armour and held item in a block entity
   RAIL: 241,             // meta bits 0-3 its shape (world/rails.js)
-  BOOST_RAIL: 242,       // ... and bit 4: powered     // meta bits 0-1 the way it faces; its armour and held item in a block entity
+  BOOST_RAIL: 242,       // ... and bit 4: powered
+  ETCHING_TABLE: 243,    // spend experience on runes (items/runes.js, ui/etchPanel.js)
   PAINTING: 239,         // meta bits 0-1 the wall's edge; one per covered cell (world/paintings.js)
 };
 
@@ -546,6 +547,10 @@ reg(def(B.RAIL, 'rail', 'Rail', {
 }));
 reg(def(B.BOOST_RAIL, 'boost_rail', 'Booster Rail', {
   solid: false, render: R_SHAPE, shape: 'rail', opacity: 0, hardness: 0.7, tool: TOOL_PICKAXE, sound: 'stone', textures: 'boost_ns', icon: 'boost_ns_on',
+}));
+reg(def(B.ETCHING_TABLE, 'etching_table', 'Etching Table', {
+  hardness: 5, tool: TOOL_PICKAXE, minTier: 1, lightEmit: 5, sound: 'stone',
+  textures: { top: 'etching_table_top', bottom: 'obsidian', side: 'etching_table_side' },
 }));
 reg(def(B.ARMOUR_STAND, 'armour_stand', 'Armour Stand', {
   solid: false, render: R_SHAPE, shape: 'stand', opacity: 0, hardness: 0.5, tool: TOOL_AXE, sound: 'wood', textures: 'oak_planks', icon: 'armour_stand',

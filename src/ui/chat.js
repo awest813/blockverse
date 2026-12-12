@@ -1,5 +1,6 @@
 // Chat log + command console. All user text is rendered with textContent.
 
+import { levelOf, pointsForLevel } from '../items/runes.js';
 import { BLOCKS, isTechnicalBlock, B } from '../blocks/blocks.js';
 import { itemInfo, I } from '../items/items.js';
 import { GAMEMODE_CREATIVE, GAMEMODE_SURVIVAL, CHUNK_Y } from '../core/constants.js';
@@ -40,7 +41,7 @@ function parseCoords(args, p) {
 const HOSTILE_NAMES = new Set(['zombie', 'husk', 'drowned', 'rimewalker', 'bogtoad', 'skeleton', 'spider', 'creeper', 'scorpion', 'zombiebrute', 'bonearcher', 'broodmother', 'skeletonknight', 'knightcaptain', 'ashdrake', 'cinderwisp', 'slagbrute', 'scorchdragon', 'shade']);
 
 // what Tab can complete, per command argument
-const COMMANDS = ['help', 'tp', 'time', 'give', 'setblock', 'fill', 'summon', 'gamemode', 'difficulty', 'seed', 'spawn', 'kill', 'heal', 'clear', 'rd', 'dimension', 'weather'];
+const COMMANDS = ['help', 'tp', 'time', 'give', 'setblock', 'fill', 'summon', 'gamemode', 'difficulty', 'seed', 'spawn', 'kill', 'heal', 'clear', 'rd', 'dimension', 'weather', 'xp'];
 const ARGS = {
   time: [['set'], ['day', 'noon', 'sunset', 'night', 'midnight']],
   gamemode: [['survival', 'creative']],
@@ -192,6 +193,7 @@ export class Chat {
         this.message('/dimension <overworld|scorchlands>');
         this.message('/weather <clear|rain> [seconds]');
         this.message('/difficulty <peaceful|easy|normal|hard>');
+        this.message('/xp <points> or /xp <levels>L — e.g. /xp 30L');
         this.message('Tab completes commands, items and mobs', '#aaa');
         break;
       case 'tp': {
@@ -268,6 +270,15 @@ export class Chat {
         else throw new Error('usage: /gamemode <survival|creative>');
         g.hud.renderStats();
         this.message(`Game mode: ${p.mode === GAMEMODE_CREATIVE ? 'creative' : 'survival'}`, '#9fdcff');
+        break;
+      }
+      case 'xp': {
+        const m = /^(\d+)(l?)$/i.exec(args[0] ?? '');
+        if (!m) throw new Error(`you're level ${levelOf(p.xp).level} (${p.xp} points) \u2014 usage: /xp <points> or /xp <levels>L`);
+        const n = Math.min(100000, parseInt(m[1], 10));
+        const pts = m[2] ? pointsForLevel(levelOf(p.xp).level + n) - pointsForLevel(levelOf(p.xp).level) : n;
+        p.addXp(pts);
+        this.message(`Level ${levelOf(p.xp).level} (${p.xp} points)`, '#b8ff6a');
         break;
       }
       case 'difficulty': {

@@ -389,6 +389,7 @@ export class RanchPanel {
     if (back) giveOrDrop(g, back, sold);
     giveOrDrop(g, I.COIN, coins);
     bump(g.worldMeta, 'coins', coins);
+    g.gainXp(Math.ceil(coins / 4));   // (trading pays in experience too)
     p.events.dispatchEvent(new CustomEvent('inventory'));
     g.sfx?.play('pickup', { pitch: 1.4 });
     m.nod?.();
@@ -406,6 +407,7 @@ export class RanchPanel {
     if (!buyFrom(rec, m.res, id, creative)) return;
     if (!creative) p.take(I.COIN, price);
     giveOrDrop(g, id, 1);
+    g.gainXp(1);
     p.events.dispatchEvent(new CustomEvent('inventory'));
     g.sfx?.play('pickup');
     m.nod?.();

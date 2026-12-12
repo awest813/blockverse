@@ -1028,6 +1028,35 @@ tile('obsidian', (ctx, rng) => {
   speckle(ctx, rng, [96, 70, 140], 4);
 });
 
+// the etching table: a slab of obsidian with a ring of glowing runes cut
+// round an open book on top, and a band of runes round its sides
+const RUNE_GLOW = [190, 140, 255], RUNE_DIM = [120, 80, 190];
+tile('etching_table_top', (ctx, rng) => {
+  fillNoise(ctx, rng, [[[24, 18, 38], 7], [[16, 12, 26], 4], [[42, 30, 62], 3]]);
+  // the ring
+  for (let a = 0; a < 40; a++) {
+    const t = (a / 40) * Math.PI * 2;
+    px(ctx, Math.round(7.5 + Math.cos(t) * 6.5), Math.round(7.5 + Math.sin(t) * 6.5), a % 5 === 0 ? RUNE_GLOW : RUNE_DIM);
+  }
+  // the book, open (pages, a spine down the middle, lines of writing)
+  rect(ctx, 4, 5, 8, 6, [226, 214, 186]);
+  rect(ctx, 7, 5, 2, 6, [150, 96, 60]);
+  for (let y = 6; y < 10; y += 2) { rect(ctx, 5, y, 2, 1, [120, 100, 90]); rect(ctx, 9, y, 2, 1, [120, 100, 90]); }
+  rect(ctx, 4, 11, 8, 1, [98, 60, 36]);
+});
+tile('etching_table_side', (ctx, rng) => {
+  fillNoise(ctx, rng, [[[24, 18, 38], 7], [[16, 12, 26], 4], [[42, 30, 62], 3]]);
+  speckle(ctx, rng, [96, 70, 140], 3);
+  // a band of runes under the lip
+  rect(ctx, 0, 0, TILE, 2, [48, 36, 70]);
+  const glyphs = [[0, 0, 0, 1, 0, 2, 1, 1], [0, 0, 1, 1, 0, 2], [0, 1, 1, 0, 1, 2, 2, 1], [0, 0, 1, 0, 1, 1, 1, 2]];
+  for (let x = 1, i = 0; x < TILE - 2; x += 4, i++) {
+    const g = glyphs[(i + ((rng() * 4) | 0)) % glyphs.length];
+    for (let k = 0; k < g.length; k += 2) px(ctx, x + g[k], 3 + g[k + 1], k === 0 ? RUNE_GLOW : RUNE_DIM);
+  }
+  rect(ctx, 0, 7, TILE, 1, [48, 36, 70]);
+});
+
 tile('wool', (ctx, rng) => {
   fillNoise(ctx, rng, [[[228, 228, 222], 7], [[214, 214, 206], 4], [[240, 240, 236], 3]]);
   for (let y = 0; y < TILE; y += 4) {

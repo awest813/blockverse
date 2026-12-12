@@ -10,6 +10,7 @@ import { FROZEN, BIOME } from '../world/worldgen.js';
 import { I } from '../items/itemIds.js';
 import { B } from '../blocks/blocks.js';
 import { flowAt } from '../world/fluids.js';
+import { levelOf, pointsForLevel, pointsToNext, wardingCut, lightstepCut, sturdySkips } from '../items/runes.js';
 import { itemInfo, makeStack, maxStack, isKnownItem } from '../items/items.js';
 
 // damage from monsters scales with difficulty (Game sets mobDamageScale)
@@ -55,7 +56,9 @@ export class Player {
     this.fireWard = 0;     // seconds a spicy stew halves the harm from fire and lava
     this.exhaustion = 0;
 
-    // inventory: 36 slots (0-8 hotbar), stacks are {id, count, dur?} | null
+    this.xp = 0;           // experience points (levels: items/runes.js)
+    this.etchSeed = (Math.random() * 2 ** 31) | 0;   // what etching tables offer you, until you next etch
+    // inventory: 36 slots (0-8 hotbar), stacks are {id, count, dur?, runes?} | null
     this.inventory = new Array(36).fill(null);
     this.selected = 0;
     this.armor = [null, null, null, null];   // helmet, chestplate, leggings, boots
@@ -242,7 +245,7 @@ export class Player {
         const soft = SOFT_LANDING.has(under) ? 0.2 : 1;
         // (a drop of 3.2-4 blocks is a jolt, not a hurt: no flash, no
         // hurt cooldown to swallow the next real hit)
-        const fallDmg = this.inWater ? 0 : Math.floor((fallDist - 3) * soft);
+        const fallDmg = this.inWater ? 0 : Math.floor((fallDist - 3) * soft * (1 - lightstepCut(this.armor[3])));
         if (fallDmg > 0) this.damage(fallDmg, 'fall');
         if (under === B.FARMLAND && fallDist > 1.4 && !this.inWater) this.events.dispatchEvent(new CustomEvent('trample', { detail: { x: bx, y: by, z: bz } }));
         this.fallStart = null;
@@ -429,6 +432,24 @@ export class Player {
     }
   }
 
+  // experience: points in, and levels spent (what you're part-way to the
+  // next level stays put)
+  addXp(n) {
+    if (!(n > 0) || this.dead) return;
+    const before = levelOf(this.xp).level;
+    this.xp = Math.min(1e7, this.xp + n);
+    const after = levelOf(this.xp).level;
+    this.events.dispatchEvent(new CustomEvent('xp', { detail: { n, levelUp: after > before ? after : 0 } }));
+  }
+
+  spendLevels(n) {
+    const { level, frac } = levelOf(this.xp);
+    if (n > level) return false;
+    this.xp = pointsForLevel(level - n) + Math.floor(frac * pointsToNext(level - n));
+    this.events.dispatchEvent(new CustomEvent('xp', { detail: { n: 0 } }));
+    return true;
+  }
+
   addExhaustion(v) {
     if (this.mode === GAMEMODE_SURVIVAL) this.exhaustion += v;
   }
@@ -449,7 +470,7 @@ export class Player {
     if (!UNARMORED_DAMAGE.has(cause)) {
       const pts = this.armorPoints();
       if (pts > 0) {
-        amount = Math.max(0.5, Math.round(amount * (1 - Math.min(20, pts) / 25) * 2) / 2);
+        amount = Math.max(0.5, Math.round(amount * (1 - Math.min(20, pts) / 25) * (1 - wardingCut(this.armor)) * 2) / 2);
         this.wearArmor(Math.max(1, Math.floor(amount / 2)));
       }
     }
@@ -476,7 +497,7 @@ export class Player {
     let changed = false;
     for (let i = 0; i < 4; i++) {
       const s = this.armor[i];
-      if (!s) continue;
+      if (!s || sturdySkips(s)) continue;
       s.dur -= n;
       changed = true;
       if (s.dur <= 0) {
@@ -513,6 +534,7 @@ export class Player {
     this.poisonTime = 0;
     this.warmTime = 0;
     this.fireWard = 0;
+    this.xp = Math.floor(this.xp / 2);   // dying costs half your experience
   }
 
   // ---- inventory helpers ----
@@ -592,6 +614,7 @@ export class Player {
     if (!s || s.dur === undefined) return;
     if (!any && !itemInfo(s.id)?.tool) return;   // armour or a bow used as a club doesn't wear
     if (itemInfo(s.id)?.tool?.class === 'watering') return;   // (a watering can's 'wear' is the water in it)
+    if (sturdySkips(s)) return;
     s.dur -= n;
     if (s.dur <= 0) {
       this.inventory[this.selected] = null;
@@ -626,6 +649,7 @@ export class Player {
       bedPos: this.bedPos,
       // what's still on you: flames, venom, a chill, a hot meal's warmth
       fireTime: this.fireTime, poisonTime: this.poisonTime, freeze: this.freeze, warmTime: this.warmTime, fireWard: this.fireWard,
+      xp: this.xp, etchSeed: this.etchSeed,
     };
   }
 
@@ -654,6 +678,8 @@ export class Player {
     const secs = (v, max) => (Number.isFinite(v) ? Math.max(0, Math.min(max, v)) : 0);
     this.fireTime = secs(d.fireTime, 30); this.poisonTime = secs(d.poisonTime, 30);
     this.freeze = secs(d.freeze, 1); this.warmTime = secs(d.warmTime, 600); this.fireWard = secs(d.fireWard, 600);
+    this.xp = Number.isFinite(d.xp) ? Math.max(0, Math.min(1e7, Math.floor(d.xp))) : 0;
+    if (Number.isInteger(d.etchSeed)) this.etchSeed = d.etchSeed;
     this.dead = this.health <= 0;
     // the HUD drew the hotbar before the save arrived: have it draw again
     this.events.dispatchEvent(new CustomEvent('inventory', { detail: { loaded: true } }));
