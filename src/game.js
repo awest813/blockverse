@@ -23,6 +23,7 @@ import { tickSpawners } from './entities/spawners.js';
 import { tickRandomGrowth } from './world/randomTicks.js';
 import { tickFires } from './world/fire.js';
 import { CampfireFx } from './render/campfireFx.js';
+import { FrameFx } from './render/frameFx.js';
 import { ScorchFx } from './render/scorchFx.js';
 import { WeatherFx } from './render/weatherFx.js';
 import { SignFx } from './render/signFx.js';
@@ -213,6 +214,7 @@ export class Game {
     // (its block entities made sound first: a damaged save may say anything)
     this.world.onChunkLoaded = (c, t) => { cleanBlockEntities(c); catchUpChunk(this.world, c, t, worldClock.now); catchUpFurnaces(c, t, worldClock.now); (this.signals ??= new Signals(this)).wakeChunk(c); };
     this.scene.add(this.world.group);
+    this.frameFx = new FrameFx(this.scene, this.world, atlas);
     this.campfireFx = new CampfireFx(this.scene, this.world, atlas, (name, opts) => this.sfx?.play(name, opts));
     this.signFx = new SignFx(this.scene, this.world);
 
@@ -1884,6 +1886,7 @@ export class Game {
       if (c < 1) this.chargeBar.style.width = `${(c * 100) | 0}%`;
     }
     this.campfireFx.update(gamePaused ? 0 : dt, this.player);
+    this.frameFx.update(dt, this.player);
     this.scorchFx?.update(gamePaused ? 0 : dt, this.player, !this.player.headInWater);
     this.signFx.update(dt, this.player);
 
@@ -2236,6 +2239,7 @@ export class Game {
       () => this.touch?.dispose(),
       () => this.viewModel?.dispose(),
       () => this.campfireFx?.dispose(),
+      () => this.frameFx?.dispose(),
       () => this.scorchFx?.dispose(),
       () => this.weatherFx?.dispose(),
       () => this.signFx?.dispose(),

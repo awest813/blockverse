@@ -203,6 +203,15 @@ tile('lava', (ctx, rng) => {
   for (let i = 0; i < 5; i++) blob(ctx, rng, (rng() * 14 + 1) | 0, (rng() * 14 + 1) | 0, 4, [[255, 196, 64], [255, 168, 40]]);
 });
 
+// an item frame: a stick border round a leather backing
+tile('item_frame', (ctx, rng) => {
+  // (the frame's box spans rows 2-13: the border is drawn inside that)
+  const d = P.woodOakD, w = P.woodOak, l = P.woodOakL;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(ctx, x, y, (x + y * 3) % 7 === 0 && rng() < 0.5 ? [140, 90, 50] : [150, 96, 54]);
+  rect(ctx, 0, 2, 16, 2, w); rect(ctx, 0, 12, 16, 2, w); rect(ctx, 0, 2, 2, 12, w); rect(ctx, 14, 2, 2, 12, w);
+  rect(ctx, 0, 2, 16, 1, l); rect(ctx, 0, 2, 1, 12, l); rect(ctx, 2, 4, 12, 1, d); rect(ctx, 2, 4, 1, 8, d);
+  rect(ctx, 0, 13, 16, 1, d); rect(ctx, 15, 2, 1, 12, d);
+});
 // ---- block shapes: ladder, door, fence icon, lily pad, kelp, seagrass ----
 tile('ladder', (ctx) => {
   const rail = P.woodOakD, rung = P.woodOak, hi = P.woodOakL;

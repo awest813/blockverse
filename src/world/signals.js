@@ -85,11 +85,12 @@ const WAKE = new Uint8Array(256);
 for (const id of [B.SIGNAL_RELAY, B.SIGNAL_INVERTER, B.LEVER, B.BUTTON, B.PRESSURE_PLATE, B.PUSHER, B.GRIP_PUSHER, B.SUN_SENSOR, B.SIGNAL_GAUGE]) WAKE[id] = 1;   // (a lever: its wire may run into a chunk that came in first)
 
 // how full a container is, as a signal strength 0-15
-function fullness(st) {
+function fullness(st, meta = 0) {
   if (!st) return 0;
   let slots = null;
   if (st.kind === 'chest' || st.kind === 'trough') slots = st.slots ?? [];
   else if (st.kind === 'furnace') slots = [st.input, st.fuel, st.output];
+  else if (st.kind === 'frame') return st.item ? 1 + 2 * ((meta >> 2) & 7) : 0;   // (an item frame: how far it's turned)
   else if (st.kind === 'composter') return Math.min(MAX, Math.round(((st.level ?? 0) / 7) * MAX));
   if (!slots || !slots.length) return 0;
   let f = 0, any = false;
@@ -473,7 +474,7 @@ export class Signals {
   gaugeCheck(x, y, z) {
     const w = this.world, meta = w.getMetaW(x, y, z), [fx, fz] = EDGE[meta & 3];
     if (!w.isLoaded(x - fx, z - fz)) return;   // (a chest whose chunk is away keeps its last reading)
-    const n = fullness(w.blockEntityAt(x - fx, y, z - fz));
+    const n = fullness(w.blockEntityAt(x - fx, y, z - fz), w.getMetaW(x - fx, y, z - fz));
     if (n === meta >> 4) return;
     w.setBlock(x, y, z, B.SIGNAL_GAUGE, (meta & 15) | (n << 4));
     this.touch(x, y, z);

@@ -106,6 +106,7 @@ export function shapeBoxes(id, meta, nb, collision = false) {
       return boxes.map((b) => turnBox(b, meta & 3));
     }
     case 'ladder': return [edgeBox(meta, P)];
+    case 'frame': return [edgeBox(meta, P, 2 * P, 14 * P)];
     case 'sign': {
       // the text faces edge (meta & 3); a wall sign sits against the opposite edge
       const f = meta & 3;

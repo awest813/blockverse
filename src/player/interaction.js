@@ -79,7 +79,8 @@ export function entityContents(st) {
   if (st.kind === 'shearer') return Number.isInteger(st.dur) && st.dur > 0 ? [{ id: I.SHEARS, count: 1, dur: Math.min(238, st.dur) }] : [];   // (its shears, as worn as they are)
   if (st.kind === 'churn') return Number.isInteger(st.milk) && st.milk > 0 ? [{ id: I.MILK_BUCKET, count: Math.min(4, st.milk) }] : [];   // (the milk not yet churned, back in buckets)
   if (st.kind === 'press') return pressContents(st);   // (the cheese that's ready)
-  if (st.kind === 'stall') return stallContents(st);   // (the shelf, the till, the empties)
+  if (st.kind === 'stall') return stallContents(st);
+  if (st.kind === 'frame') return st.item ? [st.item] : [];   // (the shelf, the till, the empties)
   return [];
 }
 
@@ -283,6 +284,34 @@ export class Interaction {
     this.resetBreaking();
   }
 
+  useFrame(t, held) {
+    const p = this.player, w = this.world;
+    const st = w.blockEntityAt(t.x, t.y, t.z) ?? { kind: 'frame', item: null };
+    const meta = w.getMetaW(t.x, t.y, t.z);
+    if (st.item && p.sneaking) {
+      if (p.giveStack({ ...st.item }) > 0) this.cb.spawnDrops(t.x + 0.5, t.y + 0.5, t.z + 0.5, [{ ...st.item }], true);
+      st.item = null;
+      w.setBlock(t.x, t.y, t.z, B.ITEM_FRAME, meta & 3);   // (set first: setBlock clears block entities)
+      w.setBlockEntity(t.x, t.y, t.z, st);
+      p.events.dispatchEvent(new CustomEvent('inventory'));
+      this.cb.playSound('pickup', {});
+      return true;
+    }
+    if (st.item) {
+      w.setBlock(t.x, t.y, t.z, B.ITEM_FRAME, (meta & 3) | ((((meta >> 2) + 1) & 7) << 2));
+      w.setBlockEntity(t.x, t.y, t.z, st);
+      this.cb.playSound('click', {});
+      return true;
+    }
+    if (!held || p.sneaking) return false;
+    st.item = { ...held, count: 1 };   // (one of the stack, with its wear and name)
+    w.setBlock(t.x, t.y, t.z, B.ITEM_FRAME, meta & 3);
+    w.setBlockEntity(t.x, t.y, t.z, st);
+    if (p.mode !== GAMEMODE_CREATIVE) { p.consumeHeld(1); p.events.dispatchEvent(new CustomEvent('inventory')); }
+    this.cb.playSound('equip', {});
+    return true;
+  }
+
   // A block at (x, y, z) has just gone: break whatever depended on it —
   // plants, torches, doors and standing signs on top (a whole kelp stalk),
   // ladders and wall signs hung on its sides.
@@ -315,10 +344,12 @@ export class Interaction {
       const [dx, dz] = EDGE_DIRS[e];
       const nx = x - dx, nz = z - dz;   // a neighbour hanging on its edge e would face us
       const id = w.getBlockW(nx, y, nz);
-      if (id !== B.LADDER && id !== B.OAK_SIGN && id !== B.TORCH && !WALL_SWITCHES.has(id)) continue;
+      if (id !== B.LADDER && id !== B.ITEM_FRAME && id !== B.OAK_SIGN && id !== B.TORCH && !WALL_SWITCHES.has(id)) continue;
       const meta = w.getMetaW(nx, y, nz);
-      const edge = id === B.LADDER ? meta & 3 : WALL_SWITCHES.has(id) || id === B.TORCH ? ((meta & 4) ? meta & 3 : -1) : (meta & 4) ? ((meta & 3) + 2) & 3 : -1;
+      const edge = id === B.LADDER || id === B.ITEM_FRAME ? meta & 3 : WALL_SWITCHES.has(id) || id === B.TORCH ? ((meta & 4) ? meta & 3 : -1) : (meta & 4) ? ((meta & 3) + 2) & 3 : -1;
       if (edge !== e) continue;
+      const held = entityContents(w.blockEntityAt(nx, y, nz));   // (a frame's item falls with it)
+      if (held.length && drops) this.cb.spawnDrops(nx + 0.5, y + 0.5, nz + 0.5, held.map((s) => ({ ...s })));
       w.setBlock(nx, y, nz, B.AIR);
       if (drops) this.spawnBlockDrops(nx, y, nz, blockInfo(id), true);
     }
@@ -394,6 +425,9 @@ export class Interaction {
       this.useCooldown = 0.25;
       return;
     }
+
+    // an item frame: put the held item in, turn it, or (sneaking) take it back
+    if (t && t.id === B.ITEM_FRAME && this.useFrame(t, held)) { this.useCooldown = 0.25; return; }
 
     // right-click a sign to change what it says
     if (t && t.id === B.OAK_SIGN && !p.sneaking) {
@@ -489,7 +523,7 @@ export class Interaction {
     // underwater plants need water; nothing else floats on it
     if (info.waterlogged && existing !== B.WATER) return;
     if (existing === B.WATER && NOT_IN_WATER.has(info.id)) return;
-    if (info.id === B.LADDER && (t.ny !== 0 || !isSolid(t.id))) return;
+    if ((info.id === B.LADDER || info.id === B.ITEM_FRAME) && (t.ny !== 0 || !isSolid(t.id))) return;
 
     // lanterns hang under a block (clicked from below) or stand on one
     let hang = false;
@@ -525,7 +559,7 @@ export class Interaction {
       meta = [2, 1, 0, 3][quad];
     }
 
-    if (info.id === B.LADDER) meta = wallMeta(t.nx, t.nz);
+    if (info.id === B.LADDER || info.id === B.ITEM_FRAME) meta = wallMeta(t.nx, t.nz);
     if (LANTERNS.has(info.id)) meta = hang ? 1 : 0;
     if (PLACED_LEAVES.has(info.id)) meta = 1;   // (a player's leaves never wither: blockUpdates.js)
     const yawQuad = Math.round((((p.yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 2)) % 4;
@@ -547,7 +581,7 @@ export class Interaction {
     if (info.id === B.SIGNAL_GAUGE) {
       // its back to the container beside it (the one behind it as you face
       // first, else any), so it reads that whichever way you set it down
-      const READ = new Set([B.CHEST, B.FURNACE, B.FURNACE_LIT, B.TROUGH, B.COMPOSTER]);
+      const READ = new Set([B.CHEST, B.FURNACE, B.FURNACE_LIT, B.TROUGH, B.COMPOSTER, B.ITEM_FRAME]);
       const order = [meta, ...[0, 1, 2, 3].filter((e) => e !== meta)];
       const e = order.find((f) => READ.has(this.world.getBlockW(px - EDGE_DIRS[f][0], py, pz - EDGE_DIRS[f][1])));
       if (e !== undefined) meta = e;
