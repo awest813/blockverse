@@ -70,6 +70,8 @@ function groupLabel(group) {
   return group.label ?? itemInfo(group[0])?.display ?? '?';
 }
 
+const itemsIn = (st) => st.slots.reduce((n, s) => n + (s?.count ?? 0), 0);
+
 // Slot abstraction: {get: () => stack|null, set: (stack) => void, filter?: (id)=>bool, output?: bool}
 
 // what a furnace's slots hold, to tell a real change from a tick of its bars
@@ -319,6 +321,9 @@ export class Containers {
   openChest(pos) {
     this.chestPos = { x: pos.x, y: pos.y, z: pos.z };
     this.open = 'chest';
+    // a village's own chest: how much was in it (taking from it may be seen)
+    const st = this.chestState();
+    this.chestHad = st.village ? itemsIn(st) : null;
     this.show();
   }
 
@@ -360,8 +365,13 @@ export class Containers {
     // chest contents changed: make sure the chunk is saved (if the chest still exists)
     if (this.open === 'chest' && this.chestPos) {
       const { x, y, z } = this.chestPos;
-      if (this.game.world.getBlockW(x, y, z) === B.CHEST) this.game.world.setBlockEntity(x, y, z, this.chestState());
+      if (this.game.world.getBlockW(x, y, z) === B.CHEST) {
+        const st = this.chestState();
+        this.game.world.setBlockEntity(x, y, z, st);
+        if (this.chestHad != null && itemsIn(st) < this.chestHad) this.game.villageTheft?.(x, y, z, this.chestHad - itemsIn(st));
+      }
     }
+    this.chestHad = null;
     this.bagsOf = null;
     this.open = null;
     this.furnacePos = null;

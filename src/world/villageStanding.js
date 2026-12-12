@@ -26,7 +26,7 @@ import { SELLS } from './market.js';
 
 export const MIN = -100, MAX = 100;
 export const SHUNNED = -50;     // at or below: no trade
-const TRADE_CAP = 5, HUNT_CAP = 10;   // standing a day from trade, and from monsters
+const CAPS = { trade: 5, hunt: 10, gift: 6 };   // standing a day from trade, monsters and gifts
 const KEEP_DAYS = 3;            // a request stands this many days
 const MAX_REQUESTS = 3;
 
@@ -51,7 +51,7 @@ export const standingLabel = (s) => LABELS.find(([at]) => s >= at)[1];
 // today's capped gains (trade, hunting)
 function ups(rec) {
   const d = today();
-  if (!rec.ups || typeof rec.ups !== 'object' || rec.ups.day !== d) rec.ups = { day: d, trade: 0, hunt: 0 };
+  if (!rec.ups || typeof rec.ups !== 'object' || rec.ups.day !== d) rec.ups = { day: d, trade: 0, hunt: 0, gift: 0 };
   return rec.ups;
 }
 
@@ -60,7 +60,7 @@ function ups(rec) {
 export function shiftStanding(game, v, rec, d, kind = null) {
   const before = standing(rec);
   if (kind) {
-    const u = ups(rec), cap = kind === 'trade' ? TRADE_CAP : HUNT_CAP;
+    const u = ups(rec), cap = CAPS[kind] ?? 0;
     d = Math.max(0, Math.min(d, cap - (u[kind] ?? 0)));
     u[kind] = (u[kind] ?? 0) + d;
   }
@@ -80,6 +80,14 @@ export function shiftStanding(game, v, rec, d, kind = null) {
   }
   return rec.standing - before;
 }
+
+// what each job is glad to be given (sneak and use a villager with one)
+export const FAVOURITES = {
+  farmer: [I.BREAD, I.GOLDEN_CARROT, I.APPLE], smith: [I.COAL, I.IRON_INGOT, I.GOLD_INGOT], cook: [I.CHEESE, I.BUTTER, I.HONEY_BOWL],
+  librarian: [I.BOOK, I.PAPER, I.FEATHER], stablehand: [I.APPLE, I.GOLDEN_CARROT, I.SUGAR], shepherd: [B.WOOL, I.BREAD, I.STRING],
+  butcher: [I.BEEF_COOKED, I.PORKCHOP_COOKED, I.COAL], beekeeper: [B.DANDELION, B.POPPY, B.CORNFLOWER, I.HONEYCOMB], fisher: [I.FISH_COOKED, I.STRING, I.BREAD],
+  none: [I.BREAD, I.COOKIE, I.APPLE], child: [I.COOKIE, I.BERRIES, I.TOFFEE_APPLE, I.APPLE],
+};
 
 // price factors: what they pay you, and what they charge you
 export const pays = (rec) => 1 + 0.15 * (standing(rec) / MAX);

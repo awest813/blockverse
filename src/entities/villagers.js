@@ -11,7 +11,7 @@
 // along the roads (round the well on the square) and in at the next door,
 // opening and closing doors as they go.
 
-import { standing, shiftStanding, SHUNNED } from '../world/villageStanding.js';
+import { standing, shiftStanding, SHUNNED, FAVOURITES } from '../world/villageStanding.js';
 import * as THREE from 'three';
 import { Mob } from './mob.js';
 import { B, DOOR_TOP } from '../blocks/blocks.js';
@@ -335,6 +335,9 @@ const LINES = {
   cold: ['Hmph.', 'I’ve heard about you.', 'Keep your hands to yourself.', 'We’re watching you.'],
   shun: ['We’ve nothing for you here.', 'Go away.', 'You’re not welcome in {village}.'],
 };
+
+const GIFT_THANKS = ['Oh! For me? Thank you!', 'How kind of you.', 'Just what I wanted!', 'You shouldn’t have. But I’m glad you did.'];
+const pick = (list) => list[(Math.random() * list.length) | 0];
 
 export function lineFor(game, v, rec, r) {
   const t = game.time, pick = (list) => list[(Math.random() * list.length) | 0].replace('{village}', v.name);
@@ -715,6 +718,16 @@ export class Villager extends Mob {
     if (this.state === 'flee') { this.say('Keep away from me!'); return true; }
     const rec = villageRecord(g, this.village), line = lineFor(g, this.village, rec, this.res);
     this.talkT = 3;
+    // sneak with something they like: a gift (a few a day count)
+    const held = player.heldStack?.();
+    if (player.sneaking && held && FAVOURITES[this.res.kid ? 'child' : this.res.job]?.includes(held.id)) {
+      player.consumeHeld(1);
+      const up = shiftStanding(g, this.village, rec, 3, 'gift');
+      this.say(up > 0 ? pick(GIFT_THANKS) : 'You’re too kind. Really, that’s plenty.');
+      this.fx?.hearts?.(this.x, this.y + this.h, this.z, up > 0 ? 5 : 2);
+      this.nod();
+      return true;
+    }
     if (TRADES[this.res.job] && !this.res.kid && !player.sneaking) {
       if (g.isNight()) { this.say('Come back in the morning: I’m done for the day.'); return true; }
       if (standing(rec) <= SHUNNED) { this.say(line); return true; }   // (no trade with the likes of you)

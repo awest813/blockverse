@@ -6,7 +6,7 @@ import { chunkKey } from './world/chunk.js';
 import { Player } from './player/player.js';
 import { Interaction, entityContents } from './player/interaction.js';
 import { keenBonus, kindlingTime, powerMult } from './items/runes.js';
-import { monsterSlain } from './world/villageStanding.js';
+import { monsterSlain, shiftStanding } from './world/villageStanding.js';
 import { PrimedTnt } from './entities/mobs.js';
 import { PET_CLASSES, Chicken } from './entities/animals.js';
 import { Thrown, Bobber } from './entities/projectile.js';
@@ -1550,6 +1550,18 @@ export class Game {
     const inside = v && inVillage(this.world.gen, Math.floor(p.x), Math.floor(p.z), this._village === v.id ? 10 : 4);
     if (inside && this._village !== v.id) this.hud.showLabel(`Entering ${v.name}`, true);
     this._village = inside ? v.id : null;
+  }
+
+  // items taken from a village's own chest: if one of its people saw, it's theft
+  villageTheft(x, y, z, taken) {
+    const v = villageAt(this.world.gen, x, z), p = this.player;
+    if (!v || this.dimension !== 'overworld' || p.mode === GAMEMODE_CREATIVE) return;
+    const witness = this.entities.mobs.find((m) => m.kind === 'villager' && m.village?.id === v.id && !m.dead && !m.sleeping && m.dying === undefined
+      && Math.hypot(m.x - p.x, m.z - p.z) < 16 && m.canSee(p));
+    if (!witness) return;
+    shiftStanding(this, v, villageRecord(this, v), -(3 + Math.min(12, Math.floor(taken / 4))));
+    witness.say(taken > 8 ? 'Thief! Stop, thief!' : 'Hey! That’s not yours!');
+    witness.talkT = 2.5;
   }
 
   isNight() {

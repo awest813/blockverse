@@ -69,7 +69,7 @@ function lootChest(rng, table) {
     slots[i] = makeStack(id, lo + ((rng() * (hi - lo + 1)) | 0));
   }
   if (slots.every((s) => !s)) slots[13] = makeStack(table[0][0], table[0][1]);
-  return { kind: 'chest', slots };
+  return { kind: 'chest', slots, village: true };   // (the village's: taking from it is theft, if seen)
 }
 
 // ---- buildings: [name, width (along the road), depth, weight] ----
