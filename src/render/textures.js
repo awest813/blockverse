@@ -203,6 +203,13 @@ tile('lava', (ctx, rng) => {
   for (let i = 0; i < 5; i++) blob(ctx, rng, (rng() * 14 + 1) | 0, (rng() * 14 + 1) | 0, 4, [[255, 196, 64], [255, 168, 40]]);
 });
 
+// an armour stand's icon: a wooden figure on its plate
+tile('armour_stand', (ctx) => {
+  const w = [176, 138, 88], d = [132, 100, 58];
+  rect(ctx, 3, 14, 10, 2, [140, 140, 146]); rect(ctx, 3, 14, 10, 1, [170, 170, 176]);
+  rect(ctx, 7, 3, 2, 11, w); rect(ctx, 4, 4, 8, 2, w); rect(ctx, 4, 5, 8, 1, d);
+  rect(ctx, 5, 9, 6, 1, d); rect(ctx, 6, 0, 4, 3, w); rect(ctx, 6, 2, 4, 1, d);
+});
 // a painting's icon: a little landscape in a frame
 tile('painting', (ctx) => {
   rect(ctx, 1, 2, 14, 12, [110, 78, 46]);

@@ -81,7 +81,8 @@ export function entityContents(st) {
   if (st.kind === 'churn') return Number.isInteger(st.milk) && st.milk > 0 ? [{ id: I.MILK_BUCKET, count: Math.min(4, st.milk) }] : [];   // (the milk not yet churned, back in buckets)
   if (st.kind === 'press') return pressContents(st);   // (the cheese that's ready)
   if (st.kind === 'stall') return stallContents(st);
-  if (st.kind === 'frame') return st.item ? [st.item] : [];   // (the shelf, the till, the empties)
+  if (st.kind === 'frame') return st.item ? [st.item] : [];
+  if (st.kind === 'stand') return [...(st.armor ?? []), st.held].filter(Boolean);   // (the shelf, the till, the empties)
   return [];
 }
 
@@ -287,6 +288,43 @@ export class Interaction {
     this.resetBreaking();
   }
 
+  useStand(t, held) {
+    const p = this.player, w = this.world;
+    const st = w.blockEntityAt(t.x, t.y, t.z) ?? { kind: 'stand', armor: [null, null, null, null], held: null };
+    st.armor ??= [null, null, null, null];
+    const done = () => {
+      w.setBlockEntity(t.x, t.y, t.z, st);
+      w.markModified(t.x, t.z);
+      p.events.dispatchEvent(new CustomEvent('inventory'));
+      this.cb.playSound('equip', {});
+      return true;
+    };
+    if (p.sneaking) {
+      // a quick change: everything worn for everything it wears
+      if (!st.armor.some(Boolean) && !p.armor.some(Boolean)) return false;
+      [st.armor, p.armor] = [[...p.armor], [...st.armor]];
+      return done();
+    }
+    const slot = held ? itemInfo(held.id)?.armor?.slot : undefined;
+    if (held && slot !== undefined) {
+      p.inventory[p.selected] = st.armor[slot];
+      st.armor[slot] = held;
+      return done();
+    }
+    if (held) {
+      p.inventory[p.selected] = st.held ?? null;
+      st.held = held;
+      return done();
+    }
+    // empty-handed: what it holds first, then its armour from the top
+    if (st.held) { p.inventory[p.selected] = st.held; st.held = null; return done(); }
+    const i = st.armor.findIndex(Boolean);
+    if (i < 0) return false;
+    p.inventory[p.selected] = st.armor[i];
+    st.armor[i] = null;
+    return done();
+  }
+
   useFrame(t, held) {
     const p = this.player, w = this.world;
     const st = w.blockEntityAt(t.x, t.y, t.z) ?? { kind: 'frame', item: null };
@@ -436,6 +474,8 @@ export class Interaction {
 
     // an item frame: put the held item in, turn it, or (sneaking) take it back
     if (t && t.id === B.ITEM_FRAME && this.useFrame(t, held)) { this.useCooldown = 0.25; return; }
+    // an armour stand: dress it, give it something to hold, take things back, or swap outfits
+    if (t && t.id === B.ARMOUR_STAND && this.useStand(t, held)) { this.useCooldown = 0.3; return; }
 
     // right-click a sign to change what it says
     if (t && t.id === B.OAK_SIGN && !p.sneaking) {
@@ -581,6 +621,7 @@ export class Interaction {
     if (LANTERNS.has(info.id)) meta = hang ? 1 : 0;
     if (PLACED_LEAVES.has(info.id)) meta = 1;   // (a player's leaves never wither: blockUpdates.js)
     const yawQuad = Math.round((((p.yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 2)) % 4;
+    if (info.id === B.ARMOUR_STAND) meta = [2, 1, 0, 3][yawQuad];   // facing you
     if (STAIRS.has(info.id)) {
       // climb away from the player; upside down against a ceiling or a block's upper half
       const fy = (t.point?.y ?? py) - Math.floor(t.point?.y ?? py);
@@ -649,7 +690,7 @@ export class Interaction {
     // farm machines keep a little state of their own
     const machine = { [B.SPRINKLER]: { kind: 'sprinkler' }, [B.HARVESTER]: { kind: 'harvester', t: 2 }, [B.COLLECTOR]: { kind: 'collector' },
       [B.TROUGH]: { kind: 'trough', slots: [null, null, null] }, [B.COMPOSTER]: { kind: 'composter', level: 0 },
-      [B.NEST]: { kind: 'nest', eggs: 0, duck: 0 }, [B.SHEARER]: { kind: 'shearer', dur: 0 }, [B.MILKER]: { kind: 'milker' }, [B.BEEHIVE]: { kind: 'hive', bees: 0, honey: 0 }, [B.CHURN]: { kind: 'churn', milk: 0, work: 0 }, [B.CHEESE_PRESS]: { kind: 'press', batches: [] } }[info.id];
+      [B.NEST]: { kind: 'nest', eggs: 0, duck: 0 }, [B.SHEARER]: { kind: 'shearer', dur: 0 }, [B.MILKER]: { kind: 'milker' }, [B.BEEHIVE]: { kind: 'hive', bees: 0, honey: 0 }, [B.CHURN]: { kind: 'churn', milk: 0, work: 0 }, [B.CHEESE_PRESS]: { kind: 'press', batches: [] }, [B.ARMOUR_STAND]: { kind: 'stand', armor: [null, null, null, null], held: null } }[info.id];
     if (machine) this.world.setBlockEntity(px, py, pz, machine);
     // a new sprinkler hurries along crops already growing nearby, not just their next stage
     if (info.id === B.SPRINKLER) {

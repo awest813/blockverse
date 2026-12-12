@@ -285,7 +285,7 @@ const BLOCK_BURN = new Map([
   [B.OAK_SAPLING, 5], [B.BIRCH_SAPLING, 5], [B.SPRUCE_SAPLING, 5], [B.PALM_SAPLING, 5], [B.PALM_LOG, 15], [B.CHARRED_LOG, 15], [B.CHARRED_PLANKS, 15],
   [B.HAY_BALE, 20], [B.COMPOSTER, 15], [B.TROUGH, 15], [B.PRESSURE_PLATE, 7.5],
   [B.OAK_SLAB, 7.5], [B.OAK_STAIRS, 15], [B.BIRCH_SLAB, 7.5], [B.BIRCH_STAIRS, 15], [B.SPRUCE_SLAB, 7.5], [B.SPRUCE_STAIRS, 15], [B.OAK_TRAPDOOR, 15], [B.OAK_FENCE, 15], [B.BIRCH_FENCE, 15], [B.SPRUCE_FENCE, 15], [B.OAK_FENCE_GATE, 15],
-  [B.OAK_DOOR, 10], [B.BIRCH_DOOR, 10], [B.SPRUCE_DOOR, 10], [B.LADDER, 15], [B.ITEM_FRAME, 5], [B.PAINTING, 5], [B.OAK_SIGN, 10], [B.BED, 15],
+  [B.OAK_DOOR, 10], [B.BIRCH_DOOR, 10], [B.SPRUCE_DOOR, 10], [B.LADDER, 15], [B.ITEM_FRAME, 5], [B.PAINTING, 5], [B.ARMOUR_STAND, 5], [B.OAK_SIGN, 10], [B.BED, 15],
   [B.BEEHIVE, 15], [B.CHURN, 15], [B.CHEESE_PRESS, 15], [B.MARKET_STALL, 15], [B.NEST, 5],
 ]);
 
@@ -347,6 +347,7 @@ const USES = new Map([
   [B.SIGNAL_RELAY, 'Takes a signal at its back and passes it on out of its front, fresh, after a moment: wire runs on 15 more blocks. Set it down facing the way the signal should go; use it to lengthen the delay'],
   [B.PUSHER, 'With a signal it shoves up to 12 blocks in front of it along one, and anyone standing there. It pushes the way you look as you set it down; it doesn\u2019t pull back'],
   [B.GRIP_PUSHER, 'A pusher with a waxed plate: it pushes the same, and when its signal goes it pulls the block in front of its plate back in with it'],
+  [B.ARMOUR_STAND, 'Use it with armour to dress it, or with anything else to give it that to hold; use it empty-handed to take things back. Sneak and use it to swap everything you\u2019re wearing for what it wears'],
   [B.PAINTING, 'Hang it on a wall: it takes the biggest picture that fits round the spot, from one block up to four by two, at random. Fourteen to find'],
   [B.ITEM_FRAME, 'Hangs on a wall. Use it with an item to show it off; use it again to turn the item, sneak and use it to take it back. A gauge with its back to it reads how far it\u2019s turned'],
   [B.SIGNAL_GAUGE, 'Reads how full the chest, furnace, trough or composter at its back is, and gives a signal that strong out of its front: wire from it runs as far as the container is full (15 blocks when it\u2019s full). Set down beside one, it turns its back to it'],

@@ -295,7 +295,8 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Item frames: show an item on a wall, turn it in eighths; a gauge reads the turn
 - [x] Third-person view (F5: behind, in front), with a player model that wears your armour, holds your item, walks, sneaks and rides
 - [x] Paintings: fourteen original pictures, 1x1 to 4x2, the biggest that fits
-- [ ] Maps; armour stands
+- [x] Armour stands: dress them, give them something to hold, swap outfits in one go
+- [ ] Maps
 - [x] Crops, saplings, hives and kept animals catch up when a chunk loads (up to two days)
 - [x] Furnaces catch up while away (up to two days, as crops do): fuel fed in as needed, stopping when fuel, input or output room runs out
 - [x] Papercuts, part one: chest Sort and Stash (puts away what's already in it, not your hotbar); /setblock and /fill (hollow, outline, keep, replace; 32,768 blocks at most)

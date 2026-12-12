@@ -205,6 +205,7 @@ export const B = {
   BIRCH_FENCE: 232, SPRUCE_FENCE: 233,
   BIRCH_DOOR: 234, BIRCH_DOOR_TOP: 235, SPRUCE_DOOR: 236, SPRUCE_DOOR_TOP: 237,
   ITEM_FRAME: 238,       // meta bits 0-1 the wall's edge, 2-4 the item's turn (eighths)
+  ARMOUR_STAND: 240,     // meta bits 0-1 the way it faces; its armour and held item in a block entity
   PAINTING: 239,         // meta bits 0-1 the wall's edge; one per covered cell (world/paintings.js)
 };
 
@@ -537,6 +538,9 @@ reg(def(B.CHISELED_SANDSTONE, 'chiseled_sandstone', 'Chiseled Sandstone', {
 }));
 reg(def(B.ITEM_FRAME, 'item_frame', 'Item Frame', {
   solid: false, render: R_SHAPE, shape: 'frame', opacity: 0, hardness: 0.3, tool: TOOL_AXE, sound: 'wood', textures: 'item_frame', icon: 'item_frame',
+}));
+reg(def(B.ARMOUR_STAND, 'armour_stand', 'Armour Stand', {
+  solid: false, render: R_SHAPE, shape: 'stand', opacity: 0, hardness: 0.5, tool: TOOL_AXE, sound: 'wood', textures: 'oak_planks', icon: 'armour_stand',
 }));
 reg(def(B.PAINTING, 'painting', 'Painting', {
   solid: false, render: R_SHAPE, shape: 'ladder', opacity: 0, hardness: 0.2, sound: 'wood', textures: 'oak_planks', icon: 'painting',

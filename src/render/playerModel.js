@@ -20,7 +20,10 @@ function shadedGeometry(w, h, d) {
 }
 
 export class PlayerModel {
-  constructor(scene, atlas) {
+  // stand: an armour stand's wooden figure instead (no face, no hair)
+  constructor(scene, atlas, { stand = false } = {}) {
+    const C = stand ? { skin: 0x9a7040, shirt: 0x86602f, trousers: 0x86602f, shoes: 0x6e4e26 } : { skin: SKIN, shirt: SHIRT, trousers: TROUSERS, shoes: SHOES };
+    this.C = C;
     this.scene = scene;
     this.atlas = atlas;
     this.group = new THREE.Group();
@@ -31,29 +34,31 @@ export class PlayerModel {
     this.body = new THREE.Group();          // everything above the hips (leans when sneaking)
     this.body.position.y = 0.75;
     this.group.add(this.body);
-    this.torso = this.box(0.5, 0.72, 0.26, SHIRT, this.body, 0, 0.36, 0);
+    this.torso = this.box(stand ? 0.42 : 0.5, 0.72, stand ? 0.16 : 0.26, C.shirt, this.body, 0, 0.36, 0);
     this.head = new THREE.Group();
     this.head.position.y = 0.72;
     this.body.add(this.head);
-    this.box(0.44, 0.44, 0.44, SKIN, this.head, 0, 0.22, 0);
-    this.hair = this.box(0.46, 0.14, 0.46, HAIR, this.head, 0, 0.4, 0.01);
-    this.box(0.07, 0.07, 0.02, 0x1a1a1a, this.head, -0.1, 0.24, -0.225);
-    this.box(0.07, 0.07, 0.02, 0x1a1a1a, this.head, 0.1, 0.24, -0.225);
+    this.box(0.44, 0.44, 0.44, C.skin, this.head, 0, 0.22, 0);
+    if (!stand) {
+      this.hair = this.box(0.46, 0.14, 0.46, HAIR, this.head, 0, 0.4, 0.01);
+      this.box(0.07, 0.07, 0.02, 0x1a1a1a, this.head, -0.1, 0.24, -0.225);
+      this.box(0.07, 0.07, 0.02, 0x1a1a1a, this.head, 0.1, 0.24, -0.225);
+    }
     this.helmet = this.box(0.5, 0.2, 0.5, 0xffffff, this.head, 0, 0.4, 0.01);   // (above the eyes)
     this.arms = [-1, 1].map((side) => {
       const a = new THREE.Group();
       a.position.set(side * 0.35, 0.66, 0);
       this.body.add(a);
-      a.userData.sleeve = this.box(0.2, 0.3, 0.2, SHIRT, a, 0, -0.13, 0);
-      this.box(0.18, 0.42, 0.18, SKIN, a, 0, -0.48, 0);
+      a.userData.sleeve = this.box(0.2, 0.3, 0.2, C.shirt, a, 0, -0.13, 0);
+      this.box(0.18, 0.42, 0.18, C.skin, a, 0, -0.48, 0);
       return a;
     });
     this.legs = [-1, 1].map((side) => {
       const l = new THREE.Group();
       l.position.set(side * 0.13, 0.75, 0);
       this.group.add(l);
-      l.userData.cloth = this.box(0.24, 0.6, 0.26, TROUSERS, l, 0, -0.3, 0);
-      l.userData.shoe = this.box(0.25, 0.16, 0.28, SHOES, l, 0, -0.67, -0.01);
+      l.userData.cloth = this.box(0.24, 0.6, 0.26, C.trousers, l, 0, -0.3, 0);
+      l.userData.shoe = this.box(0.25, 0.16, 0.28, C.shoes, l, 0, -0.67, -0.01);
       return l;
     });
     // the held item: a sprite of its icon in the right hand
@@ -106,12 +111,12 @@ export class PlayerModel {
     this.armour = key;
     this.helmet.visible = !!mat[0];
     if (mat[0]) this.setColour(this.helmet, ARMOUR[mat[0]] ?? 0xaaaaaa);
-    const chest = ARMOUR[mat[1]] ?? SHIRT;
+    const chest = ARMOUR[mat[1]] ?? this.C.shirt;
     this.setColour(this.torso, chest);
     for (const a of this.arms) this.setColour(a.userData.sleeve, chest);
     for (const l of this.legs) {
-      this.setColour(l.userData.cloth, ARMOUR[mat[2]] ?? TROUSERS);
-      this.setColour(l.userData.shoe, ARMOUR[mat[3]] ?? SHOES);
+      this.setColour(l.userData.cloth, ARMOUR[mat[2]] ?? this.C.trousers);
+      this.setColour(l.userData.shoe, ARMOUR[mat[3]] ?? this.C.shoes);
     }
   }
 
