@@ -45,11 +45,11 @@ export default defineConfig({
     // third-party licences (three.js's MIT notice) ship beside the game, at a
     // path Pages keeps (it drops dot-folders like the default .vite/)
     license: { fileName: 'licenses.md' },
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         // three.js changes far less often than the game: its own file stays
         // cached across deploys
-        manualChunks: { three: ['three'] },
+        codeSplitting: { groups: [{ name: 'three', test: /[\\/]node_modules[\\/]three[\\/]/ }] },
       },
     },
   },

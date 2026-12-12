@@ -196,7 +196,7 @@ export class Fluids {
     const same = (nid) => fluidOf(nid) === fluid;
     // lava sets light to what burns beside it (with fire spread on)
     if (fluid === B.LAVA && this.game.settings?.fireSpread !== false && Math.random() < 0.3) this.kindle(x, y, z);
-    let level = fluidLevel(w, x, y, z, id);
+    const level = fluidLevel(w, x, y, z, id);
 
     // running fluid: is it still fed, and from how near?
     if (level !== SOURCE) {
