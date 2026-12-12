@@ -13,6 +13,7 @@ import { hurryCustomer } from '../entities/customers.js';
 import { worldClock } from '../core/clock.js';
 import { offers, sellTo, buyFrom, quoteTo, LEVEL_NAMES } from '../world/villageTrade.js';
 import { villageRecord, JOB_LABEL } from '../entities/villagers.js';
+import { standing, standingLabel, shiftStanding, requests, daysLeft } from '../world/villageStanding.js';
 
 const name = (id) => itemInfo(id)?.display ?? '?';
 
@@ -335,7 +336,8 @@ export class RanchPanel {
       const purse = document.createElement('p');
       purse.className = 'ranch-purse';
       const odd = rec.market?.credit ?? 0;
-      purse.textContent = `Your coins: ${p.countOf(I.COIN)}${odd >= 0.05 ? ` (and ${coinsText(odd)} on account here)` : ''} \u00b7 ${LEVEL_NAMES[o.level]} ${job}${o.next ? ': more to trade as you deal with them' : ''}`;
+      const st = Math.round(standing(rec));
+      purse.textContent = `Your coins: ${p.countOf(I.COIN)}${odd >= 0.05 ? ` (and ${coinsText(odd)} on account here)` : ''} \u00b7 ${LEVEL_NAMES[o.level]} ${job}${o.next ? ': more to trade as you deal with them' : ''} \u00b7 Standing in ${m.village.name}: ${standingLabel(st)} (${st > 0 ? '+' : ''}${st})`;
       purse.setAttribute('aria-live', 'polite');
       if (this.line) win.appendChild(Object.assign(document.createElement('p'), { className: 'ranch-made', textContent: `\u201c${this.line}\u201d` }));
       win.appendChild(purse);
@@ -359,7 +361,51 @@ export class RanchPanel {
       }
       cols.append(buyCol, sellCol);
       win.appendChild(cols);
+      win.appendChild(this.requestsSection(m, rec));
     });
+  }
+
+  // what the village asks of you, with a button to hand each one in
+  requestsSection(m, rec) {
+    const p = this.game.player;
+    const sec = document.createElement('section');
+    sec.className = 'ranch-requests';
+    sec.innerHTML = `<h4>${m.village.name} asks</h4>`;
+    const list = requests(rec);
+    if (!list.length) sec.appendChild(Object.assign(document.createElement('p'), { className: 'ranch-made', textContent: 'Nothing today: look again tomorrow.' }));
+    list.forEach((q, i) => {
+      const left = daysLeft(q);
+      const pay = `pays ${coinsOf(q.coins)}, +${q.standing} standing${q.bonus ? ` and a ${name(q.bonus).toLowerCase()}` : ''} \u00b7 ${left === 1 ? 'last day' : `${left} days left`}`;
+      if (q.kind === 'hunt') {
+        const done = q.got >= q.n;
+        sec.appendChild(this.row(I.IRON_SWORD, `Clear the monsters about the village (${Math.min(q.got, q.n)}/${q.n})`, pay, [['Claim', () => this.finishRequest(i), !done]]));
+      } else {
+        const have = p.countOf(q.item);
+        sec.appendChild(this.row(q.item, `Bring ${q.n} ${name(q.item)} (you have ${have})`, pay, [['Hand in', () => this.finishRequest(i), have < q.n]]));
+      }
+    });
+    return sec;
+  }
+
+  finishRequest(i) {
+    const g = this.game, p = g.player, m = this.villagerHere();
+    if (!m) return;
+    const rec = villageRecord(g, m.village), q = requests(rec)[i];
+    if (!q) return;
+    if (q.kind === 'hunt' ? q.got < q.n : p.countOf(q.item) < q.n) return;
+    if (q.kind === 'bring') p.take(q.item, q.n);
+    rec.requests.splice(i, 1);
+    giveOrDrop(g, I.COIN, q.coins);
+    bump(g.worldMeta, 'coins', q.coins);
+    if (q.bonus) giveOrDrop(g, q.bonus, 1);
+    shiftStanding(g, m.village, rec, q.standing);
+    g.gainXp(8 + Math.round(q.coins / 4));
+    p.events.dispatchEvent(new CustomEvent('inventory'));
+    g.sfx?.play('rare');
+    g.hud.showLabel(`${m.village.name} thanks you${q.bonus ? `: and here's a ${name(q.bonus).toLowerCase()}` : ''}`);
+    m.nod?.();
+    m.say?.('Thank you kindly!');
+    this.renderVillager();
   }
 
   // (the villager still there to deal with: not burnt, struck down or put away)
@@ -390,6 +436,7 @@ export class RanchPanel {
     giveOrDrop(g, I.COIN, coins);
     bump(g.worldMeta, 'coins', coins);
     g.gainXp(Math.ceil(coins / 4));   // (trading pays in experience too)
+    shiftStanding(g, m.village, rec, 1, 'trade');
     p.events.dispatchEvent(new CustomEvent('inventory'));
     g.sfx?.play('pickup', { pitch: 1.4 });
     m.nod?.();
@@ -408,6 +455,7 @@ export class RanchPanel {
     if (!creative) p.take(I.COIN, price);
     giveOrDrop(g, id, 1);
     g.gainXp(1);
+    shiftStanding(g, m.village, rec, 1, 'trade');
     p.events.dispatchEvent(new CustomEvent('inventory'));
     g.sfx?.play('pickup');
     m.nod?.();

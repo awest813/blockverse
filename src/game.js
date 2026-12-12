@@ -6,6 +6,7 @@ import { chunkKey } from './world/chunk.js';
 import { Player } from './player/player.js';
 import { Interaction, entityContents } from './player/interaction.js';
 import { keenBonus, kindlingTime, powerMult } from './items/runes.js';
+import { monsterSlain } from './world/villageStanding.js';
 import { PrimedTnt } from './entities/mobs.js';
 import { PET_CLASSES, Chicken } from './entities/animals.js';
 import { Thrown, Bobber } from './entities/projectile.js';
@@ -40,7 +41,7 @@ import { EtchPanel } from './ui/etchPanel.js';
 import { RanchPanel } from './ui/ranchPanel.js';
 import { bindStats } from './world/market.js';
 import { tickTrader, judge } from './entities/trader.js';
-import { tickVillagers } from './entities/villagers.js';
+import { tickVillagers, villageRecord } from './entities/villagers.js';
 import { tickCustomers, buyAtStall, resetCustomers } from './entities/customers.js';
 import { villageAt, villageIn, inVillage, REGION } from './world/villages.js';
 import { MobSpawner } from './entities/mobSpawner.js';
@@ -243,6 +244,12 @@ export class Game {
       } else this.sfx?.play('pickup');
     };
     this.entities.fx.glint = (x, y, z) => this.sparks(x, y, z, 0xffe27a, 2);
+    // a monster you put down in or near a village (its roads and buildings)
+    this.entities.fx.slain = (m) => {
+      if (this.dimension !== 'overworld') return;
+      const x = Math.floor(m.x), z = Math.floor(m.z), v = villageAt(this.world.gen, x, z);
+      if (v && inVillage(this.world.gen, x, z, 16)) monsterSlain(this, v, villageRecord(this, v));
+    };
     // (near: only if you're that close: a birth in a pen across the ranch earns nothing)
     this.entities.fx.xp = (n, at, near = Infinity) => {
       if (Math.hypot(at.x - this.player.x, at.z - this.player.z) <= near) this.gainXp(n, at.x, at.y + (at.h ?? 1) * 0.6, at.z);

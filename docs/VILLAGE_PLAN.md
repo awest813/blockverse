@@ -374,6 +374,11 @@ standing (Phase 4: taking the village's sheep isn't theft yet).
 
 ## Phase 4: standing, requests and the law
 
+**Done (first part):** standing (trade, requests, monsters about the village;
+hitting and killing villagers), prices, greetings, the shunned village's
+refusal, and requests (in the trade window, not on a board yet). Still to
+do: gifts, ownership of village blocks, chests and animals (theft).
+
 1. **Standing** (per village, from −100 to 100; it starts at 0):
    - **Up:** trading, finishing requests, killing monsters inside the
      village at night, gifts (by use, with a liked item: each job has

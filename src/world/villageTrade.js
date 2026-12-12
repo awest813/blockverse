@@ -13,6 +13,7 @@ import { I } from '../items/itemIds.js';
 import { worldClock } from '../core/clock.js';
 import { DAY_LENGTH_SECONDS } from '../core/constants.js';
 import { SELLS } from './market.js';
+import { pays, chargeOf } from './villageStanding.js';
 
 // buys: [item, coins apiece at their best (default: the market's price), level]
 // sells: [item, coins, uses a day, level]
@@ -110,8 +111,10 @@ export function offers(rec, r) {
   const T = stock(r);
   if (!T) return null;
   const m = market(rec);
-  const buys = T.buys.filter(([, , lvl = 1]) => r.level >= lvl).map(([id, set]) => ({ id, price: (base(id, set) * PAYS) / (1 + (m.glut[id] ?? 0) / GLUT), left: Math.floor(r.stock[`b${id}`] + 1e-9) }));
-  const sells = T.sells.filter(([, , , lvl = 1]) => r.level >= lvl).map(([id, price]) => ({ id, price, left: Math.floor(r.stock[`s${id}`] + 1e-9) }));
+  // (what you stand at with the village moves its prices: villageStanding.js)
+  const k = pays(rec);
+  const buys = T.buys.filter(([, , lvl = 1]) => r.level >= lvl).map(([id, set]) => ({ id, price: (base(id, set) * PAYS * k) / (1 + (m.glut[id] ?? 0) / GLUT), left: Math.floor(r.stock[`b${id}`] + 1e-9) }));
+  const sells = T.sells.filter(([, , , lvl = 1]) => r.level >= lvl).map(([id, price]) => ({ id, price: chargeOf(rec, price), left: Math.floor(r.stock[`s${id}`] + 1e-9) }));
   return { level: r.level, buys, sells, next: LEVELS[r.level] ?? null };
 }
 
@@ -122,7 +125,8 @@ export function quoteTo(rec, r, id, n) {
   if (!at) return 0;
   n = Math.min(n, Math.floor(r.stock[`b${id}`] + 1e-9));
   let total = m.credit, g = m.glut[id] ?? 0;
-  for (let i = 0; i < n; i++, g++) total += (base(id, at[1]) * PAYS) / (1 + g / GLUT);
+  const k = pays(rec);
+  for (let i = 0; i < n; i++, g++) total += (base(id, at[1]) * PAYS * k) / (1 + g / GLUT);
   return Math.floor(total + 1e-9);
 }
 
@@ -133,8 +137,9 @@ export function sellTo(rec, r, id, n) {
   if (!at) return { sold: 0, coins: 0 };
   n = Math.min(n, Math.floor(r.stock[`b${id}`] + 1e-9));
   let total = 0;
+  const k = pays(rec);
   for (let i = 0; i < n; i++) {
-    total += (base(id, at[1]) * PAYS) / (1 + (m.glut[id] ?? 0) / GLUT);
+    total += (base(id, at[1]) * PAYS * k) / (1 + (m.glut[id] ?? 0) / GLUT);
     m.glut[id] = (m.glut[id] ?? 0) + 1;
   }
   r.stock[`b${id}`] -= n;
@@ -143,7 +148,7 @@ export function sellTo(rec, r, id, n) {
   m.credit -= coins;
   // (selling them back what they sell you is no dealing: buying a book and
   // selling it straight back over and over made a Master for a few coins)
-  if (!T.sells.some(([s]) => s === id)) r.xp += total;
+  if (!T.sells.some(([s]) => s === id)) r.xp += total / k;
   return { sold: n, coins };
 }
 
@@ -154,7 +159,7 @@ export function buyFrom(rec, r, id, free = false) {
   if (!at || r.stock[`s${id}`] < 1 - 1e-9) return 0;
   r.stock[`s${id}`] -= 1;
   if (!free) r.xp += at[1];
-  return at[1];
+  return chargeOf(rec, at[1]);
 }
 
 // (for the checks: every sale price against what the thing fetches anywhere)

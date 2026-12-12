@@ -952,6 +952,7 @@ export class Mob {
     if (this.dying !== undefined) return;
     // experience for the player who brought it down: a monster's from how
     // tough it was, game's a point or two (none for summoned or tamed things)
+    if (this.playerHurt && this.hostile) this.fx?.slain?.(this);   // (a monster put down: a village near by may be grateful)
     if (this.playerHurt && !this.noLoot && !this.tamed && !this.owned) {
       const hp = this.fullHealth ?? 10;
       this.fx?.xp?.(this.xpValue ?? (this.hostile || this.boss ? Math.max(2, Math.round(hp / (this.boss ? 2 : 3))) : this.baby ? 0 : 1 + Math.round(hp / 10)), this);

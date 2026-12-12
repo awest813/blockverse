@@ -11,6 +11,7 @@
 // along the roads (round the well on the square) and in at the next door,
 // opening and closing doors as they go.
 
+import { standing, shiftStanding, SHUNNED } from '../world/villageStanding.js';
 import * as THREE from 'three';
 import { Mob } from './mob.js';
 import { B, DOOR_TOP } from '../blocks/blocks.js';
@@ -237,6 +238,10 @@ function checkRecord(rec, v) {
     }
   }
   if (rec.market && typeof rec.market === 'object') out.market = rec.market;   // (villageTrade.js checks it)
+  // what it thinks of you and asks of you (villageStanding.js checks these as it reads them)
+  for (const k of ['standing', 'standingAt', 'reqDay']) if (Number.isFinite(rec[k])) out[k] = rec[k];
+  if (rec.ups && typeof rec.ups === 'object') out.ups = rec.ups;
+  if (Array.isArray(rec.requests)) out.requests = rec.requests.slice(0, 3);
   if (rec.lost && typeof rec.lost.name === 'string' && Number.isFinite(rec.lost.at)) out.lost = { name: rec.lost.name.slice(0, 24), at: rec.lost.at };
   return out;
 }
@@ -326,12 +331,20 @@ const LINES = {
   mourn: ['We lost {lost}. It’s not the same without them.', 'I keep looking for {lost} on the square.', 'Poor {lost}. Who’d do such a thing?', '{lost} would have known what to do.'],
   mournKid: ['Where’s {lost} gone?', 'Is {lost} coming back?'],
   defend: ['Hey! Leave {name} alone!', 'What are you doing to {name}?', 'Somebody help {name}!'],
+  friend: ['Good to see you again, friend!', 'Ah, it’s you! Come in, come in.', 'The whole village is talking about you. Kindly, mind.', 'Anything you need, just ask.'],
+  cold: ['Hmph.', 'I’ve heard about you.', 'Keep your hands to yourself.', 'We’re watching you.'],
+  shun: ['We’ve nothing for you here.', 'Go away.', 'You’re not welcome in {village}.'],
 };
 
 export function lineFor(game, v, rec, r) {
   const t = game.time, pick = (list) => list[(Math.random() * list.length) | 0].replace('{village}', v.name);
   if (rec.lost && rec.lost.name !== r.name && worldClock.now - rec.lost.at < MOURN && Math.random() < 0.2) return pick(LINES[r.kid ? 'mournKid' : 'mourn']).replace('{lost}', rec.lost.name);
   if (game.isNight()) return pick(LINES.night);
+  // what they think of you colours the greeting
+  const s = standing(rec);
+  if (s <= SHUNNED) return pick(LINES.shun);
+  if (s < -15 && Math.random() < 0.6) return pick(LINES.cold);
+  if (s >= 50 && Math.random() < 0.4) return pick(LINES.friend);
   if (wet(game, v) && Math.random() < 0.5) return pick(LINES.rain);
   if (Math.random() < 0.25) return `Welcome to ${v.name}.`;
   return pick(LINES[r.kid ? 'child' : r.job] ?? LINES.none) + (t > 0.2 && t < 0.29 && !r.kid && Math.random() < 0.3 ? ' Lunch soon, I hope.' : '');
@@ -704,6 +717,7 @@ export class Villager extends Mob {
     this.talkT = 3;
     if (TRADES[this.res.job] && !this.res.kid && !player.sneaking) {
       if (g.isNight()) { this.say('Come back in the morning: I’m done for the day.'); return true; }
+      if (standing(rec) <= SHUNNED) { this.say(line); return true; }   // (no trade with the likes of you)
       this.nod();
       this.fx.openVillager?.(this, line);
       return true;
@@ -768,6 +782,9 @@ export class Villager extends Mob {
   damage(amount, source) {
     if (this.sleeping) this.wake();
     const hit = super.damage(amount, source);
+    // the village remembers who struck one of its own
+    const g = this.fx?.game;
+    if (hit && g && (source?.inventory || source?.byPlayer) && this.dying === undefined) shiftStanding(g, this.village, villageRecord(g, this.village), -10);
     if (hit && !this.dead && this.dying === undefined) {
       this.say(LINES.hurt[(Math.random() * LINES.hurt.length) | 0]);
       // a neighbour near by stops and calls out
@@ -787,6 +804,7 @@ export class Villager extends Mob {
     if (g) {
       const rec = villageRecord(g, this.village);
       rec.lost = { name: this.res.name, at: worldClock.now };
+      if (this.playerHurt) shiftStanding(g, this.village, rec, -40);   // (and never forgets who killed one)
       g.hud.showLabel(`${this.res.name} the ${this.label}, of ${this.village.name}, has died`, true);
     }
     const name = this.name;
