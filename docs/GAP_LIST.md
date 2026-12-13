@@ -306,6 +306,7 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Furnaces catch up while away (up to two days, as crops do): fuel fed in as needed, stopping when fuel, input or output room runs out
 - [x] Papercuts, part one: chest Sort and Stash (puts away what's already in it, not your hotbar); /setblock and /fill (hollow, outline, keep, replace; 32,768 blocks at most)
 - [x] Papercuts, part two: a bed names the monsters keeping you up and where the nearest is; crops and saplings need light (sky or a torch) to grow; a corner coordinate readout (a setting)
+- [x] Combat, mobs and chunks playtest: every mob summoned and fought (none stuck, lost or broken; every way to die has its message); the village watch's blows now scale with difficulty (and do nothing on peaceful) like any monster's; ash drakes and ember whelps are easier to hit with a sword or arrow (their bodies are bigger than their boxes were); flying 1,300+ blocks out and back left no holes, kept edits, and held chunk count and memory steady
 
 ## Crafting audit
 A script checked every recipe: all ids known, every pattern's keys defined, no recipe hidden behind another (each one, with each of its ingredient variants, crafts what it says). What it found missing:

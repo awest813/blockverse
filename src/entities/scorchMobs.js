@@ -314,6 +314,7 @@ export class AshDrake extends Flier {
     this.kind = 'drake';
     this.fireCause = 'drake';
     this.w = 0.9; this.h = 0.7;
+    this.hitPad = 0.4;   // (its wings and neck: arrows and blades land where they look to)
     this.health = 16;
     this.speed = 3.2;
     this.fleeSpeed = 6;
@@ -926,6 +927,7 @@ export class EmberWhelp extends AshDrake {
     this.health = 20;
     this.maxTamedHealth = 20;
     this.w = 0.55; this.h = 0.45;
+    this.hitPad = 0.24;
     this.group.scale.setScalar(0.6);
     this.speed = 4; this.fleeSpeed = 7;
     this.ambientSound = null;

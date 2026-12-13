@@ -1026,9 +1026,11 @@ export class Mob {
   // ray vs this mob's AABB; returns distance or null
   rayHit(origin, dir, maxDist) {
     if (this.dying !== undefined) return null;
-    const hw = this.w / 2;
-    const min = { x: this.x - hw, y: this.y, z: this.z - hw };
-    const max = { x: this.x + hw, y: this.y + this.h, z: this.z + hw };
+    // (hitPad: a broad-winged flier is easier to strike than its body is to
+    // fit through a gap: what you aim at, not what it moves with)
+    const pad = this.hitPad ?? 0, hw = this.w / 2 + pad;
+    const min = { x: this.x - hw, y: this.y - pad * 0.5, z: this.z - hw };
+    const max = { x: this.x + hw, y: this.y + this.h + pad * 0.5, z: this.z + hw };
     let tmin = 0, tmax = maxDist;
     for (const axis of ['x', 'y', 'z']) {
       const o = origin[axis], d = dir[axis];
