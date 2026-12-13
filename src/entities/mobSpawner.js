@@ -54,8 +54,9 @@ const SAND_DWELLERS = new Set([Camel, Tortoise]);
 // land animals per biome: [class, weight]
 const LAND_TABLE = {
   [BIOME.PLAINS]: [[Pig, 3], [Sheep, 3], [Cow, 3], [Chicken, 3], [Horse, 2], [Duck, 1], [Cat, 1], [Deer, 1], [Hare, 2]],
-  [BIOME.FOREST]: [[Pig, 2], [Cow, 2], [Chicken, 2], [Fox, 2], [Dog, 1], [Panda, 1], [Sloth, 1], [Deer, 3]],
-  [BIOME.BIRCH_FOREST]: [[Pig, 2], [Cow, 2], [Chicken, 2], [Horse, 1], [Fox, 2], [Dog, 1], [Panda, 1], [Deer, 3]],
+  // (a few sheep at the woodland edges: a forest start still has wool for a bed)
+  [BIOME.FOREST]: [[Pig, 2], [Cow, 2], [Chicken, 2], [Sheep, 1], [Fox, 2], [Dog, 1], [Panda, 1], [Sloth, 1], [Deer, 3]],
+  [BIOME.BIRCH_FOREST]: [[Pig, 2], [Cow, 2], [Chicken, 2], [Sheep, 1], [Horse, 1], [Fox, 2], [Dog, 1], [Panda, 1], [Deer, 3]],
   [BIOME.SWAMP]: [[Pig, 2], [Chicken, 2], [Duck, 3], [Cat, 1], [Capybara, 3], [Sloth, 1]],
   [BIOME.RIVER]: [[Duck, 4], [Sheep, 1], [Cow, 1], [Capybara, 3]],   // the grassy banks
   [BIOME.MOUNTAINS]: [[Goat, 4], [Sheep, 3], [Cow, 1], [Dog, 1], [Hare, 1]],
