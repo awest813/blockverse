@@ -977,7 +977,9 @@ Watch.prototype.animate = function (dt) {
 // Put them all down and the village is in your debt (standing, coins,
 // experience); leave and they go with you, and it's as if they never came.
 const RAID_CHANCE = 0.1;   // of a night
-const raiding = new Map();   // village id -> the raid under way this session
+// village id -> the raid under way, this session (kept on the game: a raid
+// left behind by quitting to the title isn't found, and rewarded, in the next world loaded)
+const raids = (game) => (game.raids ??= new Map());
 export class RaidCaptain extends Zombie {
   constructor(scene, world, x, y, z) {
     super(scene, world, x, y, z);
@@ -1007,7 +1009,7 @@ function ringBell(game, v) {
 }
 
 function raidTick(game, v, rec) {
-  const p = game.player, R = raiding.get(v.id);
+  const p = game.player, raiding = raids(game), R = raiding.get(v.id);
   const alive = game.entities.mobs.filter((m) => m.raid === v.id && !m.dead && m.dying === undefined);
   if (R) {
     if (alive.length) return;
@@ -1049,7 +1051,7 @@ export function startRaid(game, v, rec) {
     m.die = () => { if (m.dying === undefined && game.isNight()) R.slain++; die(); };   // (by you or the watch: not the sunrise)
     game.entities.addMob(m);
   }
-  raiding.set(v.id, R);
+  raids(game).set(v.id, R);
   rec.raid = { at: worldClock.now, n: R.n };
   ringBell(game, v);
   game.hud.showLabel(`A raid on ${v.name}! The dead are coming up the road`, true);
