@@ -5,6 +5,7 @@
 import { B } from '../blocks/blocks.js';
 import { I } from '../items/itemIds.js';
 import { GAMEMODE_CREATIVE } from '../core/constants.js';
+import { levelOf } from '../items/runes.js';
 
 const SEEN_KEY = 'blockverse-hints';
 const LOGS = [B.OAK_LOG, B.BIRCH_LOG, B.SPRUCE_LOG, B.PALM_LOG];
@@ -142,6 +143,16 @@ export class Hints {
         'Ember Core', `Build a ring of charred stone 4 wide and 5 tall (corners optional) and ${k('use')} the core on it. The portal leads to the Scorchlands: stand in it to cross.`],
       ['dragon-scale', () => has([I.DRAGON_SCALE]), I.DRAGON_SCALE,
         'Dragon scale', 'Scales make armour like diamond\u2019s that also turns fire and lava. The Scorch Dragon\u2019s fang, a scale and a stick make the Ember Blade.'],
+      ['village', () => near(['villager'], 12), I.COIN,
+        'A village', `${cap(k('use'))} a villager to trade: each buys what their trade needs and sells its goods, for coins. Their village keeps an ask or two, and remembers how you treat it: help it and its prices soften; steal from its chests or strike its folk and it turns against you.`],
+      ['gifts', () => this.seen.has('village') && has([I.COIN], 10), I.COIN,
+        'Making friends', `${cap(k('sneak'))} and ${k('use')} a villager with something their trade likes for a gift: a few a day win their village round. A friend of a village can take one of its folk on to work at your place.`],
+      ['watch', () => near(['watch'], 16), B.LANTERN,
+        'The watch', 'A village of four or more grown-ups keeps a guard out at night: they fight what comes near, but go for anyone the village has turned against. Now and then the dead come up the road in a raid: stand with the watch and the village won’t forget it.'],
+      ['levels', () => levelOf(p.xp).level >= 5 && !has([B.ETCHING_TABLE]), B.ETCHING_TABLE,
+        'Experience', 'Mining ore, slaying monsters and trading give experience. Spend the levels at an Etching Table (a book, two diamonds and obsidian) to etch runes into tools, weapons and armour.'],
+      ['ashfolk', () => near(['ashfolk'], 14), I.IRON_INGOT,
+        'The ash-folk', `They keep outposts in the Scorchlands and are wary of you at first. Trade with them, or ${k('sneak')} and ${k('use')} one with a gift (iron for a smith, wheat or apples for a herder, bread or carrots for a grower), and they warm to you; their prices with them.`],
       ['bed', () => has([B.WOOL], 3), B.BED,
         'Bed', '3 wool + 3 planks make a Bed. Sleep to skip the night and set your respawn point.'],
     ];

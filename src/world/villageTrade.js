@@ -31,7 +31,7 @@ export const TRADES = {
   },
   cook: {
     buys: [[B.MUSHROOM_BROWN], [B.MUSHROOM_RED], [I.RICE], [I.EGG], [I.FISH_RAW, 1.5, 2], [I.MILK_BUCKET, null, 2], [I.SCORCH_PEPPER, null, 3], [I.BUTTER, null, 3]],
-    sells: [[I.COOKIE, 2, 8], [I.MUSHROOM_SOUP, 7, 3], [I.PUMPKIN_PIE, 6, 3, 2], [I.HEARTY_STEW, 10, 2, 3], [I.FISH_AND_CHIPS, 21, 2, 3], [B.CAKE, 46, 1, 4]],
+    sells: [[I.COOKIE, 2, 8], [I.MUSHROOM_SOUP, 7, 3], [I.PUMPKIN_PIE, 6, 3, 2], [I.HEARTY_STEW, 8, 2, 3], [I.FISH_AND_CHIPS, 21, 2, 3], [B.CAKE, 46, 1, 4]],
   },
   librarian: {
     buys: [[I.PAPER, 0.5], [I.FEATHER], [I.BOOK, 3, 2], [B.CANDLE, null, 3]],
@@ -43,7 +43,7 @@ export const TRADES = {
   },
   butcher: {
     buys: [[I.BEEF_RAW], [I.PORKCHOP_RAW], [I.MUTTON_RAW], [I.CHICKEN_RAW], [I.COAL, 1], [I.DUCK_RAW, null, 2]],
-    sells: [[I.PORKCHOP_COOKED, 5, 4], [I.BEEF_COOKED, 5, 4], [I.CHICKEN_COOKED, 4, 4, 2], [I.LEATHER, 6, 3, 2], [I.LEAD, 4, 2, 3], [I.BEEF_STEW, 9, 2, 3], [I.HEARTY_STEW, 10, 2, 4]],
+    sells: [[I.PORKCHOP_COOKED, 5, 4], [I.BEEF_COOKED, 5, 4], [I.CHICKEN_COOKED, 4, 4, 2], [I.LEATHER, 6, 3, 2], [I.LEAD, 4, 2, 3], [I.BEEF_STEW, 9, 2, 3], [I.HEARTY_STEW, 8, 2, 4]],
   },
   beekeeper: {
     buys: [[B.DANDELION, 0.5], [B.POPPY, 0.5], [B.CORNFLOWER, 0.5], [I.SUGAR, 1, 2], [I.HONEYCOMB, null, 2], [I.BOWL, 0.5, 3]],
