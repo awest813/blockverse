@@ -6,6 +6,7 @@ import { B } from '../blocks/blocks.js';
 import { I } from '../items/itemIds.js';
 import { GAMEMODE_CREATIVE } from '../core/constants.js';
 import { levelOf } from '../items/runes.js';
+import { ALL_WOOL } from '../items/dyes.js';
 
 const SEEN_KEY = 'blockverse-hints';
 const LOGS = [B.OAK_LOG, B.BIRCH_LOG, B.SPRUCE_LOG, B.PALM_LOG];
@@ -153,8 +154,8 @@ export class Hints {
         'Experience', 'Mining ore, slaying monsters and trading give experience. Spend the levels at an Etching Table (a book, two diamonds and obsidian) to etch runes into tools, weapons and armour.'],
       ['ashfolk', () => near(['ashfolk'], 14), I.IRON_INGOT,
         'The ash-folk', `They keep outposts in the Scorchlands and are wary of you at first. Trade with them, or ${k('sneak')} and ${k('use')} one with a gift (iron for a smith, wheat or apples for a herder, bread or carrots for a grower), and they warm to you; their prices with them.`],
-      ['bed', () => has([B.WOOL], 3), B.BED,
-        'Bed', '3 wool + 3 planks make a Bed. Sleep to skip the night and set your respawn point.'],
+      ['bed', () => has(ALL_WOOL, 3) || has([I.STRING], 4), B.BED,
+        'Bed', '3 wool (any colours) + 3 planks make a Bed; 4 string make a wool, if there are no sheep about. Sleep to skip the night and set your respawn point.'],
     ];
   }
 
