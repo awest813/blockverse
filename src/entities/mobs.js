@@ -332,8 +332,7 @@ export class Zombie extends Mob {
       return;
     }
     this.state = 'chase';
-    this.moving = true;
-    this.steer(player, 1);
+    this.chase(dt, player);
     if (this.dist3(player) < 1.6 * (this.reach ?? 1) && this.attackCooldown <= 0 && this.meleeHit(player, this.meleeDamage ?? 3, this.kind)) {
       this.attackCooldown = 1.1;
       // a burning zombie passes the fire on
@@ -887,7 +886,7 @@ export class Scorpion extends Mob {
     this.state = 'chase';
     this.moving = true;
     if (this.backoff > 0) { this.steer(player, -1); return; }
-    this.steer(player, 1);
+    this.chase(dt, player);
     if (this.dist3(player) < 1.6 && this.attackCooldown <= 0) {
       const before = player.health;
       if (this.meleeHit(player, this.meleeDamage ?? 2, this.kind)) {
@@ -980,7 +979,7 @@ export class Creeper extends Mob {
       }
     } else {
       this.fuse = Math.max(0, this.fuse - dt);
-      this.moving = true;
+      this.chase(dt, player);
     }
   }
 

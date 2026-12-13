@@ -520,7 +520,11 @@ export class Mob {
     // pressing against a wall it can't hop for a while: sidestep for a moment
     if (r.hitWall && this.moving && !this.flier && !this.swimmer && !this.climber) {
       this.stuckTime = (this.stuckTime ?? 0) + dt;
-      if (this.stuckTime > 0.6) {
+      // (one on a path knows the way: a hop up a step isn't being stuck, and a
+      // sidestep would only fight it; held up longer, it looks for another way)
+      if (this.path) {
+        if (this.stuckTime > 1.5) { this.stuckTime = 0; this.path = null; }
+      } else if (this.stuckTime > 0.6) {
         this.stuckTime = 0;
         this.detour = { yaw: this.yaw + (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2, t: 0.7 + Math.random() * 0.6 };
       }
@@ -774,6 +778,23 @@ export class Mob {
     this.moving = Math.hypot(this.shade.x - this.x, this.shade.z - this.z) > 0.6;
     this.state = 'wander';
     return true;
+  }
+
+  // Go for t (the player, mostly): straight at it while the way's clear,
+  // else the way round by a path (a tree trunk or a two-block step between
+  // used to hold a chaser pressed against it, sidestepping at random, for
+  // good). Close in, or flying, swimming or climbing: straight at it.
+  chase(dt, t) {
+    this.moving = true;
+    if (this.flier || this.climber || (this.swimmer && this.inWater) || Math.hypot(t.x - this.x, t.z - this.z) < 2.5) { this.path = null; this.steer(t, 1); return; }
+    if (!this.path) {
+      // (no way round to be had just now: straight on a moment before asking again)
+      this.pathRest = (this.pathRest ?? 0) - dt;
+      if (this.pathRest > 0 || this.clearToXZ(t.x, t.z)) { this.steer(t, 1); return; }
+    }
+    if (this.goTo(dt, t.x, t.y, t.z, 1.5)) this.steer(t, 1);
+    if (!this.path) this.pathRest = 0.5;
+    this.moving = true;
   }
 
   // face the player and walk toward (dir 1) or away from (dir -1) them

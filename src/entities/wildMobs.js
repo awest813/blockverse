@@ -302,8 +302,7 @@ export class Shade extends Mob {
       return;
     }
     this.state = 'chase';
-    this.moving = true;
-    this.steer(player, 1);
+    this.chase(dt, player);
     if (this.dist3(player) < SHADE_REACH && this.attackCooldown <= 0 && this.meleeHit(player, 4, 'shade')) {
       this.attackCooldown = 1.2;
       this.fx?.sound('shade', { vol: 0.8, pos: this, pitch: 1.2 });
