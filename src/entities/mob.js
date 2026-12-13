@@ -426,6 +426,7 @@ export class Mob {
     if (this.dying !== undefined) { this.animateDeath(dt); return; }
     this.age += dt;
     this.hurtCooldown = Math.max(0, this.hurtCooldown - dt);
+    if (this.knockTime > 0) this.knockTime -= dt;
     this.flashTime = Math.max(0, this.flashTime - dt);
 
     // despawn far from player
@@ -482,9 +483,13 @@ export class Mob {
       dvx = -Math.sin(this.yaw) * speed;
       dvz = -Math.cos(this.yaw) * speed;
     }
-    const accel = this.onGround ? 18 : 5;
-    this.vx += (dvx - this.vx) * Math.min(1, accel * dt);
-    this.vz += (dvz - this.vz) * Math.min(1, accel * dt);
+    // (a blow just landed: it's flying back, not walking, whatever its feet
+    // said last frame; and eased by time, not by frame, or a slow frame
+    // walked the whole shove off at once)
+    const accel = this.onGround && !(this.knockTime > 0) ? 18 : 5;
+    const ease = 1 - Math.exp(-accel * dt);
+    this.vx += (dvx - this.vx) * ease;
+    this.vz += (dvz - this.vz) * ease;
 
     if (this.flier || (this.swimmer && inWater)) {
       // fliers and swimmers steer vertically toward targetVy (set by think)
@@ -624,7 +629,9 @@ export class Mob {
     if (player.hurtCooldown > 0 || player.dead) return false;
     if (!this.canSee(player)) return false;   // no hitting through block corners
     player.damage(dmg, cause);
-    const dx = player.x - this.x, dz = player.z - this.z;
+    let dx = player.x - this.x, dz = player.z - this.z;
+    // (pressed right up against you: the way it faces, not a coin toss)
+    if (Math.hypot(dx, dz) < 0.3) { dx = -Math.sin(this.yaw); dz = -Math.cos(this.yaw); }
     const d = Math.hypot(dx, dz) || 1;
     player.vx += (dx / d) * 5;
     player.vz += (dz / d) * 5;
@@ -931,6 +938,7 @@ export class Mob {
       this.vx += (dx / d) * 6 * k;
       this.vz += (dz / d) * 6 * k;
       this.vy = Math.max(this.vy, 4.5 * Math.max(0.5, k));
+      this.knockTime = 0.25;
       // passive mobs run away
       if (!this.hostile) {
         this.state = 'flee';

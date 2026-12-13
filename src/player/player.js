@@ -99,6 +99,7 @@ export class Player {
     // unloaded chunks read as solid and would eject the player skyward.
     if (!this.world.isLoaded(Math.floor(this.x), Math.floor(this.z))) return;
     this.hurtCooldown = Math.max(0, this.hurtCooldown - dt);
+    if (this.knockTime > 0) this.knockTime -= dt;
 
     // look
     if (!paused) {
@@ -162,9 +163,14 @@ export class Player {
     if (this.usingItem) { dvx *= 0.35; dvz *= 0.35; }   // eating slows you down
 
     // acceleration: snappy on ground, floatier in air/water
-    const accel = this.flying ? 24 : this.onGround ? 40 : this.inWater ? 12 : 8;
-    this.vx += (dvx - this.vx) * Math.min(1, accel * dt);
-    this.vz += (dvz - this.vz) * Math.min(1, accel * dt);
+    // (just struck: you're thrown back, not walking, for a moment, eased by
+    // time rather than frame; a ground stride used to cancel a blow's shove
+    // within a frame or two, and in one on a slow machine)
+    const knocked = this.knockTime > 0 && !this.flying && !this.inWater;
+    const accel = knocked ? 8 : this.flying ? 24 : this.onGround ? 40 : this.inWater ? 12 : 8;
+    const ease = knocked ? 1 - Math.exp(-accel * dt) : Math.min(1, accel * dt);
+    this.vx += (dvx - this.vx) * ease;
+    this.vz += (dvz - this.vz) * ease;
 
     if (this.flying) {
       let vy = 0;
@@ -484,6 +490,7 @@ export class Player {
     // only a hit that hurts gives the moment's grace (one that did nothing,
     // a burn tick on a dragon-scaled back, used to make you untouchable)
     this.hurtCooldown = 0.5;
+    if (!UNARMORED_DAMAGE.has(cause) && cause !== 'lava') this.knockTime = 0.25;   // (a blow, a bite, a blast: it may throw you)
     this.health -= amount;
     this.events.dispatchEvent(new CustomEvent('hurt', { detail: { amount, cause } }));
     if (this.health <= 0) {
