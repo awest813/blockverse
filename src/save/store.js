@@ -151,6 +151,9 @@ export class SaveStore {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error ?? new Error('save aborted'));
+      // commit now, not when this task's done: a save made as the page
+      // reloads (beforeunload) otherwise never lands, the page gone first
+      tx.commit?.();
     });
   }
 
