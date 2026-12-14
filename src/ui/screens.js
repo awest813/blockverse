@@ -903,7 +903,7 @@ export class Screens {
       toggle('Invert look Y', !!s.invertY, (v) => { s.invertY = v; });
       cycle('Sneak', [[false, 'Hold'], [true, 'Toggle']], () => !!s.sneakToggle, (v) => { s.sneakToggle = v; });
       // (aims as the mouse moves, not as the system speeds it up; applies the next time the mouse is captured)
-      toggle('Raw mouse input', s.rawMouse !== false, (v) => { s.rawMouse = v; });
+      if (matchMedia('(any-pointer: fine)').matches) toggle('Raw mouse input', s.rawMouse !== false, (v) => { s.rawMouse = v; });
       toggle('Controller vibration', s.vibration !== false, (v) => { s.vibration = v; });
       if (hasKeyboard) this.renderKeybinds(panel, back);
     }
@@ -948,7 +948,8 @@ export class Screens {
       r.className = 'setting-row';
       const l = document.createElement('span');
       l.className = 'setting-label';
-      l.textContent = a.label;
+      // (middle click picks a block only while it isn't bound to something else)
+      l.textContent = a.id === 'pickBlock' && Object.values(bindings).includes('Mouse1') && bindings.pickBlock !== 'Mouse1' ? 'Pick block' : a.label;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'keybind';

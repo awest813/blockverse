@@ -228,8 +228,10 @@ export class Input {
 
   // is the key bound to this action held?
   action(id) {
-    if (this.toggled.has(id) && this.latched.has(id)) return !this.captured;
-    return this.down(this.bindings[id]) && !(this.toggled.has(id) && this.keys.has(this.bindings[id]));
+    // toggled: on while latched; the keyboard's key only flips it (a
+    // controller's or touch button's hold still counts)
+    if (this.toggled.has(id)) return !this.captured && (this.latched.has(id) || this.virtualKeys.has(this.bindings[id]));
+    return this.down(this.bindings[id]);
   }
 
   // does this key code trigger the action?
