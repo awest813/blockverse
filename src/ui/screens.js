@@ -286,7 +286,7 @@ export class Screens {
       body.className = 'hero-body';
       const kicker = document.createElement('div');
       kicker.className = 'hero-kicker';
-      kicker.textContent = 'Continue';
+      kicker.textContent = last.playerData ? 'Continue' : 'Ready to start';   // (made, but never entered)
       const name = document.createElement('div');
       name.className = 'hero-name';
       name.textContent = last.name;
@@ -343,6 +343,7 @@ export class Screens {
     this.onKey = (e) => {
       if (e.target instanceof HTMLButtonElement && e.key === 'Enter') return false;
       if (e.key === 'Enter') { first.click(); return true; }
+      if (e.ctrlKey || e.metaKey || e.altKey) return false;   // (Ctrl+N is the browser's new window)
       if (e.key === 'w' || e.key === 'W') { if (worlds.length) this.showWorlds(last?.id); return true; }
       if (e.key === 'n' || e.key === 'N') { this.showCreate(); return true; }
       return false;
@@ -594,6 +595,8 @@ export class Screens {
     // to delete, Esc goes back
     const columns = () => getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
     this.onKey = (e) => {
+      // (Esc in the search box clears it first)
+      if (e.key === 'Escape' && e.target instanceof HTMLInputElement && e.target.value) { e.target.value = ''; this.worldQuery = ''; renderList(); return true; }
       if (e.key === 'Escape') { this.showMain(selected); return true; }
       if (e.target instanceof HTMLButtonElement && e.key === 'Enter') return false;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return false;   // typing in the search box

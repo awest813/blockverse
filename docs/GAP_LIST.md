@@ -334,6 +334,7 @@ An audit tour (burnt forest, wastes, lava lakes, a castle, the roost, the caves)
 - [x] Create New World: game mode as two cards, difficulty as four buttons (arrow keys move along them; difficulty dims in creative), a dice for a random seed, "When you die" under More options
 - [x] About: version and build date, worlds and storage used (and whether the browser keeps it), offline readiness, source, problem reports and licences
 - Checked: desktop 1280x720, Chromebook 1366x768 at 125%, 1024x600, phone sideways and upright (nothing past the edge); keyboard (N, Esc, arrows in grid and choice rows, Enter); a controller through home → All Worlds → a card → Play → back; creating with Hard + a dice seed gives that world; no errors
+- [x] Launcher audit: Ctrl+N (the browser's new window) opened Create World on the home screen (now only N alone); Esc in the world search left the screen instead of clearing the search (now clears first, a second Esc goes back); a controller couldn't reach More options on Create or the links on About; a world made but never entered was offered as "Continue" (now "Ready to start"). Checked as well: 1080p, 1440p and 800x600 layouts; twelve worlds (the selected card scrolls into view); a snapshot is about 25 KB; deleting every world returns to the welcome card
 
 ## Crafting audit
 A script checked every recipe: all ids known, every pattern's keys defined, no recipe hidden behind another (each one, with each of its ingredient variants, crafts what it says). What it found missing:

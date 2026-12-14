@@ -20,7 +20,7 @@ export const PAD_LAYOUT = [
 
 const deadzone = (v) => (Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD));
 
-const FOCUSABLE = 'button:not(:disabled), input, select, .world-entry, .inv-window .slot';
+const FOCUSABLE = 'button:not(:disabled), input, select, summary, a[href], .world-entry, .inv-window .slot';
 const SCROLLERS = '.recipe-grid, .creative-grid, .world-list, .settings-panel';
 
 // Is the element scrolled out of view inside its scrolling list?
