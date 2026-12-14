@@ -45,9 +45,48 @@ function overlayMaterial(opts, shade = 1, base = null) {
   return m;
 }
 
-function shadedBox(w, h, d, color) {
-  return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), FACE_SHADE.map((s) => overlayMaterial({}, s, color)));
+function shadedBox(w, h, d, color, map = null) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  if (map) texelUvs(geo);
+  return new THREE.Mesh(geo, FACE_SHADE.map((s) => overlayMaterial(map ? { map } : {}, s, color)));
 }
+
+// The arm's pixels: a little texture of light and shade (white, under the
+// material's colour), the size of a block's pixel on every face, long or
+// short (uvs from the box's own size, so nothing is stretched)
+const TEXEL = 0.04;   // (four across the arm)
+function texelUvs(geo) {
+  const pos = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    const face = Math.floor(i / 4), n = face >> 1;   // (+x -x +y -y +z -z, four corners each)
+    const a = n === 0 ? 2 : 0, b = n === 1 ? 2 : 1;
+    uv.setXY(i, pos.getComponent(i, a) / (TEXEL * 16), pos.getComponent(i, b) / (TEXEL * 16));   // (the texture is 16 pixels across)
+  }
+}
+function pixelTexture(seed, shadeAt) {
+  const N = 16, c = document.createElement('canvas');
+  c.width = c.height = N;
+  const ctx = c.getContext('2d');
+  let s = seed;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const v = Math.round(255 * Math.min(1, shadeAt(x, y, rnd)));
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+// skin: soft and even; cloth: a weave of faint rows; plate: hammered metal, a glint here and there
+const SKIN_TEX = () => pixelTexture(7, (x, y, r) => 0.9 + r() * 0.1);
+const CLOTH_TEX = () => pixelTexture(11, (x, y, r) => (y % 2 ? 0.86 : 0.94) + r() * 0.06);
+const PLATE_TEX = () => pixelTexture(23, (x, y, r) => { const q = r(); return q > 0.9 ? 1 : 0.8 + q * 0.14; });
 
 // the opaque part of a tile: its pixel bounds
 function tileBounds(img) {
@@ -137,14 +176,15 @@ export class ViewModel {
 
     // the bare arm: skin, with a shirt sleeve toward the shoulder
     this.arm = new THREE.Group();
-    const skin = shadedBox(0.16, 0.16, 0.6, SKIN);
-    const sleeve = shadedBox(0.175, 0.175, 0.2, SLEEVE);
+    const skin = shadedBox(0.16, 0.16, 0.6, SKIN, SKIN_TEX());
+    const sleeve = shadedBox(0.175, 0.175, 0.2, SLEEVE, CLOTH_TEX());
     sleeve.position.z = 0.22;
     // a chestplate's sleeve: a longer, thicker plate over the shirt, with a cuff
     this.plate = new THREE.Group();
-    this.plateBox = shadedBox(0.19, 0.19, 0.3, new THREE.Color());
+    const plateTex = PLATE_TEX();
+    this.plateBox = shadedBox(0.19, 0.19, 0.3, new THREE.Color(), plateTex);
     this.plateBox.position.z = 0.17;
-    this.cuff = shadedBox(0.2, 0.2, 0.05, new THREE.Color());
+    this.cuff = shadedBox(0.2, 0.2, 0.05, new THREE.Color(), plateTex);
     this.cuff.position.z = 0.03;
     this.plate.add(this.plateBox, this.cuff);
     this.plate.visible = false;
