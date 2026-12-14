@@ -14,10 +14,12 @@ import { arrivalPoint } from '../world/dimensions.js';
 
 // /summon names -> classes (every exported mob class with a lower-case name)
 const SUMMONABLE = {};
+// (lit TNT; and Animal, the kin of the four-legged beasts, not a beast itself: it came out invisible)
+const NOT_SUMMONABLE = new Set(['PrimedTnt', 'Animal']);
 const SUMMON_NAME = {};   // 'ashdrake' -> 'an ash drake' (export names survive minifying; class names don't)
 for (const mod of [MOBS, ANIMALS, BOSSES, SCORCH_MOBS, WILD_MOBS]) {
   for (const [name, Cls] of Object.entries(mod)) {
-    if (typeof Cls === 'function' && /^[A-Z]/.test(name) && Cls.prototype?.think && name !== 'PrimedTnt') {
+    if (typeof Cls === 'function' && /^[A-Z]/.test(name) && Cls.prototype?.think && !NOT_SUMMONABLE.has(name)) {
       SUMMONABLE[name.toLowerCase()] = Cls;
       const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
       SUMMON_NAME[name.toLowerCase()] = `${/^[aeiou]/.test(words) ? 'an' : 'a'} ${words}`;
