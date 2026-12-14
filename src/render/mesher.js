@@ -18,6 +18,11 @@ import { FACE_PX, FACE_NX, FACE_PY, FACE_NY, FACE_PZ, FACE_NZ } from './atlas.js
 
 export const SECTION = 16, SECTIONS = CHUNK_Y / SECTION;   // a chunk is culled in 16-high sections
 export const POS_SCALE = 64;   // a chunk mesh's positions and uvs are stored in 64ths of a block (GeoBuilder.build)
+// added to a corner's texture layer (stored whole in 16 bits; layers stay
+// under 256): that corner sways in the wind (chunkMaterial's vertex shader)
+export const SWAY_FLAG = 512;
+const SWAYS = new Set([B.TALL_GRASS, B.DANDELION, B.POPPY, B.CORNFLOWER, B.OAK_SAPLING, B.BIRCH_SAPLING,
+  B.SPRUCE_SAPLING, B.PALM_SAPLING, B.KELP, B.SEAGRASS]);
 const OPACITY = new Uint8Array(BLOCKS.length);
 for (const b of BLOCKS) if (b) OPACITY[b.id] = b.opacity;
 // full opaque cubes: a face against one is never drawn (see faceVisible)
@@ -152,7 +157,9 @@ class GeoBuilder {
   reset() { this.vcount = 0; this.icount = 0; return this; }
 
   // tints: 4 x rgb per corner (biome colour), or all ones
-  quad(px, py, pz, corners, uvs, layer, lights, flip, tints = NO_TINT) {
+  // sway: the corners up top move with the wind (chunkMaterial: the layer
+  // carries SWAY_FLAG there)
+  quad(px, py, pz, corners, uvs, layer, lights, flip, tints = NO_TINT, sway = false) {
     const vi = this.vcount;
     if (vi + 4 > this.cap) this.reserve(vi + 4);
     const { pos, uvw, light, tint, index } = this;
@@ -160,7 +167,7 @@ class GeoBuilder {
     for (let i = 0; i < 4; i++) {
       const c = corners[i], v = vi + i;
       pos[v * 3] = px + c[0]; pos[v * 3 + 1] = py + c[1]; pos[v * 3 + 2] = pz + c[2];
-      uvw[v * 3] = uvs[i][0]; uvw[v * 3 + 1] = uvs[i][1]; uvw[v * 3 + 2] = layer;
+      uvw[v * 3] = uvs[i][0]; uvw[v * 3 + 1] = uvs[i][1]; uvw[v * 3 + 2] = sway && c[1] > 0.5 ? layer + SWAY_FLAG : layer;
       light[v * 2] = lights[i * 2]; light[v * 2 + 1] = lights[i * 2 + 1];
       // biome tint, 0..2 in a byte each (most are 1: stored as 128)
       for (let j = 0; j < 3; j++) tint[v * 3 + j] = Math.max(0, Math.min(255, Math.round(tints[i * 3 + j] * 128)));
@@ -352,11 +359,14 @@ function buildChunkGeometryInner(world, chunk, atlas, lod) {
           }
           const uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
           const ct = TINTED.has(id) ? tintFor(TINTED.get(id), x, z) : NO_TINT;
+          // grass, flowers and saplings bend in the wind; kelp and seagrass
+          // with the current (a column of kelp only at its tip)
+          const sway = SWAYS.has(id) && getBlock(wx, y + 1, wz) !== id;
           for (const q of quads) {
-            opaque.quad(x, y, z, q, uv, layer, lights, false, ct);
+            opaque.quad(x, y, z, q, uv, layer, lights, false, ct, sway);
             const rev = [q[3], q[2], q[1], q[0]];
             const uvRev = [[0, 1], [1, 1], [1, 0], [0, 0]];
-            opaque.quad(x, y, z, rev, uvRev, layer, lights, false, ct);
+            opaque.quad(x, y, z, rev, uvRev, layer, lights, false, ct, sway);
           }
           }
           // kelp and seagrass stand in water: draw the water around them too

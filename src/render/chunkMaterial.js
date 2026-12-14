@@ -8,17 +8,32 @@ in vec3 position;
 in vec3 aUvw;
 in vec2 aLight;
 in vec3 aTint;
+uniform mat4 modelMatrix;
 uniform mat4 modelViewMatrix;
 uniform mat4 projectionMatrix;
+uniform float uTime;
 out vec3 vUvw;
 out vec2 vLight;
 out vec3 vTint;
 out float vFogDepth;
 void main() {
   // (stored in 64ths of a block: mesher's GeoBuilder.build)
-  vec4 mv = modelViewMatrix * vec4(position * (1.0 / 64.0), 1.0);
+  vec3 p = position * (1.0 / 64.0);
+  float layer = aUvw.z;
+  if (layer > 511.5) {
+    // a plant's top corner (mesher: SWAY_FLAG): bend with the wind, each
+    // place a little out of step with the next; the rates are whole turns
+    // in uTime's 1000 s, so its wrap doesn't jolt
+    layer -= 512.0;
+    vec3 w = (modelMatrix * vec4(p, 1.0)).xyz;
+    float t = uTime * 0.0062832;   // (2 pi / 1000)
+    float ph = w.x * 0.45 + w.z * 0.3;
+    p.x += sin(t * 270.0 + ph) * 0.07 + sin(t * 490.0 + w.z * 1.3) * 0.025;
+    p.z += sin(t * 210.0 + ph * 0.8 + 1.7) * 0.05;
+  }
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  vUvw = vec3(aUvw.xy * (1.0 / 64.0), aUvw.z);
+  vUvw = vec3(aUvw.xy * (1.0 / 64.0), layer);
   vLight = aLight;
   vTint = aTint * 2.0;   // stored halved (0..2 in a byte)
   vFogDepth = length(mv.xyz);

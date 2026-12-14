@@ -164,7 +164,10 @@ neighbors in both directions, so light flows into and out of the new chunk.
 
 Per **vertex** the mesher emits:
 
-- `aUvw` — tile-local UV plus the **texture-array layer**
+- `aUvw` — tile-local UV plus the **texture-array layer** (plus 512 on the
+  top corners of grass, flowers, saplings, kelp and seagrass: the vertex
+  shader takes that off and sways the corner with the wind, by world position
+  and `uTime`, at rates that loop cleanly when `uTime` wraps)
 - `aLight` — sky and block light, each pre-multiplied by ambient occlusion
   and a per-face directional shade (top 1.0, z 0.8, x 0.6, bottom 0.5)
 - `aTint` — the biome colour (grass, leaves, water), halved into a byte
