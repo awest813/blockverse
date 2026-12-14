@@ -104,7 +104,10 @@ export class TouchControls {
     // the browser lets a page do that); gone once fullscreen or where the
     // browser has no fullscreen (iPhone Safari)
     if (fullscreenSupported()) {
-      this.fsBtn = button('tc-fs', '⛶', 'Fullscreen', () => setFullscreen(true));
+      // (on click, not touch-down: a touch only counts as the user's go-ahead
+      // for fullscreen once the finger lifts)
+      this.fsBtn = button('tc-fs', '⛶', 'Fullscreen', () => {});
+      this.fsBtn.addEventListener('click', () => setFullscreen(true));
       const sync = () => this.fsBtn.classList.toggle('hidden', isFullscreen());
       document.addEventListener('fullscreenchange', sync, { signal: this.input.signal });
       sync();

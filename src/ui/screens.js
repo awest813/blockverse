@@ -440,12 +440,11 @@ export class Screens {
     }
     const row3 = document.createElement('div');
     row3.className = 'row';
-    row3.append(importBtn, this.btn('Settings', () => this.showSettings(() => this.showMain(selected)), 'btn small'));
+    // (the Install / Update button joins this row when there is one)
+    const appBar = document.createElement('span');
+    appBar.className = 'app-bar';
+    row3.append(importBtn, this.btn('Settings', () => this.showSettings(() => this.showMain(selected)), 'btn small'), appBar);
     el.appendChild(row3);
-
-    const appBar = document.createElement('div');
-    appBar.className = 'row app-bar';
-    el.appendChild(appBar);
     this.renderAppBar(appBar);
     checkForUpdate();
 
@@ -486,17 +485,15 @@ export class Screens {
   // Install / Update buttons on the title screen (see core/pwa.js)
   renderAppBar(bar) {
     bar.innerHTML = '';
+    let b = null;
     if (hasUpdate()) {
-      const note = document.createElement('span');
-      note.textContent = 'A new version is ready.';
-      bar.append(note, this.btn('Update now', () => applyUpdate(), 'btn small primary'));
+      b = this.btn('Update now', () => applyUpdate(), 'btn small primary');
+      b.title = 'A new version of BlockVerse is ready: restart into it';
     } else if (canInstall()) {
-      bar.append(this.btn('Install app', () => promptInstall(), 'btn small'));
-      const note = document.createElement('span');
-      note.textContent = 'Its own window, works offline';
-      bar.append(note);
+      b = this.btn('Install app', () => promptInstall(), 'btn small');
+      b.title = 'Its own window and icon, and it plays offline';
     }
-    bar.classList.toggle('hidden', !bar.childElementCount);
+    if (b) bar.append(b);
   }
 
   // ---------- rename world ----------

@@ -99,11 +99,19 @@ export async function requestPersistence() {
   }
 }
 
-// Files opened with the installed app (manifest file_handlers): each is
-// handed to onFile once the title screen is up.
-export function onLaunchFiles(onFile) {
+// Launches of the installed app (manifest file_handlers and shortcuts),
+// read through launchQueue: each file is handed to onFile, and a launch from
+// the "Continue" shortcut calls onContinue. With launch_handler
+// focus-existing a later launch arrives here in the window already open.
+let continuedAt = -Infinity;
+export function onLaunch(onFile, onContinue) {
   if (!('launchQueue' in window)) return;
   window.launchQueue.setConsumer(async (params) => {
+    if (params.targetURL && new URL(params.targetURL).searchParams.has('continue')) {
+      // this page's own launch (delivered as the consumer is set, just after
+      // takeContinueFlag() saw to it) isn't a second one
+      if (performance.now() - continuedAt > 3000) onContinue();
+    }
     for (const handle of params.files ?? []) {
       try {
         onFile(await handle.getFile());
@@ -112,11 +120,12 @@ export function onLaunchFiles(onFile) {
   });
 }
 
-// launched from the app's "Continue" shortcut (manifest shortcuts): ?continue
+// launched from the app's "Continue" shortcut: ?continue
 export function takeContinueFlag() {
   const url = new URL(location.href);
   if (!url.searchParams.has('continue')) return false;
   url.searchParams.delete('continue');
   history.replaceState(null, '', url.pathname + url.search + url.hash);
+  continuedAt = performance.now();
   return true;
 }

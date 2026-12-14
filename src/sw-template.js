@@ -32,8 +32,10 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    // the page itself, whatever its query (?continue from the app shortcut)
-    if (req.mode === 'navigate') {
+    // the game's page, whatever its query (?continue from the app shortcut);
+    // other pages (licenses.md) are left to the network below
+    const scope = new URL(self.registration.scope);
+    if (req.mode === 'navigate' && (url.pathname === scope.pathname || url.pathname === `${scope.pathname}index.html`)) {
       const page = await cache.match('./', { ignoreVary: true });
       if (page) return page;
     }

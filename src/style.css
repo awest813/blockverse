@@ -485,7 +485,7 @@ html, body {
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
 
 /* in the flow under the buttons (pinned to the window's foot it crowded short screens) */
-.app-bar { font-size: 13px; color: #cfd8e3; }
+.app-bar { display: contents; }
 .footer { margin-top: 6px; max-width: 460px; text-align: center; font-size: 12px; color: #888; }
 .btn.half { min-width: 200px; }
 .world-actions .btn { min-width: 84px; padding-left: 10px; padding-right: 10px; }   /* four to a row, even on a narrow phone */
