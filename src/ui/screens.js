@@ -9,6 +9,8 @@ import { mouseCode } from '../core/input.js';
 import { PAD_LAYOUT } from '../core/gamepad.js';
 import { isFullscreen, setFullscreen, fullscreenSupported, autoGuiScale, isChromeOS, currentGuiScale, guiScaleSetting as guiSetting } from './display.js';
 import { worldOpenElsewhere, acquireWorldLock } from '../save/worldLock.js';
+import { setBackdrop } from './backdrop.js';
+import { dimensionOf, SCORCH } from '../world/dimensions.js';
 import { canInstall, promptInstall, hasUpdate, applyUpdate, checkForUpdate, requestPersistence } from '../core/pwa.js';
 
 const GUI_SCALES = [0, 0.75, 1, 1.25, 1.5, 2];   // 0 = auto
@@ -97,6 +99,47 @@ function timeAgo(ts) {
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
   if (s < 86400 * 7) return `${Math.floor(s / 86400)} d ago`;
   return new Date(ts).toLocaleDateString();
+}
+
+// how long you've played, for the world list: "3 h 20 min", "12 min"
+function playTimeLabel(secs) {
+  if (!secs || secs < 60) return '';
+  const m = Math.floor(secs / 60), h = Math.floor(m / 60);
+  return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''} played` : `${m} min played`;
+}
+
+const DIFFICULTY_NAMES = ['Peaceful', 'Easy', 'Normal', 'Hard'];
+
+// filled in by the build (vite.config.js define)
+/* global __APP_VERSION__, __BUILD_DATE__ */
+const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
+const BUILD_DATE = typeof __BUILD_DATE__ === 'string' ? __BUILD_DATE__ : '';
+
+// the facts under a world's name: mode, difficulty, day, time played, when
+function worldDetails(w, short = false) {
+  const out = [w.mode === GAMEMODE_CREATIVE ? 'Creative' : 'Survival'];
+  if (!short) out.push(DIFFICULTY_NAMES[w.difficulty ?? 2] ?? 'Normal');
+  if (w.playerData) out.push(`Day ${w.day ?? 1}`);
+  if (dimensionOf(w) === SCORCH) out.push('in the Scorchlands');
+  const t = playTimeLabel(w.playTime);
+  if (t && !short) out.push(t);
+  out.push(w.playerData ? timeAgo(w.lastPlayed) : 'not played yet');
+  return out;
+}
+
+// a world's picture (its last snapshot), or a drawn stand-in before it has one
+function worldThumb(w, cls) {
+  const d = document.createElement('div');
+  d.className = `${cls} world-thumb`;
+  if (w.thumb) d.style.backgroundImage = `url("${w.thumb}")`;
+  else d.classList.add(dimensionOf(w) === SCORCH || w.thumbDim === SCORCH ? 'blank-scorch' : 'blank');
+  if (w.mode === GAMEMODE_CREATIVE) {
+    const b = document.createElement('span');
+    b.className = 'mode-badge';
+    b.textContent = 'Creative';
+    d.appendChild(b);
+  }
+  return d;
 }
 
 // the line under the title: a different one each time the game is opened
@@ -220,28 +263,137 @@ export class Screens {
     }
   }
 
-  // ---------- main menu ----------
+  // ---------- home (the title screen) ----------
 
+  // The first screen: the world you played last, ready to continue, and the
+  // way to everything else. selectId: a world just left (the most recent one
+  // anyway) or chosen elsewhere.
   async showMain(selectId = null) {
-    let worlds;
+    const worlds = await this.loadWorlds();
+    if (!worlds) return;
+    const el = this.screen('screen menu-bg home');
+    this.current = 'main';
+    this.title(el);
+    const last = worlds.find((w) => w.id === selectId) ?? worlds[0] ?? null;
+    setBackdrop(last?.thumb);
+
+    const hero = document.createElement('div');
+    hero.className = 'hero';
+    let first;
+    if (last) {
+      hero.appendChild(worldThumb(last, 'hero-thumb'));
+      const body = document.createElement('div');
+      body.className = 'hero-body';
+      const kicker = document.createElement('div');
+      kicker.className = 'hero-kicker';
+      kicker.textContent = 'Continue';
+      const name = document.createElement('div');
+      name.className = 'hero-name';
+      name.textContent = last.name;
+      name.title = last.name;
+      const info = document.createElement('div');
+      info.className = 'hero-info';
+      info.textContent = worldDetails(last).join(' · ');
+      first = this.btn('Play', () => this.onPlay(last.id), 'btn primary hero-play play-icon');
+      first.setAttribute('aria-label', `Play ${last.name}`);
+      body.append(kicker, name, info, first);
+      hero.appendChild(body);
+    } else {
+      hero.classList.add('welcome');
+      const h = document.createElement('div');
+      h.className = 'hero-name';
+      h.textContent = 'Welcome!';
+      const p = document.createElement('p');
+      p.className = 'hero-info';
+      p.textContent = 'Explore a world that goes on and on. Mine, craft, build, farm and tame — and get through the night.';
+      first = this.btn('Create New World', () => this.showCreate(), 'btn primary hero-play');
+      hero.append(h, p, first);
+    }
+    el.appendChild(hero);
+
+    if (worlds.length) {
+      const row = document.createElement('div');
+      row.className = 'row home-row';
+      const all = this.btn(`All Worlds (${worlds.length})`, () => this.showWorlds(last?.id), 'btn half');
+      row.append(all, this.btn('Create New World', () => this.showCreate(), 'btn half'));
+      el.appendChild(row);
+    }
+    const row2 = document.createElement('div');
+    row2.className = 'row home-row small';
+    // (the Install / Update button joins this row when there is one)
+    const appBar = document.createElement('span');
+    appBar.className = 'app-bar';
+    row2.append(
+      this.btn('Settings', () => this.showSettings(() => this.showMain(last?.id)), 'btn small'),
+      this.btn('Import…', () => this.pickImport(), 'btn small'),
+      this.btn('About', () => this.showAbout(() => this.showMain(last?.id)), 'btn small'),
+      appBar,
+    );
+    el.appendChild(row2);
+    this.renderAppBar(appBar);
+    checkForUpdate();
+
+    const foot = document.createElement('div');
+    foot.className = 'footer';
+    foot.textContent = 'BlockVerse — an original open-source voxel game. Not affiliated with Mojang or Microsoft.';
+    el.appendChild(foot);
+
+    first.dataset.padStart = '';
+    first.focus();
+    this.onKey = (e) => {
+      if (e.target instanceof HTMLButtonElement && e.key === 'Enter') return false;
+      if (e.key === 'Enter') { first.click(); return true; }
+      if (e.key === 'w' || e.key === 'W') { if (worlds.length) this.showWorlds(last?.id); return true; }
+      if (e.key === 'n' || e.key === 'N') { this.showCreate(); return true; }
+      return false;
+    };
+  }
+
+  async loadWorlds() {
     try {
-      worlds = await this.store.listWorlds();
+      return await this.store.listWorlds();
     } catch (err) {
       // e.g. iOS Safari dropping the database connection while in the background
       console.error(err);
-      this.showConfirm('Couldn\u2019t read your worlds', `${err?.message ?? err}. Reloading the page usually fixes this.`, 'Reload', () => location.reload(), () => location.reload());
-      return;
+      this.showConfirm('Couldn’t read your worlds', `${err?.message ?? err}. Reloading the page usually fixes this.`, 'Reload', () => location.reload(), () => location.reload());
+      return null;
     }
-    const el = this.screen();
-    this.current = 'main';
-    this.title(el);
+  }
 
-    let selected = (worlds.find((w) => w.id === selectId) ?? worlds[0])?.id ?? null;
+  pickImport() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.addEventListener('change', () => { if (input.files?.[0]) this.importFile(input.files[0]); });
+    input.click();
+  }
+
+  // ---------- all worlds ----------
+
+  async showWorlds(selectId = null) {
+    const worlds = await this.loadWorlds();
+    if (!worlds) return;
+    if (!worlds.length) { this.showMain(); return; }
+    const el = this.screen('screen menu-bg worlds-screen');
+    this.current = 'worlds';
+    let selected = (worlds.find((w) => w.id === selectId) ?? worlds[0]).id;
+
+    const top = document.createElement('div');
+    top.className = 'worlds-top';
+    const back = this.btn('‹ Back', () => this.showMain(selected), 'btn small back-btn');
+    const h = document.createElement('h1');
+    h.className = 'title title-sm';
+    h.textContent = 'Your Worlds';
+    const count = document.createElement('span');
+    count.className = 'worlds-count';
+    count.textContent = `${worlds.length} world${worlds.length === 1 ? '' : 's'}`;
+    top.append(back, h, count);
+    el.appendChild(top);
 
     // search + sort once there's more than a couple of worlds
     this.worldQuery ??= '';
     this.worldSort ??= 'played';
-    const SORTS = { played: 'Last played', name: 'Name', created: 'Newest' };
+    const SORTS = { played: 'Last played', name: 'Name', created: 'Newest', time: 'Most played' };
     if (worlds.length <= 2) this.worldQuery = '';   // no search box: never filter by a stale query
     if (worlds.length > 2) {
       const tools = document.createElement('div');
@@ -269,19 +421,20 @@ export class Screens {
     }
 
     const list = document.createElement('div');
-    list.className = 'world-list';
+    list.className = 'world-grid';
     list.setAttribute('role', 'listbox');
     list.setAttribute('aria-label', 'Worlds');
 
-    const playBtn = this.btn('Play', () => { if (selected) this.onPlay(selected); });
+    const current = () => worlds.find((x) => x.id === selected);
+    const playBtn = this.btn('Play', () => { if (selected) this.onPlay(selected); }, 'btn primary half play-icon');
     // a world being played in another tab would just be saved back
     const busyElsewhere = async (w) => {
       if (!(await worldOpenElsewhere(w.id))) return false;
-      this.showConfirm(`"${w.name}" is open in another tab`, 'Close it there first, then try again.', 'OK', () => this.showMain(w.id), () => this.showMain(w.id));
+      this.showConfirm(`"${w.name}" is open in another tab`, 'Close it there first, then try again.', 'OK', () => this.showWorlds(w.id), () => this.showWorlds(w.id));
       return true;
     };
     const deleteBtn = this.btn('Delete…', async () => {
-      const w = worlds.find((x) => x.id === selected);
+      const w = current();
       if (w && await busyElsewhere(w)) return;
       let deleting = false;   // (a second click or Enter while it's under way)
       if (w) this.showConfirm(`Delete "${w.name}"?`, 'This world will be lost forever. This cannot be undone.', 'Delete', async () => {
@@ -291,22 +444,22 @@ export class Screens {
         // another tab since the dialog came up (whose saves would bring it back)
         const release = await acquireWorldLock(w.id);
         if (!release) {
-          this.showConfirm(`"${w.name}" is open in another tab`, 'Close it there first, then try again.', 'OK', () => this.showMain(w.id), () => this.showMain(w.id));
+          this.showConfirm(`"${w.name}" is open in another tab`, 'Close it there first, then try again.', 'OK', () => this.showWorlds(w.id), () => this.showWorlds(w.id));
           return;
         }
         try {
           await this.store.deleteWorld(w.id);
         } catch (err) {
           release();
-          this.showConfirm('Couldn\u2019t delete that world', String(err?.message ?? err), 'OK', () => this.showMain(w.id), () => this.showMain(w.id));
+          this.showConfirm('Couldn’t delete that world', String(err?.message ?? err), 'OK', () => this.showWorlds(w.id), () => this.showWorlds(w.id));
           return;
         }
         release();
-        this.showMain();
-      }, () => this.showMain(w.id));
+        this.showWorlds();
+      }, () => this.showWorlds(w.id));
     }, 'btn small danger');
     const renameBtn = this.btn('Rename…', async () => {
-      const w = worlds.find((x) => x.id === selected);
+      const w = current();
       if (w && await busyElsewhere(w)) return;
       if (w) this.showRename(w);
     }, 'btn small');
@@ -315,20 +468,20 @@ export class Screens {
       dupBtn.disabled = true;
       try {
         const copy = await this.store.duplicateWorld(selected);
-        this.showMain(copy?.id ?? selected);
+        this.showWorlds(copy?.id ?? selected);
       } catch (err) {
         const id = selected;
-        this.showConfirm('Couldn\u2019t duplicate that world', `${err.message ?? err} — the browser may be out of storage space.`, 'OK', () => this.showMain(id), () => this.showMain(id));
+        this.showConfirm('Couldn’t duplicate that world', `${err.message ?? err} — the browser may be out of storage space.`, 'OK', () => this.showWorlds(id), () => this.showWorlds(id));
       }
     }, 'btn small');
     const exportBtn = this.btn('Export', async () => {
-      const w = worlds.find((x) => x.id === selected);
+      const w = current();
       if (!w) return;
       let data;
       try {
         data = await this.store.exportWorld(w.id);
       } catch (err) {
-        this.showConfirm('Couldn\u2019t export that world', String(err.message ?? err), 'OK', () => this.showMain(w.id), () => this.showMain(w.id));
+        this.showConfirm('Couldn’t export that world', String(err.message ?? err), 'OK', () => this.showWorlds(w.id), () => this.showWorlds(w.id));
         return;
       }
       const a = document.createElement('a');
@@ -336,13 +489,8 @@ export class Screens {
       a.download = `${w.name.replace(/[^\w -]+/g, '').trim() || 'world'}.blockverse.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    }, 'btn small');
-    const importBtn = this.btn('Import…', () => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = '.json,application/json';
-      input.addEventListener('change', () => { if (input.files?.[0]) this.importFile(input.files[0]); });
-      input.click();
+      exportBtn.textContent = 'Exported ✓';
+      setTimeout(() => { exportBtn.textContent = 'Export'; }, 1800);
     }, 'btn small');
 
     const entries = new Map();
@@ -356,6 +504,7 @@ export class Screens {
         if (on && focus) { e.focus(); e.scrollIntoView({ block: 'nearest' }); }
       }
       for (const b of [playBtn, deleteBtn, renameBtn, dupBtn, exportBtn]) b.disabled = !selected;
+      if (selected) setBackdrop(current()?.thumb);
     };
 
     // the worlds matching the search, in the chosen order
@@ -364,6 +513,7 @@ export class Screens {
       const out = worlds.filter((w) => !q || w.name.toLowerCase().includes(q) || String(w.seed).includes(q));
       if (this.worldSort === 'name') out.sort((x, y) => x.name.localeCompare(y.name));
       else if (this.worldSort === 'created') out.sort((x, y) => (y.created ?? 0) - (x.created ?? 0));
+      else if (this.worldSort === 'time') out.sort((x, y) => (y.playTime ?? 0) - (x.playTime ?? 0));
       return out;
     };
 
@@ -374,44 +524,49 @@ export class Screens {
       if (shown.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'world-empty';
-        empty.textContent = worlds.length ? 'No worlds match your search.' : 'No worlds yet — create one to start playing.';
+        empty.textContent = 'No worlds match your search.';
         list.appendChild(empty);
       }
       for (const w of shown) {
         const e = document.createElement('div');
-        e.className = 'world-entry';
+        e.className = 'world-entry world-card';
         e.setAttribute('role', 'option');
+        e.setAttribute('aria-label', `${w.name}: ${worldDetails(w).join(', ')}`);
+        const pic = worldThumb(w, 'w-thumb');
+        const play = document.createElement('span');
+        play.className = 'w-play';
+        play.textContent = '▶';
+        play.title = `Play ${w.name}`;
+        play.setAttribute('aria-hidden', 'true');
+        pic.appendChild(play);
         const name = document.createElement('div');
         name.className = 'w-name';
         name.textContent = w.name;
         name.title = w.name;   // (long names are cut short with …)
         const info = document.createElement('div');
         info.className = 'w-info';
-        const mode = w.mode === GAMEMODE_CREATIVE ? 'Creative' : 'Survival';
-        info.textContent = `${mode} · seed ${w.seed} · ${timeAgo(w.lastPlayed)}`;
-        info.title = w.lastPlayed ? new Date(w.lastPlayed).toLocaleString() : '';
+        info.textContent = worldDetails(w, true).join(' · ');
+        info.title = w.lastPlayed ? `Last played ${new Date(w.lastPlayed).toLocaleString()}` : '';
         // copy the seed (to share a world with a friend)
+        const seed = document.createElement('div');
+        seed.className = 'w-seed';
+        seed.textContent = `Seed ${w.seed}`;
         const copy = document.createElement('button');
         copy.type = 'button';
         copy.className = 'w-copy';
-        copy.textContent = 'copy seed';
+        copy.textContent = 'copy';
         copy.tabIndex = -1;
+        copy.setAttribute('aria-label', 'Copy seed');
         copy.addEventListener('click', async (ev) => {
           ev.stopPropagation();
           try { await navigator.clipboard.writeText(String(w.seed)); copy.textContent = 'copied!'; } catch { copy.textContent = String(w.seed); }
-          setTimeout(() => { copy.textContent = 'copy seed'; }, 1500);
+          setTimeout(() => { copy.textContent = 'copy'; }, 1500);
         });
-        info.appendChild(copy);
-        const left = document.createElement('div');
-        left.className = 'w-text';
-        left.appendChild(name);
-        left.appendChild(info);
-        e.appendChild(left);
-        const play = document.createElement('span');
-        play.className = 'w-play';
-        play.textContent = '▶';
-        play.setAttribute('aria-hidden', 'true');
-        e.appendChild(play);
+        seed.appendChild(copy);
+        const text = document.createElement('div');
+        text.className = 'w-text';
+        text.append(name, info, seed);
+        e.append(pic, text);
         e.addEventListener('click', () => select(w.id));
         e.addEventListener('dblclick', () => this.onPlay(w.id));
         play.addEventListener('click', (ev) => { ev.stopPropagation(); this.onPlay(w.id); });
@@ -424,47 +579,32 @@ export class Screens {
     renderList();
     el.appendChild(list);
 
-    // Play (or, with no worlds yet, Create) is the big green button; then
-    // what you can do to the selected world; then the rest
-    const createBtn = this.btn('Create New World', () => this.showCreate(), worlds.length ? 'btn half' : 'btn primary');
-    const row = document.createElement('div');
-    row.className = 'row';
-    if (worlds.length) { playBtn.className = 'btn primary half'; row.append(playBtn, createBtn); } else row.append(createBtn);
-    el.appendChild(row);
+    const actions = document.createElement('div');
+    actions.className = 'row world-actions';
+    actions.append(playBtn, renameBtn, dupBtn, exportBtn, deleteBtn);
+    el.appendChild(actions);
+    const more = document.createElement('div');
+    more.className = 'row';
+    more.append(this.btn('Create New World', () => this.showCreate(), 'btn small'), this.btn('Import…', () => this.pickImport(), 'btn small'));
+    el.appendChild(more);
 
-    if (worlds.length) {
-      const row2 = document.createElement('div');
-      row2.className = 'row world-actions';
-      row2.append(renameBtn, dupBtn, exportBtn, deleteBtn);
-      el.appendChild(row2);
-    }
-    const row3 = document.createElement('div');
-    row3.className = 'row';
-    // (the Install / Update button joins this row when there is one)
-    const appBar = document.createElement('span');
-    appBar.className = 'app-bar';
-    row3.append(importBtn, this.btn('Settings', () => this.showSettings(() => this.showMain(selected)), 'btn small'), appBar);
-    el.appendChild(row3);
-    this.renderAppBar(appBar);
-    checkForUpdate();
+    select(selected, true);
 
-    const foot = document.createElement('div');
-    foot.className = 'footer';
-    foot.textContent = 'BlockVerse — an original open-source voxel game. Not affiliated with Mojang or Microsoft.';
-    el.appendChild(foot);
-
-    select(selected);
-    if (selected) entries.get(selected).focus();
-    else createBtn.focus();
-
-    // arrow keys move the selection, Enter plays, F2 renames, Delete asks to delete
+    // arrow keys move through the grid, Enter plays, F2 renames, Delete asks
+    // to delete, Esc goes back
+    const columns = () => getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
     this.onKey = (e) => {
+      if (e.key === 'Escape') { this.showMain(selected); return true; }
       if (e.target instanceof HTMLButtonElement && e.key === 'Enter') return false;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return false;   // typing in the search box
       const ids = visible().map((w) => w.id);
       const i = ids.indexOf(selected);
-      if (e.key === 'ArrowDown' && ids.length) { select(ids[Math.min(ids.length - 1, i + 1)], true); return true; }
-      if (e.key === 'ArrowUp' && ids.length) { select(ids[Math.max(0, i - 1)], true); return true; }
+      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns(), ArrowUp: -columns() }[e.key];
+      if (step && ids.length) {
+        if (!entries.get(selected)?.contains(document.activeElement) && document.activeElement !== entries.get(selected)) { select(selected, true); return true; }
+        select(ids[Math.max(0, Math.min(ids.length - 1, i + step))], true);
+        return true;
+      }
       if (e.key === 'Enter' && selected) { this.onPlay(selected); return true; }
       if (e.key === 'Delete' && selected) { deleteBtn.click(); return true; }
       if (e.key === 'F2' && selected) { renameBtn.click(); return true; }
@@ -476,7 +616,7 @@ export class Screens {
   async importFile(file) {
     try {
       const meta = await this.store.importWorld(JSON.parse(await file.text()));
-      this.showMain(meta.id);
+      this.showWorlds(meta.id);
     } catch (err) {
       this.showConfirm('Couldn’t import that file', `${file.name}: ${err.message ?? err}`, 'OK', () => this.showMain(), () => this.showMain());
     }
@@ -521,7 +661,7 @@ export class Screens {
     save.type = 'submit';
     form.appendChild(save);
     el.appendChild(form);
-    el.appendChild(this.btn('Cancel', () => this.showMain(w.id), 'btn small'));
+    el.appendChild(this.btn('Cancel', () => this.showWorlds(w.id), 'btn small'));
     let saving = false;   // (a second Enter while it's under way)
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -530,7 +670,7 @@ export class Screens {
       const name = input.value.trim();
       const release = await acquireWorldLock(w.id);   // (not while it's open elsewhere: its saves would undo it)
       if (!release) {
-        this.showConfirm(`"${w.name}" is open in another tab`, 'Close it there first, then try again.', 'OK', () => this.showMain(w.id), () => this.showMain(w.id));
+        this.showConfirm(`"${w.name}" is open in another tab`, 'Close it there first, then try again.', 'OK', () => this.showWorlds(w.id), () => this.showWorlds(w.id));
         return;
       }
       try {
@@ -538,13 +678,13 @@ export class Screens {
         release();
       } catch (err) {
         release();
-        this.showConfirm('Couldn\u2019t rename that world', String(err?.message ?? err), 'OK', () => this.showMain(w.id), () => this.showMain(w.id));
+        this.showConfirm('Couldn\u2019t rename that world', String(err?.message ?? err), 'OK', () => this.showWorlds(w.id), () => this.showWorlds(w.id));
         return;
       }
-      this.showMain(w.id);
+      this.showWorlds(w.id);
     });
     this.onKey = (e) => {
-      if (e.key === 'Escape') { this.showMain(w.id); return true; }
+      if (e.key === 'Escape') { this.showWorlds(w.id); return true; }
       return false;
     };
     input.focus();
@@ -577,23 +717,23 @@ export class Screens {
   // ---------- create world ----------
 
   showCreate() {
-    const el = this.screen();
+    const el = this.screen('screen menu-bg create-screen');
     this.current = 'create';
     this.heading(el, 'Create New World');
 
     const form = document.createElement('form');
-    form.className = 'form';
+    form.className = 'form create-form';
     form.noValidate = true;
     el.appendChild(form);
 
     let fieldId = 0;
     // returns the hint element so callers can update it
-    const mkField = (labelText, inputEl, hintText = '') => {
+    const mkField = (labelText, inputEl, hintText = '', parent = form) => {
       const f = document.createElement('div');
       f.className = 'field';
-      const l = document.createElement('label');
-      inputEl.id = `field-${++fieldId}`;
-      l.htmlFor = inputEl.id;
+      const l = document.createElement(inputEl.tagName === 'DIV' ? 'div' : 'label');
+      if (inputEl.tagName === 'DIV') { l.id = `field-${++fieldId}`; inputEl.setAttribute('aria-labelledby', l.id); } else { inputEl.id = `field-${++fieldId}`; l.htmlFor = inputEl.id; }
+      l.className = 'field-label';
       l.textContent = labelText;
       f.appendChild(l);
       f.appendChild(inputEl);
@@ -601,8 +741,39 @@ export class Screens {
       h.className = 'field-hint';
       h.textContent = hintText;
       f.appendChild(h);
-      form.appendChild(f);
+      parent.appendChild(f);
       return h;
+    };
+    // a row of buttons standing in for radio buttons (arrow keys move along it)
+    const choice = (cls, options, value, onPick) => {
+      const box = document.createElement('div');
+      box.className = cls;
+      box.setAttribute('role', 'radiogroup');
+      const btns = options.map(([v, build]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'radio');
+        build(b);
+        b.addEventListener('click', () => { this.sfx?.play('click'); pick(v); });
+        b.addEventListener('keydown', (e) => {
+          const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+          if (!d) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const i = (options.findIndex(([x]) => x === value) + d + options.length) % options.length;
+          pick(options[i][0]);
+          btns[i].focus();
+        });
+        box.appendChild(b);
+        return b;
+      });
+      const pick = (v) => {
+        value = v;
+        options.forEach(([x], i) => { btns[i].setAttribute('aria-checked', String(x === v)); btns[i].tabIndex = x === v ? 0 : -1; btns[i].classList.toggle('on', x === v); });
+        onPick(v);
+      };
+      pick(value);
+      return box;
     };
 
     const nameIn = document.createElement('input');
@@ -611,27 +782,62 @@ export class Screens {
     nameIn.autocomplete = 'off';
     mkField('World name', nameIn);
 
+    let mode = GAMEMODE_SURVIVAL;
+    let diffField = null;   // (dimmed in creative, where monsters can't hurt you)
+    const MODES = [
+      [GAMEMODE_SURVIVAL, 'Survival', 'Gather, craft and build. Keep fed, and watch out at night.', 'survival'],
+      [GAMEMODE_CREATIVE, 'Creative', 'Every block and item, unlimited. Fly, and nothing can hurt you.', 'creative'],
+    ];
+    const modes = choice('mode-cards', MODES.map(([v, label, text, icon]) => [v, (b) => {
+      b.className = 'mode-card';
+      const i = document.createElement('span');
+      i.className = `mode-icon ${icon}`;
+      i.setAttribute('aria-hidden', 'true');
+      const t = document.createElement('span');
+      t.className = 'mode-title';
+      t.textContent = label;
+      const d = document.createElement('span');
+      d.className = 'mode-text';
+      d.textContent = text;
+      b.append(i, t, d);
+    }]), mode, (v) => { mode = v; diffField?.classList.toggle('muted', v === GAMEMODE_CREATIVE); });
+    mkField('Game mode', modes);
+
+    let difficulty = 2;
+    const DIFF_HINTS = ['No monsters at all; health comes back by itself.', 'Monsters hit for half.', 'The game as it’s meant to be.', 'More monsters, and they hit harder.'];
+    let diffHint = null;
+    const diffs = choice('segmented', DIFFICULTY_NAMES.map((n, v) => [v, (b) => { b.className = 'seg'; b.textContent = n; }]), difficulty, (v) => {
+      difficulty = v;
+      if (diffHint) diffHint.textContent = `${DIFF_HINTS[v]} Change it any time with /difficulty.`;
+    });
+    diffHint = mkField('Difficulty', diffs, `${DIFF_HINTS[difficulty]} Change it any time with /difficulty.`);
+    diffField = diffHint.parentElement;
+
+    const seedRow = document.createElement('div');
+    seedRow.className = 'seed-row';
     const seedIn = document.createElement('input');
     seedIn.placeholder = 'Random';
     seedIn.autocomplete = 'off';
     seedIn.spellcheck = false;
-    mkField('Seed', seedIn, 'Any text or number. The same seed always makes the same world.');
+    const dice = document.createElement('button');
+    dice.type = 'button';
+    dice.className = 'btn small dice';
+    dice.textContent = '🎲';
+    dice.title = 'Pick a random seed';
+    dice.setAttribute('aria-label', 'Pick a random seed');
+    dice.addEventListener('click', () => { this.sfx?.play('click'); seedIn.value = String((Math.random() * 0xffffffff) >>> 0); });
+    seedRow.append(seedIn, dice);
+    mkField('Seed', seedRow, 'Any text or number. The same seed always makes the same world — share one with a friend.');
 
-    const modeSel = document.createElement('select');
-    for (const [v, label] of [[GAMEMODE_SURVIVAL, 'Survival'], [GAMEMODE_CREATIVE, 'Creative']]) {
-      const o = document.createElement('option');
-      o.value = v;
-      o.textContent = label;
-      modeSel.appendChild(o);
-    }
-    const modeHint = mkField('Game mode', modeSel);
-    const updateModeHint = () => {
-      modeHint.textContent = parseInt(modeSel.value, 10) === GAMEMODE_CREATIVE
-        ? 'Unlimited blocks, flight, no damage.'
-        : 'Gather resources, craft tools, survive the night.';
-    };
-    modeSel.addEventListener('change', updateModeHint);
-    updateModeHint();
+    // more options, folded away
+    const more = document.createElement('details');
+    more.className = 'more-options';
+    const sum = document.createElement('summary');
+    sum.textContent = 'More options';
+    more.appendChild(sum);
+    form.appendChild(more);
+
+    seedIn.setAttribute('aria-labelledby', seedRow.getAttribute('aria-labelledby'));
 
     const keepSel = document.createElement('select');
     for (const [v, label] of [['0', 'Drop items on death'], ['1', 'Keep inventory on death']]) {
@@ -640,21 +846,15 @@ export class Screens {
       o.textContent = label;
       keepSel.appendChild(o);
     }
-    mkField('When you die', keepSel, 'Dropped items can be picked up again for 5 minutes.');
-
-    const diffSel = document.createElement('select');
-    ['Peaceful — no monsters', 'Easy — monsters hit for half', 'Normal', 'Hard — more monsters, harder hits'].forEach((label, v) => {
-      const o = document.createElement('option');
-      o.value = v;
-      o.textContent = label;
-      diffSel.appendChild(o);
-    });
-    diffSel.value = '2';
-    mkField('Difficulty', diffSel, 'Change it any time with /difficulty.');
+    mkField('When you die', keepSel, 'Dropped items can be picked up again for 5 minutes.', more);
 
     const createBtn = this.btn('Create World', () => {}, 'btn primary');
     createBtn.type = 'submit';
-    form.appendChild(createBtn);
+    const backBtn = this.btn('Back', () => this.showMain(), 'btn small');
+    const row = document.createElement('div');
+    row.className = 'row create-actions';
+    row.append(backBtn, createBtn);
+    form.appendChild(row);
 
     let creating = false;
     form.addEventListener('submit', async (e) => {
@@ -673,26 +873,92 @@ export class Screens {
         meta = await this.store.createWorld({
           name: nameIn.value.trim() || 'New World',
           seed,
-          mode: parseInt(modeSel.value, 10),
+          mode,
           renderDistance: this.settings.renderDistance,
           keepInventory: keepSel.value === '1',
-          difficulty: parseInt(diffSel.value, 10),
+          difficulty,
         });
       } catch (err) {
         console.error(err);
-        this.showConfirm('Couldn\u2019t create the world', `${err?.message ?? err} \u2014 the browser may be out of storage space.`, 'OK', () => this.showMain(), () => this.showMain());
+        this.showConfirm('Couldn’t create the world', `${err?.message ?? err} — the browser may be out of storage space.`, 'OK', () => this.showMain(), () => this.showMain());
         return;
       }
       this.onPlay(meta.id);
     });
 
-    el.appendChild(this.btn('Back', () => this.showMain(), 'btn small'));
     this.onKey = (e) => {
       if (e.key === 'Escape') { this.showMain(); return true; }
       return false;
     };
     nameIn.focus();
     nameIn.select();
+  }
+
+  // ---------- about ----------
+
+  async showAbout(back) {
+    const el = this.screen('screen menu-bg about-screen');
+    this.current = 'about';
+    this.title(el, false);
+    const card = document.createElement('div');
+    card.className = 'about-card';
+    const line = (label, value) => {
+      const r = document.createElement('div');
+      r.className = 'about-row';
+      const k = document.createElement('span');
+      k.textContent = label;
+      const v = document.createElement('span');
+      v.textContent = value;
+      r.append(k, v);
+      card.appendChild(r);
+      return v;
+    };
+    line('Version', `${APP_VERSION}${BUILD_DATE ? ` · ${BUILD_DATE}` : ''}`);
+    const worldsV = line('Worlds', '…');
+    const storeV = line('Storage', '…');
+    line('Offline', navigator.serviceWorker?.controller ? 'Ready — plays without a connection' : 'Not yet (after the next visit online)');
+    el.appendChild(card);
+
+    const blurb = document.createElement('p');
+    blurb.className = 'about-blurb';
+    blurb.textContent = 'An original open-source voxel game: every texture and sound is made by code as it runs. '
+      + 'Not affiliated with Mojang or Microsoft.';
+    el.appendChild(blurb);
+
+    const links = document.createElement('div');
+    links.className = 'row';
+    const link = (label, href) => {
+      const a = document.createElement('a');
+      a.className = 'btn small';
+      a.textContent = label;
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      links.appendChild(a);
+    };
+    link('Source code', 'https://github.com/awest813/blockverse');
+    link('Report a problem', 'https://github.com/awest813/blockverse/issues');
+    link('Licences', './licenses.md');
+    el.appendChild(links);
+    const backBtn = this.btn('Back', back, 'btn small');
+    el.appendChild(backBtn);
+    backBtn.focus();
+    this.onKey = (e) => {
+      if (e.key === 'Escape') { back(); return true; }
+      return false;
+    };
+
+    // filled in as the answers come
+    const worlds = await this.store.listWorlds().catch(() => null);
+    if (worldsV.isConnected) worldsV.textContent = worlds ? String(worlds.length) : '—';
+    try {
+      const est = await navigator.storage?.estimate?.();
+      const kept = await navigator.storage?.persisted?.();
+      const mb = (n) => (n / 1048576 < 10 ? (n / 1048576).toFixed(1) : Math.round(n / 1048576));
+      if (est && storeV.isConnected) {
+        storeV.textContent = `${mb(est.usage ?? 0)} MB used${kept ? ' · kept safe by the browser' : ' · may be cleared if space runs low: Export worlds you care about'}`;
+      } else if (storeV.isConnected) storeV.textContent = '—';
+    } catch { if (storeV.isConnected) storeV.textContent = '—'; }
   }
 
   // ---------- loading ----------

@@ -10,6 +10,7 @@ import { applyGuiScale } from './ui/display.js';
 import { GamepadController } from './core/gamepad.js';
 import { swapDimension, DIMENSION_NAMES } from './world/dimensions.js';
 import { initPwa, onLaunch, takeContinueFlag } from './core/pwa.js';
+import { setBackdrop, showBackdrop } from './ui/backdrop.js';
 
 initPwa();
 
@@ -141,6 +142,9 @@ async function openWorld(id, { heldLock = null, loadingText = null } = {}) {
   // ask the browser to keep our saves even when space runs low
   navigator.storage?.persist?.().catch(() => {});
   screens.onCancelLoading = () => { screens._cancelEarly = true; };
+  // the loading screen sits over the picture of where you'll be
+  setBackdrop(meta.thumb);
+  showBackdrop(true);
   screens.showLoading(loadingText ?? `Loading "${meta.name}"…`);
 
   const settings = screens.settings;
@@ -236,6 +240,7 @@ async function openWorld(id, { heldLock = null, loadingText = null } = {}) {
   // (and the chunks' meshes sent to the GPU: one frame drawn, still hidden)
   try { game.renderer.compile(game.scene, game.camera); game.renderer.render(game.scene, game.camera); } catch { /* the first frame will */ }
   screens.clear();
+  showBackdrop(false);
   game.loading = false;
   game.setUiOpen(false);
   game.updateDebug();
@@ -253,6 +258,7 @@ async function travelTo(to, arrive) {
   travelling = true;
   game = null;
   hudEl.classList.add('hidden');
+  showBackdrop(true);
   screens.showLoading(`Entering ${DIMENSION_NAMES[to]}\u2026`);
   try {
     const ok = await (g.stop({ save: true }) ?? true);
@@ -291,6 +297,7 @@ async function quitToTitle({ save = true } = {}) {
   const g = game;
   game = null;
   hudEl.classList.add('hidden');
+  showBackdrop(true);
   if (g) {
     // wait for the save to land before the world list (and the tab lock) move on
     const saving = g.stop({ save });

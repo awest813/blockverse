@@ -41,7 +41,7 @@ function snapshotPlugin() {
 // of this build; its version is a hash of their contents, so a new deploy is
 // a new worker that waits until the player chooses to update (title screen)
 // or every window is closed. See src/core/pwa.js.
-const SW_SKIP = new Set(['sw.js', 'og-image.jpg', 'licenses.md']);
+const SW_SKIP = new Set(['sw.js', 'licenses.md']);   // (og-image.jpg stays: the menus' backdrop before your first world)
 function serviceWorkerPlugin() {
   let outDir;
   return {
@@ -70,7 +70,14 @@ function serviceWorkerPlugin() {
   };
 }
 
+const pkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8'));
+
 export default defineConfig({
+  // the About screen shows these
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+  },
   // Relative base so the build works on GitHub Pages project sites.
   base: './',
   plugins: [snapshotPlugin(), serviceWorkerPlugin()],

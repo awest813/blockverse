@@ -206,6 +206,7 @@ export class Game {
 
     // which side of the portal: the overworld or the Scorchlands (one at a time)
     this.dimension = dimensionOf(worldMeta);
+    this.playTime = worldMeta.playTime ?? 0;   // seconds spent in the world (the world list shows it)
     this.world = new World({
       seed: worldMeta.seed,
       genVersion: genVersionOf(worldMeta),   // worlds from before versioning keep their terrain
@@ -1332,6 +1333,37 @@ export class Game {
 
   // ---------- bow ----------
 
+  // A small picture of the view for the world list and the title screen's
+  // backdrop (worldMeta.thumb, a JPEG data URL, about 20 KB). Taken as the
+  // world is saved, at most every two minutes and on quitting, and only of
+  // a view worth showing: not dead, not loading, not deep in a dark cave
+  // (an older picture is kept instead).
+  captureThumb(force = false) {
+    const p = this.player;
+    if (this.loading || p.dead || this.sleeping || document.hidden || !this.renderer) return;
+    if (!force && performance.now() - (this._thumbAt ?? -Infinity) < 120000) return;
+    const lit = this.world.lightAt(p.x, p.y + 1.6, p.z);
+    if (this.worldMeta.thumb && lit < 0.08) return;
+    try {
+      const src = this.renderer.domElement;
+      // without the hand or the outline of the block you're pointing at
+      const hide = [this.viewModel.root, this.highlight.outline, this.highlight.crack];
+      const was = hide.map((o) => o.visible);
+      for (const o of hide) o.visible = false;
+      this.renderer.render(this.scene, this.camera);   // fresh frame: the buffer isn't preserved
+      hide.forEach((o, i) => { o.visible = was[i]; });
+      const W = 480, H = 270;
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      // the middle 16:9 of the view, whatever the window's shape
+      const sw = Math.min(src.width, src.height * W / H), sh = sw * H / W;
+      c.getContext('2d').drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, W, H);
+      const url = c.toDataURL('image/jpeg', 0.75);
+      if (url.length > 1000) { this.worldMeta.thumb = url; this.worldMeta.thumbDim = this.dimension; }
+      this._thumbAt = performance.now();
+    } catch { /* a lost context: keep the old one */ }
+  }
+
   // F2: save what's on screen as a PNG
   screenshot() {
     this.renderer.render(this.scene, this.camera);   // fresh frame: the buffer isn't preserved
@@ -1911,7 +1943,7 @@ export class Game {
     // the pause menu, and night fell while it was up)
     const away = this.paused || document.hidden;
 
-    if (!away) { this.time += dt / DAY_LENGTH_SECONDS; worldClock.now += dt; }
+    if (!away) { this.time += dt / DAY_LENGTH_SECONDS; worldClock.now += dt; if (!this.loading) this.playTime += dt; }
     if (this.time >= 1) {
       this.time %= 1;
       this.newDay();
@@ -2366,7 +2398,10 @@ export class Game {
       // water and lava still running when you left keep running when you're back
       fluidsByDim: { ...(this.worldMeta.fluidsByDim ?? {}), [this.dimension]: this.blockUpdates?.fluids.pending() ?? this.worldMeta.fluidsByDim?.[this.dimension] ?? [] },
       lastPlayed: Date.now(),
+      playTime: Math.round(this.playTime),
     });
+    // a fresh picture for the world list now and then (see captureThumb)
+    if (performance.now() - (this._thumbAt ?? -Infinity) > 120000) this.captureThumb();
     const done = this.store.saveWorld(this.worldMeta, [...loaded, ...evicted], this.dimension).then(() => {
       for (const c of evicted) if (this.unsaved.get(`${c.cx},${c.cz}`) === c) this.unsaved.delete(`${c.cx},${c.cz}`);
       this._saveWarned = false;
@@ -2394,6 +2429,7 @@ export class Game {
     this.sfx?.setUnderwater(false);
     this.sfx?.setCave(0);
     this.music?.stop(1);
+    if (save) this.captureThumb(true);   // the last view before quitting
     const saving = this.store && save ? this.save() : null;
     this.teardown();
     return saving;

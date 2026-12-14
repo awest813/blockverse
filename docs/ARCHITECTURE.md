@@ -292,7 +292,10 @@ voxel grid, shared by the player, item drops, and mobs.
 
 Only **modified** chunks are stored; everything else regenerates from the
 seed. Saves happen on an autosave timer, on chunk eviction, and on quit.
-Settings live in `localStorage`.
+Settings live in `localStorage`. A world's entry also keeps `thumb`, a
+small JPEG of the view (Game.captureThumb), and `playTime`, which the title
+screen and world list show (src/ui/screens.js; the blurred backdrop behind
+the menus is src/ui/backdrop.js).
 
 ### Offline and installing (PWA)
 
