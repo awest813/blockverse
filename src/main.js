@@ -214,6 +214,10 @@ async function openWorld(id, { heldLock = null, loadingText = null } = {}) {
   screens.onCancelLoading = null;
   clearTimeout(screens._loadingSlow);
   if (cancelled) { if (game) quitToTitle({ save: false }); return; }   // nothing was played: leave the save untouched
+  // nothing was drawn behind the loading screen: get the shaders built while
+  // it's still up, so the first frame you see doesn't stall on them
+  // (and the chunks' meshes sent to the GPU: one frame drawn, still hidden)
+  try { game.renderer.compile(game.scene, game.camera); game.renderer.render(game.scene, game.camera); } catch { /* the first frame will */ }
   screens.clear();
   game.loading = false;
   game.setUiOpen(false);

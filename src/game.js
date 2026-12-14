@@ -2002,7 +2002,8 @@ export class Game {
     // a hidden tab keeps the world ticking (and loading) but draws nothing
     // (which way you're looking: the chunks in front are lit and meshed first)
     this.world.update(this.player.x, this.player.z, now, document.hidden || this.loading ? 3 : 1, -Math.sin(this.player.yaw), -Math.cos(this.player.yaw));   // (behind the loading screen: a bigger share of each frame)
-    if (!document.hidden) {
+    // (nor behind the loading screen, which hides it all: the frames go to loading)
+    if (!document.hidden && !this.loading) {
       this.world.updateCulling(this.camera, now);
       this.renderer.render(this.scene, this.camera);
     }
