@@ -17,6 +17,7 @@ import { chunkKey } from '../world/chunk.js';
 import { FACE_PX, FACE_NX, FACE_PY, FACE_NY, FACE_PZ, FACE_NZ } from './atlas.js';
 
 export const SECTION = 16, SECTIONS = CHUNK_Y / SECTION;   // a chunk is culled in 16-high sections
+export const POS_SCALE = 64;   // a chunk mesh's positions and uvs are stored in 64ths of a block (GeoBuilder.build)
 const OPACITY = new Uint8Array(BLOCKS.length);
 for (const b of BLOCKS) if (b) OPACITY[b.id] = b.opacity;
 // full opaque cubes: a face against one is never drawn (see faceVisible)
@@ -175,9 +176,19 @@ class GeoBuilder {
     const n = this.vcount;
     if (n === 0) return null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos.slice(0, n * 3), 3));
-    g.setAttribute('aUvw', new THREE.BufferAttribute(this.uvw.slice(0, n * 3), 3));
-    g.setAttribute('aLight', new THREE.BufferAttribute(this.light.slice(0, n * 2), 2));
+    // packed small for the GPU (17 bytes a corner, not 35): position and uv
+    // in 64ths of a block in 16 bits (the chunk is 16 x 128, a merged face's
+    // uv at most 16), the texture layer whole beside the uv, and the light in
+    // a byte a channel; chunkMaterial's vertex shader unpacks them
+    const pos = new Uint16Array(n * 3), uvw = new Uint16Array(n * 3), light = new Uint8Array(n * 2);
+    for (let i = 0; i < n * 3; i++) pos[i] = Math.round(this.pos[i] * POS_SCALE);
+    for (let i = 0; i < n * 3; i += 3) {
+      uvw[i] = Math.round(this.uvw[i] * POS_SCALE); uvw[i + 1] = Math.round(this.uvw[i + 1] * POS_SCALE); uvw[i + 2] = this.uvw[i + 2];
+    }
+    for (let i = 0; i < n * 2; i++) light[i] = Math.round(this.light[i] * 255);
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aUvw', new THREE.BufferAttribute(uvw, 3));
+    g.setAttribute('aLight', new THREE.BufferAttribute(light, 2, true));
     g.setAttribute('aTint', new THREE.BufferAttribute(this.tint.slice(0, n * 3), 3, true));
     // the triangles in order of section, bottom up, so that a run of
     // sections is one draw range (cave culling: World.updateCulling);

@@ -15,9 +15,10 @@ out vec2 vLight;
 out vec3 vTint;
 out float vFogDepth;
 void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  // (stored in 64ths of a block: mesher's GeoBuilder.build)
+  vec4 mv = modelViewMatrix * vec4(position * (1.0 / 64.0), 1.0);
   gl_Position = projectionMatrix * mv;
-  vUvw = aUvw;
+  vUvw = vec3(aUvw.xy * (1.0 / 64.0), aUvw.z);
   vLight = aLight;
   vTint = aTint * 2.0;   // stored halved (0..2 in a byte)
   vFogDepth = length(mv.xyz);

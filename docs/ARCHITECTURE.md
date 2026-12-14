@@ -167,6 +167,13 @@ Per **vertex** the mesher emits:
 - `aUvw` — tile-local UV plus the **texture-array layer**
 - `aLight` — sky and block light, each pre-multiplied by ambient occlusion
   and a per-face directional shade (top 1.0, z 0.8, x 0.6, bottom 0.5)
+- `aTint` — the biome colour (grass, leaves, water), halved into a byte
+
+They're packed small for the GPU, 17 bytes a corner rather than 35: the
+position and the uv in 16-bit integers counting 64ths of a block (the layer
+whole beside the uv), the light in a normalized byte a channel; the vertex
+shader scales them back. A plant's cross or a water surface moves by at most
+a 128th of a block; a world's terrain takes about half the memory.
 
 AO uses the standard 3-neighbor rule (`side1 && side2 ? 0 : 3 - sum`), and the
 quad diagonal flips when needed to avoid the classic AO anisotropy artifact.
