@@ -76,6 +76,7 @@ const SKY_DUSK = new THREE.Vector3(1.0, 0.86, 0.74);
 const CLOUD_NIGHT = new THREE.Color(0x283044);
 const CLOUD_DUSK = new THREE.Color(0xffb38a);
 const WHITE = new THREE.Color(0xffffff);
+const SUN_LOW = new THREE.Color(0xffc27a);   // the sun near the horizon, through all that air
 
 export class Sky {
   constructor(scene, worldUniforms) {
@@ -190,6 +191,10 @@ export class Sky {
     const sy = Math.sin(angle) * R;
     this.sun.position.set(sx, sy, 0);
     this.sun.lookAt(p.x, p.y, p.z);
+    // low in the sky it reddens and seems bigger
+    const low = Math.max(0, Math.min(1, 1 - Math.sin(angle) * 4));
+    this.sun.material.color.copy(WHITE).lerp(SUN_LOW, low);
+    this.sun.scale.setScalar(1 + 0.2 * low);
     this.moon.position.set(-sx, -sy, 0);
     this.moon.lookAt(p.x, p.y, p.z);
 
