@@ -2531,14 +2531,37 @@ tile('shearer_side', (ctx, rng) => {
   for (const [x, d] of [[4, 1], [11, -1]]) for (let i = 0; i < 6; i++) px(ctx, x + d * (i >> 1), 4 + i, [220, 222, 228]);   // the blades
   rect(ctx, 6, 8, 4, 2, [180, 60, 50]);
 });
-tile('shearer_top', (ctx, rng) => { metal(ctx, rng, [140, 142, 150]); rect(ctx, 5, 5, 6, 6, [236, 236, 230]); });   // a tuft of wool
+// a round thing seen from above: pixels within r of the middle, lit from the top left
+function disc(ctx, r, col, lit = null, dark = null, rng = null) {
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const dx = x - 7.5, dy = y - 7.5, d = Math.hypot(dx, dy) + (rng ? (rng() - 0.5) * 1.2 : 0);
+      if (d > r) continue;
+      px(ctx, x, y, lit && dx + dy < -r * 0.6 ? lit : dark && dx + dy > r * 0.7 ? dark : col);
+    }
+  }
+}
+function machineTop(ctx, rng, base) {
+  metal(ctx, rng, base);
+  const rim = shade(base, 0.68);
+  rect(ctx, 0, 0, TILE, 1, rim); rect(ctx, 0, 15, TILE, 1, rim); rect(ctx, 0, 0, 1, TILE, rim); rect(ctx, 15, 0, 1, TILE, rim);
+}
+tile('shearer_top', (ctx, rng) => {
+  machineTop(ctx, rng, [140, 142, 150]);
+  rect(ctx, 3, 3, 10, 10, [96, 98, 108]);   // the hatch
+  disc(ctx, 4.2, [232, 232, 226], [250, 250, 246], [196, 196, 190], rng);   // a fluffy tuft of wool in it
+});
 tile('milker_side', (ctx, rng) => {
   metal(ctx, rng, [176, 180, 188]);
   rect(ctx, 0, 0, TILE, 2, [110, 114, 122]); rect(ctx, 0, 14, TILE, 2, [110, 114, 122]);
   for (const x of [3, 6, 9, 12]) rect(ctx, x, 6, 2, 5, [70, 70, 76]);   // the cups
   rect(ctx, 2, 4, 12, 1, [70, 70, 76]);
 });
-tile('milker_top', (ctx, rng) => { metal(ctx, rng, [170, 174, 182]); rect(ctx, 4, 4, 8, 8, [244, 244, 240]); });   // a pail of milk
+tile('milker_top', (ctx, rng) => {
+  machineTop(ctx, rng, [170, 174, 182]);
+  disc(ctx, 6, [96, 100, 110]);   // a pail's rim...
+  disc(ctx, 4.6, [242, 242, 236], [255, 255, 252], [214, 214, 206]);   // ...full of milk
+});
 tile('watering_can', (ctx) => {
   const m = [120, 160, 110], d = [80, 116, 74], l = [160, 200, 150];
   rect(ctx, 3, 7, 8, 6, m); rect(ctx, 3, 7, 8, 1, l); rect(ctx, 3, 12, 8, 1, d);

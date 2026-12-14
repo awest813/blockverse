@@ -22,6 +22,8 @@ const ICON_BOXES = {
   sensor: [[0, 0, 0, 16, 6, 16]],
 };
 
+export const MAX_LAYERS = 256;   // the least a WebGL2 GPU must give a texture array
+
 export class Atlas {
   constructor() {
     // only what blocks draw goes on the GPU: item icons are drawn from their
@@ -36,6 +38,9 @@ export class Atlas {
     const names = tileNames().filter((n) => used.has(n));
     this.layerOfName = new Map();
     this.count = names.length;
+    // (244 of them now: past 256, some GPUs draw the
+    // blocks beyond it wrong or not at all, so say so loudly while building)
+    if (this.count > MAX_LAYERS) console.error(`Atlas: ${this.count} block textures, over WebGL2's guaranteed ${MAX_LAYERS} layers: some GPUs will draw blocks wrong. Share tiles or split the array.`);
 
     const data = new Uint8Array(TILE * TILE * 4 * this.count);
     const tmp = document.createElement('canvas');
