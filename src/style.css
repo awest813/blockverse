@@ -22,6 +22,10 @@ html, body {
   font: var(--font);
   user-select: none;
   -webkit-user-select: none;
+  /* no pull-to-refresh, bounce or swipe-back while playing on a touch screen */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }
 
 #app { position: relative; width: 100%; height: 100%; }
@@ -795,10 +799,11 @@ html, body {
 .tc-jump { right: 34px; bottom: 44px; width: 76px; height: 76px; font-size: 30px; }
 .tc-sneak { right: 124px; bottom: 30px; }
 .tc-drop { right: 124px; bottom: 100px; width: 52px; height: 52px; }
-.tc-pause, .tc-chat, .tc-inv { top: 12px; width: 52px; height: 52px; border-radius: 8px; font-size: 20px; }
+.tc-pause, .tc-chat, .tc-inv, .tc-fs { top: 12px; width: 52px; height: 52px; border-radius: 8px; font-size: 20px; }
 .tc-pause { right: 12px; }
 .tc-chat { right: 72px; }
 .tc-inv { right: 132px; }
+.tc-fs { right: 192px; }
 
 /* portrait phones: the hotbar spans the width, so lift the controls above it */
 @media (orientation: portrait) {

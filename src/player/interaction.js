@@ -240,6 +240,7 @@ export class Interaction {
     this.world.setBlock(t.x, t.y, t.z, info.waterlogged || melts ? B.WATER : B.AIR);
     this.cb.playSound('break', { block: info.sound });
     this.cb.blockBits?.(t.x, t.y, t.z, t.id, 14);
+    if (!creative) this.cb.haptic?.(14);
     // the bed you'd wake at: say so now, not after you die
     const bed = p.bedPos;
     if (t.id === B.BED && bed && bed.x === t.x && bed.y === t.y && bed.z === t.z) {

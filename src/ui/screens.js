@@ -904,7 +904,7 @@ export class Screens {
       cycle('Sneak', [[false, 'Hold'], [true, 'Toggle']], () => !!s.sneakToggle, (v) => { s.sneakToggle = v; });
       // (aims as the mouse moves, not as the system speeds it up; applies the next time the mouse is captured)
       if (matchMedia('(any-pointer: fine)').matches) toggle('Raw mouse input', s.rawMouse !== false, (v) => { s.rawMouse = v; });
-      toggle('Controller vibration', s.vibration !== false, (v) => { s.vibration = v; });
+      toggle('Vibration', s.vibration !== false, (v) => { s.vibration = v; });
       if (hasKeyboard) this.renderKeybinds(panel, back);
     }
 

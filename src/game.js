@@ -330,6 +330,7 @@ export class Game {
       portalLit: (f) => this.portalLit(f),
       hatch: (kind, x, y, z) => this.hatchPet(kind, x, y, z),
       blockBits: (x, y, z, id, n) => this.blockBits(x, y, z, id, n),
+      haptic: (ms) => this.haptic(ms),
       playSound: (name, opts) => {
         if (name === 'place' || name === 'eat') this.viewModel.swing();
         // block sounds come from the block you're working on (a little to the
@@ -498,6 +499,7 @@ export class Game {
       if (!this.running) return;
       if (document.hidden && !this.loading) this.save();   // phones often close a hidden tab without warning
       else this.queueFrame();
+      this.syncWakeLock();   // the browser drops the lock when the tab hides: take it back on return
     };
     document.addEventListener('visibilitychange', this._onVisibility);
   }
@@ -1282,6 +1284,7 @@ export class Game {
   setUiOpen(open) {
     this.uiOpen = open;
     this.input.captured = open;
+    this.syncWakeLock();
     if (open) this.interaction.bowCharge = 0;   // a menu cancels a bow draw instead of firing on resume
     if (open) this.input.releaseLock();
   }
@@ -1364,15 +1367,43 @@ export class Game {
     this.viewModel.swing();
   }
 
-  // a controller in play rumbles with a hurt, harder for a harder one
-  // (settings: Controller vibration)
+  // a controller in play rumbles with a hurt, harder for a harder one; on a
+  // phone the phone itself buzzes (settings: Vibration)
   rumble(amount) {
-    if (this.vibration === false || this.input.altInput !== 'gamepad') return;
+    if (this.vibration === false) return;
+    if (this.input.altInput === 'touch') { this.haptic(40 + Math.min(10, amount) * 8); return; }
+    if (this.input.altInput !== 'gamepad') return;
     for (const pad of navigator.getGamepads?.() ?? []) {
       if (!pad?.connected || !pad.vibrationActuator?.playEffect) continue;
       const k = Math.min(1, 0.25 + amount * 0.08);
       pad.vibrationActuator.playEffect('dual-rumble', { duration: 90 + Math.min(10, amount) * 18, strongMagnitude: k, weakMagnitude: Math.min(1, k + 0.2) })?.catch?.(() => {});
       break;
+    }
+  }
+
+  // a short buzz on a touch screen: a block coming loose, a mine starting
+  // (Android; iPhones have no web vibration, so nothing happens there)
+  haptic(ms) {
+    if (this.vibration === false || this.input.altInput !== 'touch' || !navigator.vibrate) return;
+    try { navigator.vibrate(ms); } catch { /* blocked until the first tap */ }
+  }
+
+  // keep a phone or Chromebook screen from dimming while you play (the
+  // screen wake lock); let it go on any menu or when the tab is hidden
+  syncWakeLock() {
+    const want = this.running && !this.uiOpen && !document.hidden && !!navigator.wakeLock;
+    if (want && !this._wakeLock && !this._wakePending) {
+      this._wakePending = true;
+      navigator.wakeLock.request('screen').then((lock) => {
+        this._wakePending = false;
+        this._wakeLock = lock;
+        lock.addEventListener('release', () => { if (this._wakeLock === lock) this._wakeLock = null; });
+        if (!(this.running && !this.uiOpen && !document.hidden)) this.syncWakeLock();
+      }, () => { this._wakePending = false; });   // not allowed (no gesture yet, battery saver): fine
+    } else if (!want && this._wakeLock) {
+      const lock = this._wakeLock;
+      this._wakeLock = null;
+      lock.release().catch(() => {});
     }
   }
 
@@ -1821,6 +1852,8 @@ export class Game {
     this.hud.show();
     this.last = this._lastDraw = performance.now();
     this.queueFrame();
+    this.syncWakeLock();
+    if (this.input.altInput === 'touch') this.touch?.portraitHint();
   }
 
   // one animation-frame chain only (showing a hidden tab mustn't start a second)
@@ -2372,6 +2405,7 @@ export class Game {
     this.running = false;
     const steps = [
       () => this.ticker?.terminate(),
+      () => this.syncWakeLock(),
       // drop every document/window listener so a later world doesn't inherit them
       () => this.input?.dispose(),
       () => this.containers?.dispose(),

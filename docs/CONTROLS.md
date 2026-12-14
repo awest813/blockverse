@@ -27,7 +27,7 @@ you press a button.
 
 ## Touch (phones and tablets)
 
-Touch controls appear automatically on the first touch.
+Touch controls appear automatically on the first touch (or stylus tap); a mouse click switches back.
 
 | Gesture | Action |
 | --- | --- |
@@ -37,9 +37,11 @@ Touch controls appear automatically on the first touch.
 | Touch and hold | Mine |
 | ⤒ | Jump (double-tap in creative: fly) |
 | Sneak / Drop | Toggle sneaking · drop the held item |
-| ▦ / … / II | Inventory · chat · pause |
+| ⛶ / ▦ / … / II | Fullscreen (turns a phone sideways where the browser allows) · inventory · chat · pause |
 | Hotbar | Tap a slot to select it |
 | Inventory | Tap to pick up / place · touch and hold to split |
+
+On Android the phone buzzes when you're hurt, when a hold starts mining and when a block breaks (Settings → Controls → Vibration). The screen stays on while you play.
 
 ## Keyboard & mouse: movement
 

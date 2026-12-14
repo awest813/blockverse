@@ -2,7 +2,7 @@
 // look, tap to use / place (or hit a mob), touch-and-hold to mine, plus jump,
 // sneak and menu buttons. Shown automatically on the first touch.
 
-import { currentGuiScale } from './display.js';
+import { currentGuiScale, fullscreenSupported, isFullscreen, setFullscreen } from './display.js';
 
 const LOOK_GAIN = 1.4;      // touch drag pixels -> mouse pixels
 const HOLD_MS = 280;        // touch-and-hold this long (without dragging) to mine
@@ -23,7 +23,8 @@ export class TouchControls {
     this.build();
     // the first touch anywhere switches the HUD into touch mode; a mouse click switches back
     window.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch') this.enable();
+      // a stylus counts as touch: a Chromebook folded into a tablet, an iPad
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') this.enable();
       else if (e.pointerType === 'mouse' && this.enabled) this.disable();
     }, { capture: true, signal });
     if (matchMedia('(pointer: coarse)').matches) this.enable();
@@ -99,6 +100,15 @@ export class TouchControls {
     button('tc-drop tc-text', 'Drop', 'Drop item', () => this.input.tapAction('drop'));
     button('tc-chat', '…', 'Chat', () => this.input.tapAction('chat'));
     button('tc-pause', 'II', 'Pause', () => this.input.tapAction('pause'));
+    // fullscreen hides the browser's bars (and turns a phone sideways where
+    // the browser lets a page do that); gone once fullscreen or where the
+    // browser has no fullscreen (iPhone Safari)
+    if (fullscreenSupported()) {
+      this.fsBtn = button('tc-fs', '⛶', 'Fullscreen', () => setFullscreen(true));
+      const sync = () => this.fsBtn.classList.toggle('hidden', isFullscreen());
+      document.addEventListener('fullscreenchange', sync, { signal: this.input.signal });
+      sync();
+    }
   }
 
   enable() {
@@ -107,6 +117,27 @@ export class TouchControls {
     this.input.altInput = 'touch';
     this.root.classList.remove('hidden');
     this.hudEl.classList.add('touch');
+    this.portraitHint();
+  }
+
+  // a phone held upright: the view is a narrow slot, so suggest turning it
+  // (once per visit; portrait still works, the controls move up for it)
+  portraitHint() {
+    if (this._hinted || !this.game.running) return;
+    this._hinted = true;
+    if (window.innerHeight > window.innerWidth && Math.min(window.innerWidth, window.innerHeight) <= 600) {
+      this.game.hud.toast('Turn your phone sideways', 'The world is much wider in landscape.', null, 6000);
+      return;
+    }
+    // iPhone Safari has no fullscreen for pages; added to the Home Screen the
+    // game opens without the browser's bars (said once per device)
+    const installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+    if (fullscreenSupported() || installed || !/iPhone|iPod/.test(navigator.userAgent)) return;
+    try {
+      if (localStorage.getItem('blockverse-a2hs-told')) return;
+      localStorage.setItem('blockverse-a2hs-told', '1');
+    } catch { return; }
+    this.game.hud.toast('Play full screen', 'Tap Share, then Add to Home Screen, and open BlockVerse from there.', null, 9000);
   }
 
   disable() {
@@ -156,6 +187,7 @@ export class TouchControls {
     look.timer = setTimeout(() => {
       look.mining = true;
       this.input.holdButton(0, true);
+      this.game.haptic?.(8);   // a tick under the finger: you're mining now, not looking
     }, HOLD_MS);
     this.look = look;
   }

@@ -42,8 +42,14 @@ export async function setFullscreen(on) {
       // In fullscreen, Chrome lets the page claim browser shortcuts such as
       // Ctrl+W (sprint + forward). Esc must then be held to leave fullscreen.
       await navigator.keyboard?.lock?.().catch(() => {});
+      // on a phone, turn to landscape and stay there (Android Chrome allows
+      // this only in fullscreen; elsewhere it's refused and nothing changes)
+      if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) {
+        await screen.orientation?.lock?.('landscape').catch(() => {});
+      }
     } else if (!on && isFullscreen()) {
       navigator.keyboard?.unlock?.();
+      try { screen.orientation?.unlock?.(); } catch { /* never locked */ }
       await document.exitFullscreen();
     }
   } catch {
