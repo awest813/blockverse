@@ -77,6 +77,7 @@ const CLOUD_NIGHT = new THREE.Color(0x283044);
 const CLOUD_DUSK = new THREE.Color(0xffb38a);
 const WHITE = new THREE.Color(0xffffff);
 const SUN_LOW = new THREE.Color(0xffc27a);   // the sun near the horizon, through all that air
+const GLINT = new THREE.Color(), MOON_GLINT = new THREE.Color(0.32, 0.36, 0.45);
 
 export class Sky {
   constructor(scene, worldUniforms) {
@@ -231,6 +232,17 @@ export class Sky {
       this.starMat.opacity *= 1 - oc;
     }
     this.sun.visible = this.moon.visible = oc < 0.85;
+    // the glint on water: the sun's, warm and low or white and high, else
+    // the moon's, faint; none behind cloud
+    const u = this.uniforms, clear = Math.max(0, 1 - oc * 1.4);
+    if (elev > -0.02) {
+      u.uSunDir.value.set(Math.cos(angle), Math.max(0.02, Math.sin(angle)), 0).normalize();
+      GLINT.copy(WHITE).lerp(SUN_LOW, low).multiplyScalar(0.75 * clear * Math.min(1, (elev + 0.02) * 8));
+    } else {
+      u.uSunDir.value.set(-Math.cos(angle), -Math.sin(angle), 0).normalize();
+      GLINT.copy(MOON_GLINT).multiplyScalar(clear * Math.min(1, -elev * 6));
+    }
+    u.uGlint.value.set(GLINT.r, GLINT.g, GLINT.b);
 
     if (!underwater) {
       // sky color: day <-> night with a warm band at dawn/dusk
@@ -267,6 +279,7 @@ export class Sky {
     this.moon.position.copy(dir).multiplyScalar(420);
     this.moon.lookAt(p.x, p.y, p.z);
     this.uniforms.uSkyTint.value.copy(SCORCH_TINT);
+    this.uniforms.uGlint.value.set(0, 0, 0);   // (no sun, and the moon is a smudge)
     // low ash clouds, drifting
     this.clouds.position.set(p.x, 96, p.z);
     this.cloudTex.offset.set((p.x / 466 + performance.now() * 0.000008) % 1, (p.z / 466) % 1);

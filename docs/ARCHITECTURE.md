@@ -161,6 +161,10 @@ neighbors in both directions, so light flows into and out of the new chunk.
   emit two double-sided quads.
 - **Water**: alpha-blended, drawn after opaque, with the surface lowered to
   14/16 when there is no water above.
+  Seen from above, the surface catches the sun (by night, faintly, the moon):
+  a specular glint off a rippled normal made up in the fragment shader, and a
+  little of the sky's colour at a glancing look (`uSunDir` and `uGlint`, set
+  by the sky; none under heavy cloud or in the Scorchlands).
 
 Per **vertex** the mesher emits:
 

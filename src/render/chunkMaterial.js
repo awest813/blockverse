@@ -16,6 +16,7 @@ out vec3 vUvw;
 out vec2 vLight;
 out vec3 vTint;
 out float vFogDepth;
+out vec3 vWorld;
 void main() {
   // (stored in 64ths of a block: mesher's GeoBuilder.build)
   vec3 p = position * (1.0 / 64.0);
@@ -31,6 +32,7 @@ void main() {
     p.x += sin(t * 270.0 + ph) * 0.07 + sin(t * 490.0 + w.z * 1.3) * 0.025;
     p.z += sin(t * 210.0 + ph * 0.8 + 1.7) * 0.05;
   }
+  vWorld = (modelMatrix * vec4(p, 1.0)).xyz;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   vUvw = vec3(aUvw.xy * (1.0 / 64.0), layer);
@@ -53,6 +55,10 @@ uniform float uFogNear;
 uniform float uFogFar;
 uniform float uTime;
 uniform float uWaterLayer;
+uniform vec3 uSunDir;    // toward the sun (or by night the moon)
+uniform vec3 uGlint;     // its glint's colour on water, black when there is none
+uniform vec3 cameraPosition;
+in vec3 vWorld;
 in vec3 vUvw;
 in vec2 vLight;
 in vec3 vTint;
@@ -77,7 +83,21 @@ void main() {
   vec3 fogC = uFogSrgb;
   float fogF = smoothstep(uFogNear, uFogFar, vFogDepth);
   ${water
-    ? 'outColor = vec4(mix(col, fogC, fogF), tex.a * 0.82);'
+    // the sun on open water: a glint off rippling surface, from above only
+    ? `float a = tex.a * 0.82;
+  if (abs(vUvw.z - uWaterLayer) < 0.5 && cameraPosition.y > vWorld.y && uGlint != vec3(0.0)
+    && abs(normalize(cross(dFdx(vWorld), dFdy(vWorld))).y) > 0.9) {   // (the surface, not the sides)
+    vec3 ww = vWorld + vec3(uTime * 0.3, 0.0, uTime * 0.17);
+    vec3 n = normalize(vec3(sin(ww.x * 2.1 + ww.z * 0.7) * 0.09 + sin(ww.z * 4.3 - uTime * 1.3) * 0.05, 1.0,
+      cos(ww.z * 1.9 - ww.x * 0.6) * 0.09 + cos(ww.x * 3.7 + uTime * 1.1) * 0.05));
+    vec3 v = normalize(cameraPosition - vWorld);
+    float spec = pow(max(dot(reflect(-uSunDir, n), v), 0.0), 90.0);
+    // and a little of the sky's sheen at a glancing look
+    float fres = pow(1.0 - max(v.y, 0.0), 4.0) * 0.35;
+    col = mix(col, fogC, fres) + uGlint * spec * vLight.x;
+    a = min(1.0, a + spec * 0.6 + fres * 0.3);
+  }
+  outColor = vec4(mix(col, fogC, fogF), a);`
     : 'outColor = vec4(mix(col, fogC, fogF), 1.0);'}
 }
 `;
@@ -95,6 +115,8 @@ export function createChunkMaterials(atlas) {
     uFogFar: { value: 140 },
     uTime: { value: 0 },   // seconds, wraps (water drift)
     uWaterLayer: { value: atlas.layerOfName.get('water') ?? -1 },
+    uSunDir: { value: new THREE.Vector3(0, 1, 0) },   // (set by the sky)
+    uGlint: { value: new THREE.Vector3() },
   };
 
   syncFogSrgb(uniforms);
