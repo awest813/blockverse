@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 // Dev-only helper: the page can POST a data-URL to /__snap and it lands in
 // .snapshots/ on disk. Used for automated visual verification in headless
@@ -35,10 +36,44 @@ function snapshotPlugin() {
   };
 }
 
+// Build-only: write dist/sw.js, the service worker that keeps the game
+// playable offline (and lets it install as an app). It precaches every file
+// of this build; its version is a hash of their contents, so a new deploy is
+// a new worker that waits until the player chooses to update (title screen)
+// or every window is closed. See src/core/pwa.js.
+const SW_SKIP = new Set(['sw.js', 'og-image.jpg', 'licenses.md']);
+function serviceWorkerPlugin() {
+  let outDir;
+  return {
+    name: 'service-worker',
+    apply: 'build',
+    configResolved(c) { outDir = path.resolve(c.root, c.build.outDir); },
+    closeBundle() {
+      const files = [];
+      const walk = (dir) => {
+        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, e.name);
+          if (e.isDirectory()) walk(full);
+          else files.push(path.relative(outDir, full).split(path.sep).join('/'));
+        }
+      };
+      walk(outDir);
+      const keep = files.filter((f) => !SW_SKIP.has(f) && !f.startsWith('.')).sort();
+      const hash = crypto.createHash('sha256');
+      for (const f of keep) hash.update(f).update(fs.readFileSync(path.join(outDir, f)));
+      const version = hash.digest('hex').slice(0, 12);
+      const src = fs.readFileSync(path.resolve('src/sw-template.js'), 'utf8')
+        .replace('__VERSION__', version)
+        .replace('__FILES__', () => JSON.stringify(['./', ...keep.filter((f) => f !== 'index.html').map((f) => `./${f}`)]));
+      fs.writeFileSync(path.join(outDir, 'sw.js'), src);
+    },
+  };
+}
+
 export default defineConfig({
   // Relative base so the build works on GitHub Pages project sites.
   base: './',
-  plugins: [snapshotPlugin()],
+  plugins: [snapshotPlugin(), serviceWorkerPlugin()],
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,

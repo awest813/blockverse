@@ -9,6 +9,9 @@ import { Sfx } from './audio/sfx.js';
 import { applyGuiScale } from './ui/display.js';
 import { GamepadController } from './core/gamepad.js';
 import { swapDimension, DIMENSION_NAMES } from './world/dimensions.js';
+import { initPwa, onLaunchFiles, takeContinueFlag } from './core/pwa.js';
+
+initPwa();
 
 const canvas = document.getElementById('game-canvas');
 const uiRoot = document.getElementById('ui-root');
@@ -95,8 +98,17 @@ async function boot() {
     },
   });
 
-  screens.showMain();
+  // launched from the installed app's "Continue" shortcut: straight into the
+  // last world played
+  const resume = takeContinueFlag() ? (await store.listWorlds().catch(() => []))[0] : null;
+  if (resume) startWorld(resume.id);
+  else screens.showMain();
   new GamepadController({ getGame: () => game, uiRoot });
+  // a world file opened with the installed app (Files app → Open with)
+  onLaunchFiles((file) => {
+    if (!game) screens.importFile(file);
+    else game.chat.message(`To import ${file.name}, save and quit to the title screen, then open it again.`, '#ffe9a8', 12000);
+  });
 }
 
 let starting = false;

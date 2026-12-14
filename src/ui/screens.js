@@ -9,6 +9,7 @@ import { mouseCode } from '../core/input.js';
 import { PAD_LAYOUT } from '../core/gamepad.js';
 import { isFullscreen, setFullscreen, fullscreenSupported, autoGuiScale, isChromeOS, currentGuiScale, guiScaleSetting as guiSetting } from './display.js';
 import { worldOpenElsewhere, acquireWorldLock } from '../save/worldLock.js';
+import { canInstall, promptInstall, hasUpdate, applyUpdate, checkForUpdate, requestPersistence } from '../core/pwa.js';
 
 const GUI_SCALES = [0, 0.75, 1, 1.25, 1.5, 2];   // 0 = auto
 
@@ -140,6 +141,11 @@ export class Screens {
     this.settings = loadSettings();
     this.onKey = null;   // per-screen keyboard handler for menus outside a game
     this.rebind = null;  // set while a keybind button waits for its new key
+    // an install offer or a new version turning up while the title screen shows
+    window.addEventListener('pwa-change', () => {
+      const bar = this.current === 'main' && this.root.querySelector('.app-bar');
+      if (bar) this.renderAppBar(bar);
+    });
 
     document.addEventListener('keydown', (e) => {
       if (this.onKey && this.onKey(e)) e.preventDefault();
@@ -335,16 +341,7 @@ export class Screens {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = '.json,application/json';
-      input.addEventListener('change', async () => {
-        const file = input.files?.[0];
-        if (!file) return;
-        try {
-          const meta = await this.store.importWorld(JSON.parse(await file.text()));
-          this.showMain(meta.id);
-        } catch (err) {
-          this.showConfirm('Couldn’t import that file', String(err.message ?? err), 'OK', () => this.showMain(), () => this.showMain());
-        }
-      });
+      input.addEventListener('change', () => { if (input.files?.[0]) this.importFile(input.files[0]); });
       input.click();
     }, 'btn small');
 
@@ -446,6 +443,12 @@ export class Screens {
     row3.append(importBtn, this.btn('Settings', () => this.showSettings(() => this.showMain(selected)), 'btn small'));
     el.appendChild(row3);
 
+    const appBar = document.createElement('div');
+    appBar.className = 'row app-bar';
+    el.appendChild(appBar);
+    this.renderAppBar(appBar);
+    checkForUpdate();
+
     const foot = document.createElement('div');
     foot.className = 'footer';
     foot.textContent = 'BlockVerse — an original open-source voxel game. Not affiliated with Mojang or Microsoft.';
@@ -468,6 +471,32 @@ export class Screens {
       if (e.key === 'F2' && selected) { renameBtn.click(); return true; }
       return false;
     };
+  }
+
+  // a world file: from Import…, or opened with the installed app
+  async importFile(file) {
+    try {
+      const meta = await this.store.importWorld(JSON.parse(await file.text()));
+      this.showMain(meta.id);
+    } catch (err) {
+      this.showConfirm('Couldn’t import that file', `${file.name}: ${err.message ?? err}`, 'OK', () => this.showMain(), () => this.showMain());
+    }
+  }
+
+  // Install / Update buttons on the title screen (see core/pwa.js)
+  renderAppBar(bar) {
+    bar.innerHTML = '';
+    if (hasUpdate()) {
+      const note = document.createElement('span');
+      note.textContent = 'A new version is ready.';
+      bar.append(note, this.btn('Update now', () => applyUpdate(), 'btn small primary'));
+    } else if (canInstall()) {
+      bar.append(this.btn('Install app', () => promptInstall(), 'btn small'));
+      const note = document.createElement('span');
+      note.textContent = 'Its own window, works offline';
+      bar.append(note);
+    }
+    bar.classList.toggle('hidden', !bar.childElementCount);
   }
 
   // ---------- rename world ----------
@@ -634,6 +663,7 @@ export class Screens {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (creating) return;
+      requestPersistence();   // keep the worlds when the browser tidies storage (asked on a click: Firefox shows a prompt)
       creating = true;
       createBtn.disabled = true;
       const seedText = seedIn.value.trim();

@@ -294,6 +294,23 @@ Only **modified** chunks are stored; everything else regenerates from the
 seed. Saves happen on an autosave timer, on chunk eviction, and on quit.
 Settings live in `localStorage`.
 
+### Offline and installing (PWA)
+
+A production build writes `dist/sw.js` (vite.config.js, from
+`src/sw-template.js`): a service worker that caches every file of the build
+on install and serves from that cache, so the game starts and plays with no
+connection. Its version is a hash of the files, so each deploy is a new
+worker; it **waits** rather than taking over a page already running (a
+terrain worker or texture loaded later must come from the same build), and
+the title screen offers *Update now*, which tells it to take over and
+reloads. `src/core/pwa.js` holds the rest: the browser's install offer
+(an *Install app* button on the title screen), `navigator.storage.persist()`
+asked as a world is created, world files opened with the installed app
+(manifest `file_handlers`, read through `launchQueue`), and the *Continue*
+shortcut (`?continue` opens the last world played). `launch_handler`
+`focus-existing` brings a running window forward instead of opening a
+second copy. The dev server has no service worker.
+
 ## 7. The frame
 
 ```

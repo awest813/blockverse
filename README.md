@@ -248,6 +248,8 @@ BlockVerse runs in any current desktop or mobile browser with **WebGL 2**: Chrom
 
 On phones and tablets you can use the browser's **Add to Home Screen** to launch BlockVerse full screen like an app; in the browser, the ⛶ button goes full screen (and turns an Android phone sideways). On iPhones, where pages can't go full screen, the game says once how to add it to the Home Screen.
 
+BlockVerse is an installable app (PWA): Chrome and Edge on Chromebooks, Windows, Mac and Android offer **Install app** on the title screen. After the first visit it **plays offline** too. The installed app opens world files (`.json` exports) from a Chromebook's Files app via *Open with*, has a **Continue** shortcut (right-click or long-press its icon) that goes straight back into your last world, and brings its window forward instead of opening a second copy. When a new version is out, the title screen offers **Update now**; a game in progress is never swapped out from under you.
+
 > **Back up worlds you care about.** Browsers can clear a site's storage: Safari (on iPhone, iPad and Mac) deletes it for sites you haven't opened in about a week, and a home-screen app on iOS keeps its worlds separately from the same site in a Safari tab. **Export** a world now and then (it downloads one small file) and **Import** it to bring it back.
 
 ## Running locally
@@ -336,5 +338,6 @@ Contributions are welcome — the codebase is dependency-light (three.js + Vite 
 - Two-finger touchpad scrolling steps the hotbar smoothly (a mouse wheel notch is still one slot)
 - **Pick block** has a key (R) as well as middle click; screenshot, debug and hide-HUD are rebindable, since F-keys need Search + the top row
 - The top-row Back / Forward keys don't navigate away mid-game; the Search key can't be bound (it opens the launcher)
+- Install it from the title screen (**Install app**): it gets its own window and shelf icon, plays offline, opens exported worlds from the Files app, and has a *Continue* shortcut on its icon
 - The screen stays awake while you play (and may sleep again on a menu); folded into a tablet, a touch or stylus tap brings up the touch controls, and a touchpad click puts them away
 
