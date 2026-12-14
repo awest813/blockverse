@@ -216,6 +216,14 @@ const opaqueBuilder = new GeoBuilder(), waterBuilder = new GeoBuilder();
 // the world = bedrock and dark, above it = air in full sky.
 const PAD_X = CHUNK_X + 2, PAD_Z = CHUNK_Z + 2, PAD_Y = CHUNK_Y + 2;
 const padBlocks = new Uint16Array(PAD_X * PAD_Z * PAD_Y);
+// the same offsets as steps in the padded arrays: per face, the normal's
+// step, then per corner A's and B's (x moves PAD_Z*PAD_Y, z PAD_Y, y 1)
+const padStep = (dx, dy, dz) => (dx * PAD_Z + dz) * PAD_Y + dy;
+for (const f of FACES) {
+  f.pd = padStep(f.dir[0], f.dir[1], f.dir[2]);
+  f.pOffs = new Int32Array(8);
+  f.offs.forEach((o, i) => { f.pOffs[i * 2] = padStep(o[0], o[1], o[2]); f.pOffs[i * 2 + 1] = padStep(o[3], o[4], o[5]); });
+}
 const padSky = new Uint8Array(PAD_X * PAD_Z * PAD_Y);
 const padLight = new Uint8Array(PAD_X * PAD_Z * PAD_Y);
 function fillPadded(chunk, chunkAt, baseX, baseZ) {
@@ -282,7 +290,6 @@ function buildChunkGeometryInner(world, chunk, atlas, lod) {
   const cornerH = [0, 0, 0, 0];   // a fluid cell's surface height at its four top corners (x + 2z)
   const aoVals = [0, 0, 0, 0];
   const off = [0, 0, 0];
-  const cell = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];   // 4 cells × xyz
 
   const lights = new Float32Array(8);
   if (!TINTED.size) {
@@ -301,11 +308,16 @@ function buildChunkGeometryInner(world, chunk, atlas, lod) {
     return tints;
   };
 
+  const blocks = chunk.blocks, AIR = B.AIR;
   for (let x = 0; x < CHUNK_X; x++) {
     for (let z = 0; z < CHUNK_Z; z++) {
-      for (let y = 0; y < CHUNK_Y; y++) {
-        const id = chunk.blocks[(x * CHUNK_Z + z) * CHUNK_Y + y];
-        if (id === B.AIR) continue;
+      // only up to the column's highest block (the air above is half the chunk)
+      const col = (x * CHUNK_Z + z) * CHUNK_Y;
+      let top = CHUNK_Y - 1;
+      while (top >= 0 && blocks[col + top] === AIR) top--;
+      for (let y = 0; y <= top; y++) {
+        const id = blocks[col + y];
+        if (id === AIR) continue;
         const info = BLOCKS[id];
         const render = info.render;
         if (render === R_NONE) continue;
@@ -433,8 +445,8 @@ function buildChunkGeometryInner(world, chunk, atlas, lod) {
 
         for (let fi = 0; fi < 6; fi++) {
           const f = FACES[fi];
-          const nx = wx + f.dir[0], ny = y + f.dir[1], nz = wz + f.dir[2];
-          const nId = getBlock(nx, ny, nz);
+          const ni = pi + f.pd;   // the cell this face looks into
+          const nId = PB[ni];
           if (!faceVisible(rid, nId)) continue;
 
           const layer = atlas.faceLayer(rid, f.face, orient);
@@ -442,40 +454,27 @@ function buildChunkGeometryInner(world, chunk, atlas, lod) {
           if (lod) {
             // far off: flat light from the cell it faces, no AO; and a face
             // into a sealed cave (no light of either kind) isn't drawn
-            const ns = getSky(nx, ny, nz), nb = getBlockLight(nx, ny, nz);
+            const ns = PS[ni], nb = PL[ni];
             if (ns === 0 && nb === 0 && target === opaque) continue;
             const sky = (ns / 15) * f.shade, bl = (nb / 15) * f.shade;
             for (let vi = 0; vi < 4; vi++) { lights[vi * 2] = sky; lights[vi * 2 + 1] = bl; aoVals[vi] = 3; }
           } else
-          // Per-vertex AO + smooth light
+          // Per-vertex AO + smooth light, from the cells in the plane one
+          // step along the normal: the one faced, its two edge neighbours
+          // toward this corner (a, q) and the diagonal (c)
           for (let vi = 0; vi < 4; vi++) {
-            const o = f.offs[vi];
-            // cells in the plane one step along the normal
-            const bx = nx, by = ny, bz = nz;
-            const ax = bx + o[0], ay = by + o[1], az = bz + o[2];
-            const qx = bx + o[3], qy = by + o[4], qz = bz + o[5];
-            const cx = ax + o[3], cy = ay + o[4], cz = az + o[5];
-
-            const s1 = OPACITY[getBlock(ax, ay, az)] >= 15 ? 1 : 0;
-            const s2 = OPACITY[getBlock(qx, qy, qz)] >= 15 ? 1 : 0;
-            const cr = OPACITY[getBlock(cx, cy, cz)] >= 15 ? 1 : 0;
-            const ao = s1 && s2 ? 0 : 3 - (s1 + s2 + cr);
+            const ai = ni + f.pOffs[vi * 2], qi = ni + f.pOffs[vi * 2 + 1], ci = ai + f.pOffs[vi * 2 + 1];
+            const oa = OPACITY[PB[ai]] >= 15, oq = OPACITY[PB[qi]] >= 15, oc = OPACITY[PB[ci]] >= 15;
+            const ao = oa && oq ? 0 : 3 - ((oa ? 1 : 0) + (oq ? 1 : 0) + (oc ? 1 : 0));
             aoVals[vi] = ao;
 
-            // smooth light: average the 4 cells around this vertex
+            // smooth light: average the open ones of the 4 cells around this vertex
             let skyAcc = 0, blAcc = 0, cnt = 0;
-            cell[0] = bx; cell[1] = by; cell[2] = bz;
-            cell[3] = ax; cell[4] = ay; cell[5] = az;
-            cell[6] = qx; cell[7] = qy; cell[8] = qz;
-            cell[9] = cx; cell[10] = cy; cell[11] = cz;
-            for (let k = 0; k < 12; k += 3) {
-              const gx = cell[k], gy = cell[k + 1], gz = cell[k + 2];
-              if (OPACITY[getBlock(gx, gy, gz)] >= 15) continue;
-              skyAcc += getSky(gx, gy, gz);
-              blAcc += getBlockLight(gx, gy, gz);
-              cnt++;
-            }
-            if (cnt === 0) { skyAcc = getSky(bx, by, bz); blAcc = getBlockLight(bx, by, bz); cnt = 1; }
+            if (OPACITY[PB[ni]] < 15) { skyAcc += PS[ni]; blAcc += PL[ni]; cnt++; }
+            if (!oa) { skyAcc += PS[ai]; blAcc += PL[ai]; cnt++; }
+            if (!oq) { skyAcc += PS[qi]; blAcc += PL[qi]; cnt++; }
+            if (!oc) { skyAcc += PS[ci]; blAcc += PL[ci]; cnt++; }
+            if (cnt === 0) { skyAcc = PS[ni]; blAcc = PL[ni]; cnt = 1; }
             const mod = AO_LEVELS[ao] * f.shade;
             lights[vi * 2] = (skyAcc / cnt / 15) * mod;
             lights[vi * 2 + 1] = (blAcc / cnt / 15) * mod;
