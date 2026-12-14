@@ -230,6 +230,7 @@ export class Shade extends Mob {
     super(scene, world, x, y, z);
     this.kind = 'shade';
     this.hostile = true;
+    this.noShadow = true;   // (it is one)
     this.w = 0.6; this.h = 2.1;
     this.health = 16;
     this.speed = 1.3;

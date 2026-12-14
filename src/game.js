@@ -28,6 +28,7 @@ import { tickFires } from './world/fire.js';
 import { CampfireFx } from './render/campfireFx.js';
 import { FrameFx } from './render/frameFx.js';
 import { PlayerModel } from './render/playerModel.js';
+import { BlobShadows } from './render/shadowFx.js';
 import { PaintingFx } from './render/paintingFx.js';
 import { StandFx } from './render/standFx.js';
 import { MapView } from './ui/mapView.js';
@@ -199,6 +200,8 @@ export class Game {
     this.scene.add(this.camera);   // so the held-item view model (a camera child) renders
     this.viewModel = new ViewModel(this.camera);
     this.playerModel = new PlayerModel(this.scene, atlas);
+    this.shadows = new BlobShadows(this.scene, this.world);
+    this._shadowThings = [];
     this.viewMode = 0;   // 0 first person, 1 from behind, 2 from in front (F5)
 
     // which side of the portal: the overworld or the Scorchlands (one at a time)
@@ -1980,6 +1983,14 @@ export class Game {
       if (this.viewModel?.bobbing !== false && !this.player.dead) this.camera.rotateZ(this._flinchSide * 0.07 * Math.sin(this._flinch * Math.PI) * this._flinch);
       this._flinch = Math.max(0, this._flinch - dt * 3.5);
     }
+    // round shadows under mobs, drops and (seen from outside) the player
+    const st = this._shadowThings;
+    st.length = 0;
+    for (const m of this.entities.mobs) if (m.group?.visible !== false) st.push(m);
+    for (const d of this.entities.drops) st.push(d);
+    if (this.viewMode && !this.player.dead && !this.player.mount) st.push(this.player);
+    this.shadows.world = this.world;   // (a new one after a portal)
+    this.shadows.update(st, this.camera);
     this.updateViewModel(dt, gamePaused);
     // drawing a bow zooms in a little and fills a meter under the crosshair
     // (and sprinting widens it a touch)
@@ -2350,6 +2361,7 @@ export class Game {
       () => this.viewModel?.dispose(),
       () => this.campfireFx?.dispose(),
       () => this.playerModel?.dispose(),
+      () => this.shadows?.dispose(),
       () => this.frameFx?.dispose(),
       () => this.paintingFx?.dispose(),
       () => this.standFx?.dispose(),

@@ -165,6 +165,12 @@ neighbors in both directions, so light flows into and out of the new chunk.
   a specular glint off a rippled normal made up in the fragment shader, and a
   little of the sky's colour at a glancing look (`uSunDir` and `uGlint`, set
   by the sky; none under heavy cloud or in the Scorchlands).
+- **Shadows** (`render/shadowFx.js`): mobs, drops and the player seen from
+  outside each get a soft round shadow on the ground beneath them, one
+  instanced quad drawn after the terrain (a black disc, alpha-blended). It
+  fades as the thing rises (gone 8 blocks up), in the dark and far off, is
+  clamped to the block it lies on so it doesn't hang over a ledge, and only
+  the nearest 160 within 40 blocks are drawn.
 
 Per **vertex** the mesher emits:
 
