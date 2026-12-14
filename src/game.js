@@ -365,6 +365,7 @@ export class Game {
       if (this.touch?.sneak) { this.touch.sneak = false; this.touch.sneakBtn?.classList.remove('on'); }
       this.input.sneakReleased = true;
       this.input.holdAction('sneak', false);
+      this.input.unlatch('sneak');
     });
     this.hints = new Hints(this);
     this._stepDistance = 0;
@@ -429,6 +430,7 @@ export class Game {
       }
       this.hud.renderStats();
       this.flashDamage();
+      this.rumble(e.detail?.amount ?? 1);
       // a blow rocks your head (not the slow ticks of venom, hunger or cold)
       if (!SLOW_HURT.has(e.detail?.cause)) { this._flinch = 1; this._flinchSide = Math.random() < 0.5 ? -1 : 1; }
     });
@@ -461,6 +463,7 @@ export class Game {
       this.blockBits(x, y, z, B.FARMLAND, 8);
     });
     this.player.events.addEventListener('death', (e) => {
+      this.input.unlatch('sneak');   // (you wake standing)
       // close any open window first: a stack on the cursor or in the crafting
       // grid goes back into the inventory, so it drops with the rest
       this.containers.close();
@@ -1361,6 +1364,18 @@ export class Game {
     this.viewModel.swing();
   }
 
+  // a controller in play rumbles with a hurt, harder for a harder one
+  // (settings: Controller vibration)
+  rumble(amount) {
+    if (this.vibration === false || this.input.altInput !== 'gamepad') return;
+    for (const pad of navigator.getGamepads?.() ?? []) {
+      if (!pad?.connected || !pad.vibrationActuator?.playEffect) continue;
+      const k = Math.min(1, 0.25 + amount * 0.08);
+      pad.vibrationActuator.playEffect('dual-rumble', { duration: 90 + Math.min(10, amount) * 18, strongMagnitude: k, weakMagnitude: Math.min(1, k + 0.2) })?.catch?.(() => {});
+      break;
+    }
+  }
+
   // fishing: cast the bobber out, or reel it in (landing a catch if a fish is biting)
   castRod() {
     const p = this.player;
@@ -2257,6 +2272,10 @@ export class Game {
     this.camera.updateProjectionMatrix();
     this.player.sensitivity = s.sensitivity;
     this.player.invertY = !!s.invertY;
+    this.input.toggled = new Set(s.sneakToggle ? ['sneak'] : []);
+    if (!s.sneakToggle) this.input.latched.clear();
+    this.input.rawMouse = s.rawMouse !== false;
+    this.vibration = s.vibration !== false;
     this.hud.showFps(!!s.showFps, !!s.showCoords);
     this.input.bindings = resolveBindings(s.keys);
     this.sfx?.setVolume(s.volume);

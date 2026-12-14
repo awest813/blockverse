@@ -40,6 +40,7 @@ const NAMED = {
   AltLeft: 'L-Alt', AltRight: 'R-Alt', MetaLeft: 'L-Meta', MetaRight: 'R-Meta',
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
   Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', CapsLock: 'Caps Lock',
+  Mouse1: 'Middle click', Mouse3: 'Mouse back', Mouse4: 'Mouse forward',
 };
 
 // Human-readable name for a KeyboardEvent.code.

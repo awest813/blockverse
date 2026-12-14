@@ -305,6 +305,9 @@ export const DEFAULT_SETTINGS = {
   plantSway: true,   // grass and flowers move in the wind (chunkMaterial)
   crosshair: 'plus',   // 'plus' | 'big' | 'dot' | 'off'
   invertY: false,
+  sneakToggle: false,  // a press of sneak turns it on and the next off (rather than holding it)
+  rawMouse: true,      // mouse movement without the system's pointer acceleration, where the browser can
+  vibration: true,     // a controller rumbles when you're hurt
   showFps: false,
   showCoords: false,
   fireSpread: true,  // fire catches flammable blocks near it (world/fire.js)

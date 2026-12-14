@@ -5,6 +5,7 @@ import { hashString } from '../core/rng.js';
 import { GAMEMODE_SURVIVAL, GAMEMODE_CREATIVE } from '../core/constants.js';
 import { loadSettings, saveSettings } from '../save/store.js';
 import { ACTIONS, RESERVED, resolveBindings, keyLabel, findConflicts } from '../core/keybinds.js';
+import { mouseCode } from '../core/input.js';
 import { PAD_LAYOUT } from '../core/gamepad.js';
 import { isFullscreen, setFullscreen, fullscreenSupported, autoGuiScale, isChromeOS, currentGuiScale, guiScaleSetting as guiSetting } from './display.js';
 import { worldOpenElsewhere, acquireWorldLock } from '../save/worldLock.js';
@@ -150,6 +151,14 @@ export class Screens {
       e.preventDefault();
       e.stopImmediatePropagation();
       this.rebind(e);
+    }, true);
+    // ...or a mouse's middle or side button (left and right mine and place)
+    window.addEventListener('mousedown', (e) => {
+      const code = this.rebind && mouseCode(e.button);
+      if (!code) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.rebind({ code });
     }, true);
   }
 
@@ -892,6 +901,10 @@ export class Screens {
       // (these steer touch-drag look as well as the mouse)
       first = slider('Look sensitivity', 0.2, 2.5, 0.05, s.sensitivity, (v) => `${(+v).toFixed(2)}×`, (v) => { s.sensitivity = v; });
       toggle('Invert look Y', !!s.invertY, (v) => { s.invertY = v; });
+      cycle('Sneak', [[false, 'Hold'], [true, 'Toggle']], () => !!s.sneakToggle, (v) => { s.sneakToggle = v; });
+      // (aims as the mouse moves, not as the system speeds it up; applies the next time the mouse is captured)
+      toggle('Raw mouse input', s.rawMouse !== false, (v) => { s.rawMouse = v; });
+      toggle('Controller vibration', s.vibration !== false, (v) => { s.vibration = v; });
       if (hasKeyboard) this.renderKeybinds(panel, back);
     }
 
@@ -977,7 +990,7 @@ export class Screens {
     }
     const note = document.createElement('div');
     note.className = 'field-hint';
-    note.textContent = 'Click a key to change it, then press the new key (Esc cancels). '
+    note.textContent = 'Click a key to change it, then press the new key or a mouse\u2019s middle or side button (Esc cancels). '
       + 'Double-tap forward also sprints. Esc, 1–9 and the Search / Windows key are fixed.';
     panel.appendChild(note);
     if (isChromeOS()) {
