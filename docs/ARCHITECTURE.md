@@ -165,6 +165,14 @@ neighbors in both directions, so light flows into and out of the new chunk.
   a specular glint off a rippled normal made up in the fragment shader, and a
   little of the sky's colour at a glancing look (`uSunDir` and `uGlint`, set
   by the sky; none under heavy cloud or in the Scorchlands).
+- **Clouds** (`render/sky.js`): a 32 × 32 cloud map extruded into slabs 12
+  blocks a cell and 4 high (tops and bottoms merged along rows, sides only
+  where a cloud ends, a shade per face), laid out 3 × 3 around a copy of the
+  repeating pattern nearest the player and faded out by distance before its
+  edge. Drawn twice, single-sided: once into depth only, then in colour where
+  nearest, so each cloud is one even translucent shape; the sun, moon and
+  stars draw after them and so hide behind them (a cloud's faded fringe
+  writes no depth, so it doesn't).
 - **Shadows** (`render/shadowFx.js`): mobs, drops and the player seen from
   outside each get a soft round shadow on the ground beneath them, one
   instanced quad drawn after the terrain (a black disc, alpha-blended). It

@@ -172,7 +172,7 @@ A second dimension, under a night that never ends: a burnt forest of charred tre
 ### 🌗 Living environment
 - **Weather**: showers come and go: rain (snow where it's cold, nothing over the desert) greys the sky, closes in the fog and drums on the roof; it puts out fires and anyone burning out in the open, keeps the undead from burning and the farmland wet. `/weather clear|rain`
 - Sand and gravel fall when nothing holds them up; leaves cut off from their trunk wither (dropping saplings and apples); chips fly off blocks as you dig; hay, wool and beds break a fall
-- Full **day/night cycle** (20 min): a gradient sky dome that glows on the sun's side at sunrise and sunset, a sun and a moon, drifting blocky clouds that take the colour of the hour, and a starfield that wheels overhead at night
+- Full **day/night cycle** (20 min): a gradient sky dome that glows on the sun's side at sunrise and sunset, a sun and a moon, drifting blocky clouds with depth (shaded tops, sides and undersides; they hide the sun and stars behind them) that take the colour of the hour, and a starfield that wheels overhead at night
 - Torchlight is warm and moonlight cool; mobs, dropped items, arrows, sign lettering and your hand are all lit by the voxel light where they stand, so nothing glows in a dark cave
 - Distance fog that follows your render-distance setting and blends terrain, mobs and items into the horizon; underwater the sky disappears, the view tints blue, darkens with depth and at night, and bubbles rise from you
 
