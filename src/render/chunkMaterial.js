@@ -32,7 +32,7 @@ uniform sampler2DArray uAtlas;
 uniform float uDay;
 uniform float uBrightness;
 uniform vec3 uSkyTint;
-uniform vec3 uFogColor;
+uniform vec3 uFogSrgb;   // the fog colour as the atlas has it (World: from uFogColor, once a frame)
 uniform float uFogNear;
 uniform float uFogFar;
 uniform float uTime;
@@ -58,9 +58,7 @@ void main() {
   // brightness setting: lift the darks (gamma), never blow out the brights
   br = pow(br, vec3(1.0 / (1.0 + uBrightness * 1.2)));
   vec3 col = tex.rgb * vTint * br;   // biome colour (grass, leaves, water)
-  // the atlas is sampled as-is (sRGB) and written straight out, while
-  // THREE.Color uniforms are linear: convert the fog so it matches the sky
-  vec3 fogC = mix(uFogColor * 12.92, 1.055 * pow(uFogColor, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, uFogColor));
+  vec3 fogC = uFogSrgb;
   float fogF = smoothstep(uFogNear, uFogFar, vFogDepth);
   ${water
     ? 'outColor = vec4(mix(col, fogC, fogF), tex.a * 0.82);'
@@ -76,11 +74,14 @@ export function createChunkMaterials(atlas) {
     uBrightness: { value: 0.0 },   // 0 moody .. 1 bright (settings)
     uSkyTint: { value: new THREE.Vector3(1, 1, 1) },   // set by the sky
     uFogColor: { value: new THREE.Color(0x8fbcec) },
+    uFogSrgb: { value: new THREE.Vector3() },   // (syncFogSrgb)
     uFogNear: { value: 80 },
     uFogFar: { value: 140 },
     uTime: { value: 0 },   // seconds, wraps (water drift)
     uWaterLayer: { value: atlas.layerOfName.get('water') ?? -1 },
   };
+
+  syncFogSrgb(uniforms);
 
   const opaque = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
@@ -101,4 +102,13 @@ export function createChunkMaterials(atlas) {
   });
 
   return { opaque, water, uniforms };
+}
+
+// The atlas is sampled as-is (sRGB) and written straight out, while
+// THREE.Color uniforms are linear: the shader takes the fog converted, so
+// it matches the sky (once a frame here, not for every pixel).
+const toSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+export function syncFogSrgb(uniforms) {
+  const c = uniforms.uFogColor.value;
+  uniforms.uFogSrgb.value.set(toSrgb(c.r), toSrgb(c.g), toSrgb(c.b));
 }

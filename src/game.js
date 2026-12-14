@@ -16,6 +16,7 @@ import { ViewModel } from './render/viewmodel.js';
 import { EntityManager, KEPT_KINDS } from './entities/entityManager.js';
 import { Hud } from './ui/hud.js';
 import { Sky } from './render/sky.js';
+import { syncFogSrgb } from './render/chunkMaterial.js';
 import { Containers } from './ui/containers.js';
 import { tickFurnaces, catchUpFurnaces } from './items/furnace.js';
 import { tickSaplings } from './world/saplings.js';
@@ -1994,6 +1995,7 @@ export class Game {
     this.applyUnderwaterEffect();
     const fu = this.world.materials.uniforms, fog = this.scene.fog;
     fog.color.copy(fu.uFogColor.value);
+    syncFogSrgb(fu);
     fog.near = fu.uFogNear.value;
     fog.far = fu.uFogFar.value;
 
