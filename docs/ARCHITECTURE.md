@@ -191,6 +191,22 @@ cross the line when you change chunk, with a chunk's grace on the line itself
 so pacing back and forth doesn't churn. **Settings → Video → Distant terrain**
 (`farDetail`) can turn it off.
 
+**Cave culling**: each chunk is treated as eight 16-high sections. When a
+chunk is meshed, `sectionLinks` (mesher) floods the open cells of each section
+(anything but a full opaque cube) and records which of its six sides see into
+which others; the mesher also sorts the chunk's triangles by section, bottom
+up, and stops greedy faces at section boundaries. Each frame
+`world.updateCulling(camera)` walks out from the camera's section through
+those links, only into sections inside a widened view cone (25° more around
+the screen) and never back against a direction already taken. Each chunk then
+draws one range: from the lowest section the walk reached to the highest
+(its bounds shrink to match, for three.js's frustum test). It walks again when
+the camera enters another section, turns about 10°, or (at most five times a
+second) when chunks have been meshed; about 0.5 ms at 6 chunks' distance and
+1.5 ms at 12. From the fields it leaves out a third of the terrain's
+triangles (the caves underneath); in a cave, half to three quarters (the
+hills above). Screenshots taken with it on and off match.
+
 **Lazy rebuilds**: an edit the player makes remeshes at once, but changes the
 world makes on its own (crops growing, saplings, farm machines) go through
 `world.deferred()` and wait (about a second for nearby chunks, a few seconds

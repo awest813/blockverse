@@ -8,8 +8,13 @@ import { Chunk, chunkKey } from './chunk.js';
 import { GenPool } from './genPool.js';
 import { makeGen, OVERWORLD } from './dimensions.js';
 import { initChunkLight, lightBlockChange } from './light.js';
-import { buildChunkGeometry } from '../render/mesher.js';
+import { buildChunkGeometry, SECTION, SECTIONS } from '../render/mesher.js';
 import { createChunkMaterials } from '../render/chunkMaterial.js';
+
+// the six sides of a section, as the mesher numbers them (+x -x +y -y +z -z):
+// f ^ 1 is the opposite side
+const _box = new THREE.Box3(), _mat = new THREE.Matrix4();
+const SIDE_DX = [1, -1, 0, 0, 0, 0], SIDE_DY = [0, 0, 1, -1, 0, 0], SIDE_DZ = [0, 0, 0, 0, 1, -1];
 
 export class World {
   // genVersion: terrain generator version the world was created with (see worldgen.js)
@@ -40,6 +45,8 @@ export class World {
     this.centerCx = Infinity;
     this.centerCz = Infinity;
     this.stats = { chunks: 0, meshed: 0, genQueue: 0 };
+    this.caveCulling = true;   // (World.updateCulling)
+    this.cullByView = true;
     this.portalChecks = [];               // cells where a portal's frame or sheet changed (Game checks them)
     this.blockChanges = [];               // every change: x, y, z, old, new (falling sand, leaf decay: blockUpdates.js)
   }
@@ -340,6 +347,7 @@ export class World {
       // for a save) needs writing again; the rest is already on disk
       chunk.modified = !!saved?.dirty;
       this.chunks.set(key, chunk);
+      this.chunkSetVer = (this.chunkSetVer ?? 0) + 1;
       // read back from a save: checked, and what was growing there catches up
       // on the time since (t, when there is one)
       if (saved) this.onChunkLoaded?.(chunk, saved.t);
@@ -362,6 +370,7 @@ export class World {
         this.onChunkEvicted?.(c);
         this.disposeChunkMesh(c);
         this.chunks.delete(key);
+        this.chunkSetVer = (this.chunkSetVer ?? 0) + 1;
         this.dirtyMeshes.delete(key);
       }
     }
@@ -387,8 +396,10 @@ export class World {
   rebuildMesh(chunk) {
     const lod = this.lodFor(chunk);
     this.disposeChunkMesh(chunk);
-    const { opaqueGeo, waterGeo } = buildChunkGeometry(this, chunk, this.atlas, lod);
+    const { opaqueGeo, waterGeo, vis } = buildChunkGeometry(this, chunk, this.atlas, lod);
     chunk.meshLod = lod;
+    chunk.vis = vis;
+    this._cullDirty = true;
     const mesh = { opaque: null, water: null };
     // geometry bounds are local: the mesh itself sits at the chunk origin
     const sphere = new THREE.Sphere(
@@ -423,6 +434,109 @@ export class World {
       m.geometry.dispose();
     }
     chunk.mesh = null;
+    this._cullDirty = true;
+  }
+
+  // ---- cave culling ----
+  // From the camera's section, walk out through the sections, crossing each
+  // only between sides that open into each other (the mesher's links) and
+  // never doubling back on a direction already taken: what the walk doesn't
+  // reach is walled off from view (a cave under the hills, seen from the
+  // fields; the hills, seen from a cave). Each chunk then draws only the run
+  // of its sections the walk reached (its triangles are sorted bottom up).
+  // Worked out again when the camera crosses into another section, and now
+  // and then as chunks are meshed.
+  updateCulling(camera, now = performance.now()) {
+    const cam = camera.position;
+    const cx = Math.floor(cam.x / CHUNK_X), cz = Math.floor(cam.z / CHUNK_Z), sy = Math.floor(cam.y / SECTION);
+    const key = `${cx},${sy},${cz}`;
+    // which way it looks: the walk keeps to what's in view (in a cone a
+    // little wider than the screen, so a turn doesn't show a gap before the
+    // next walk), and is walked again once you've turned a little
+    camera.getWorldDirection(this._cullDir ??= new THREE.Vector3());
+    const turned = !this._cullLook || this._cullLook.dot(this._cullDir) < 0.985;   // (about 10 degrees)
+    if (key === this._cullKey && !turned && !(this._cullDirty && now - (this._cullAt ?? 0) > 200)) return;
+    this._cullKey = key; this._cullDirty = false; this._cullAt = now;
+    (this._cullLook ??= new THREE.Vector3()).copy(this._cullDir);
+    const frustum = this.cullFrustum(camera);
+    const gen = this._cullGen = (this._cullGen ?? 0) + 1;
+    const startChunk = this.chunks.get(chunkKey(cx, cz));
+    if (!this.caveCulling || !startChunk || sy < 0 || sy >= SECTIONS) {
+      // above the world, below it, or nowhere loaded: draw it all
+      for (const c of this.chunks.values()) { c.visGen = gen; c.visMask = 255; }
+      this.applyCulling(gen);
+      return;
+    }
+    const q = this._cullQueue ?? (this._cullQueue = []);
+    q.length = 0;
+    const visit = (c, s, from, dirs) => {
+      const bit = 1 << s;
+      if (c.visGen !== gen) { c.visGen = gen; c.visMask = 0; }
+      if (c.visMask & bit) return;
+      c.visMask |= bit;
+      q.push(c, s, from, dirs);
+    };
+    visit(startChunk, sy, -1, 0);
+    for (let h = 0; h < q.length; h += 4) {
+      const c = q[h], s = q[h + 1], from = q[h + 2], dirs = q[h + 3];
+      // the sides this section can be seen out of, from the side we came in by
+      const open = from < 0 || !c.vis ? 63 : c.vis[s * 6 + from];
+      for (let f = 0; f < 6; f++) {
+        if (!(open & (1 << f)) || (dirs & (1 << (f ^ 1)))) continue;   // (shut, or back the way we came)
+        const ns = s + SIDE_DY[f];
+        if (ns < 0 || ns >= SECTIONS) continue;
+        const nc = SIDE_DY[f] ? c : this.sideChunk(c, f);
+        if (!nc) continue;
+        _box.min.set(nc.cx * CHUNK_X, ns * SECTION, nc.cz * CHUNK_Z);
+        _box.max.set(_box.min.x + CHUNK_X, _box.min.y + SECTION, _box.min.z + CHUNK_Z);
+        if (frustum && !frustum.intersectsBox(_box)) continue;
+        visit(nc, ns, f ^ 1, dirs | (1 << f));
+      }
+    }
+    this.applyCulling(gen);
+  }
+
+  // the chunk beside this one on side f (kept on the chunk until one is
+  // loaded or let go anywhere: the walk asks thousands of times)
+  sideChunk(c, f) {
+    if (c.sidesVer !== this.chunkSetVer) {
+      c.sides ??= [null, null, null, null, null, null];
+      for (const g of [0, 1, 4, 5]) c.sides[g] = this.chunks.get(chunkKey(c.cx + SIDE_DX[g], c.cz + SIDE_DZ[g])) ?? null;
+      c.sidesVer = this.chunkSetVer;
+    }
+    return c.sides[f];
+  }
+
+  // the camera's view, widened: 25 degrees more up and down (and more across)
+  cullFrustum(camera) {
+    if (!this.cullByView || !camera.isPerspectiveCamera) return null;
+    const c = this._cullCam ??= new THREE.PerspectiveCamera();
+    c.position.copy(camera.position); c.quaternion.copy(camera.quaternion);
+    c.fov = Math.min(170, camera.fov + 50); c.aspect = camera.aspect; c.near = 0.05; c.far = camera.far;
+    c.updateMatrixWorld(true); c.updateProjectionMatrix();
+    _mat.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+    return (this._cullFrustum ??= new THREE.Frustum()).setFromProjectionMatrix(_mat);
+  }
+
+  applyCulling(gen) {
+    for (const c of this.chunks.values()) {
+      const m = c.mesh;
+      if (!m) continue;
+      const mask = c.visGen === gen ? c.visMask : 0;
+      for (const mesh of [m.opaque, m.water]) {
+        if (!mesh) continue;
+        const g = mesh.geometry, st = g.userData.secStart;
+        if (!st) continue;
+        if (!mask) { mesh.visible = false; continue; }
+        const lo = 31 - Math.clz32(mask & -mask), hi = 31 - Math.clz32(mask);
+        const start = st[lo], count = st[hi + 1] - start;
+        mesh.visible = count > 0;
+        g.setDrawRange(start, count);
+        // (bounds to match, for the frustum)
+        const y0 = lo * SECTION, y1 = (hi + 1) * SECTION, bs = g.boundingSphere;
+        if (bs) { bs.center.set(CHUNK_X / 2, (y0 + y1) / 2, CHUNK_Z / 2); bs.radius = Math.sqrt(2 * 8 * 8 + ((y1 - y0) / 2) ** 2) + 1; }
+      }
+    }
   }
 
   // Chunks whose data changed since last save.

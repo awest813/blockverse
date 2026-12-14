@@ -16,6 +16,7 @@ import { shapeBoxes } from '../blocks/shapes.js';
 import { chunkKey } from '../world/chunk.js';
 import { FACE_PX, FACE_NX, FACE_PY, FACE_NY, FACE_PZ, FACE_NZ } from './atlas.js';
 
+export const SECTION = 16, SECTIONS = CHUNK_Y / SECTION;   // a chunk is culled in 16-high sections
 const OPACITY = new Uint8Array(BLOCKS.length);
 for (const b of BLOCKS) if (b) OPACITY[b.id] = b.opacity;
 // full opaque cubes: a face against one is never drawn (see faceVisible)
@@ -137,6 +138,7 @@ class GeoBuilder {
   reserve(n) {
     if (n <= this.cap) return;
     let cap = Math.max(this.cap * 2, n);
+    this.qsec = ((old) => { const a = new Uint8Array(cap / 4 + 1); if (old) a.set(old); return a; })(this.qsec);
     const grow = (old, per, T) => { const a = new T(cap * per); if (old) a.set(old); return a; };
     this.pos = grow(this.pos, 3, Float32Array);
     this.uvw = grow(this.uvw, 3, Float32Array);
@@ -153,6 +155,7 @@ class GeoBuilder {
     const vi = this.vcount;
     if (vi + 4 > this.cap) this.reserve(vi + 4);
     const { pos, uvw, light, tint, index } = this;
+    this.qsec[vi >> 2] = py < 0 ? 0 : py >= CHUNK_Y ? SECTIONS - 1 : py >> 4;   // (the block's own section, whatever its corners)
     for (let i = 0; i < 4; i++) {
       const c = corners[i], v = vi + i;
       pos[v * 3] = px + c[0]; pos[v * 3 + 1] = py + c[1]; pos[v * 3 + 2] = pz + c[2];
@@ -176,8 +179,21 @@ class GeoBuilder {
     g.setAttribute('aUvw', new THREE.BufferAttribute(this.uvw.slice(0, n * 3), 3));
     g.setAttribute('aLight', new THREE.BufferAttribute(this.light.slice(0, n * 2), 2));
     g.setAttribute('aTint', new THREE.BufferAttribute(this.tint.slice(0, n * 3), 3, true));
-    const idx = this.index.subarray(0, this.icount);
-    g.setIndex(new THREE.BufferAttribute(n < 65536 ? Uint16Array.from(idx) : idx.slice(), 1));
+    // the triangles in order of section, bottom up, so that a run of
+    // sections is one draw range (cave culling: World.updateCulling);
+    // secStart[s] is where section s starts in the index, secStart[8] the end
+    const quads = n >> 2, counts = new Uint32Array(SECTIONS + 1);
+    for (let q = 0; q < quads; q++) counts[this.qsec[q] + 1]++;
+    for (let i = 1; i <= SECTIONS; i++) counts[i] += counts[i - 1];
+    const secStart = Uint32Array.from(counts, (c) => c * 6);
+    const idx = n < 65536 ? new Uint16Array(this.icount) : new Uint32Array(this.icount);
+    const src = this.index;
+    for (let q = 0; q < quads; q++) {
+      const o = counts[this.qsec[q]]++ * 6, i = q * 6;
+      for (let k = 0; k < 6; k++) idx[o + k] = src[i + k];
+    }
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.userData.secStart = secStart;
     return g;
   }
 }
@@ -495,7 +511,60 @@ function buildChunkGeometryInner(world, chunk, atlas, lod) {
   }
 
   emitMerged(opaque);
-  return { opaqueGeo: opaque.build(), waterGeo: water.build() };
+  return { opaqueGeo: opaque.build(), waterGeo: water.build(), vis: sectionLinks(chunk) };
+}
+
+// Which of a section's six sides can be seen from which others, through
+// the cells in it that don't hide what's behind them (anything but a full
+// opaque cube): links[s * 6 + f] is a bit for each side reachable from side
+// f (sides: +x -x +y -y +z -z). Cave culling walks these (World.updateCulling).
+const secSeen = new Uint8Array(SECTION * SECTION * SECTION);
+const secStack = new Int16Array(SECTION * SECTION * SECTION);
+function sectionLinks(chunk) {
+  const links = new Uint8Array(SECTIONS * 6);
+  const blocks = chunk.blocks, S = SECTION;
+  for (let sec = 0; sec < SECTIONS; sec++) {
+    const y0 = sec * S;
+    // all open or all shut: no need to walk it
+    let open = 0;
+    for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) {
+      const col = (x * CHUNK_Z + z) * CHUNK_Y + y0;
+      for (let y = 0; y < S; y++) if (!SOLID_CUBE[blocks[col + y]]) open++;
+    }
+    if (open === 0) continue;
+    if (open === S * S * S) { links.fill(63, sec * 6, sec * 6 + 6); continue; }
+    secSeen.fill(0);
+    for (let start = 0; start < S * S * S; start++) {
+      if (secSeen[start]) continue;
+      const sx = start >> 8, sz = (start >> 4) & 15, sy = start & 15;
+      if (SOLID_CUBE[blocks[(sx * CHUNK_Z + sz) * CHUNK_Y + y0 + sy]]) { secSeen[start] = 1; continue; }
+      // one pocket of open cells: which sides does it touch?
+      let sides = 0, top = 0;
+      secStack[top++] = start; secSeen[start] = 1;
+      while (top) {
+        const c = secStack[--top], x = c >> 8, z = (c >> 4) & 15, y = c & 15;
+        if (x === S - 1) sides |= 1; if (x === 0) sides |= 2;
+        if (y === S - 1) sides |= 4; if (y === 0) sides |= 8;
+        if (z === S - 1) sides |= 16; if (z === 0) sides |= 32;
+        // (x, z, y) neighbours inside the section
+        if (x < S - 1) top = secPush(c + 256, blocks, x + 1, z, y0 + y, top);
+        if (x > 0) top = secPush(c - 256, blocks, x - 1, z, y0 + y, top);
+        if (z < S - 1) top = secPush(c + 16, blocks, x, z + 1, y0 + y, top);
+        if (z > 0) top = secPush(c - 16, blocks, x, z - 1, y0 + y, top);
+        if (y < S - 1) top = secPush(c + 1, blocks, x, z, y0 + y + 1, top);
+        if (y > 0) top = secPush(c - 1, blocks, x, z, y0 + y - 1, top);
+      }
+      for (let f = 0; f < 6; f++) if (sides & (1 << f)) links[sec * 6 + f] |= sides;
+    }
+  }
+  return links;
+}
+function secPush(c, blocks, x, z, y, top) {
+  if (secSeen[c]) return top;
+  secSeen[c] = 1;
+  if (SOLID_CUBE[blocks[(x * CHUNK_Z + z) * CHUNK_Y + y]]) return top;
+  secStack[top] = c;
+  return top + 1;
 }
 
 // Greedy-merge the faces set aside in buildChunkGeometry and emit them
@@ -518,9 +587,9 @@ function emitMerged(out) {
           if (mLayer[c0] < 0) continue;
           // as wide as it goes along a, then as tall as whole rows allow along b
           let w = 1;
-          while (i + w < A && sameLook(c0, c0 + w * sa)) w++;
+          while (i + w < A && (a !== 1 || (i + w) % SECTION) && sameLook(c0, c0 + w * sa)) w++;
           let h = 1;
-          grow: for (; j + h < Bd; h++) {
+          grow: for (; j + h < Bd && (b !== 1 || (j + h) % SECTION); h++) {
             const row = c0 + h * sb;
             for (let k = 0; k < w; k++) if (!sameLook(c0, row + k * sa)) break grow;
           }
