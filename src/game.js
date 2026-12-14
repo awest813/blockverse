@@ -1868,6 +1868,7 @@ export class Game {
     const day = this.dayFactor();
     this.world.materials.uniforms.uDay.value = day;
     this.world.materials.uniforms.uTime.value = (performance.now() / 1000) % 1000;
+    this.world.materials.uniforms.uWind.value = this.plantSway ? 1 + 0.8 * (this.rainAmt ?? 0) : 0;   // (a storm bends them further)
 
     // fog follows render distance
     const R = this.world.renderDistance * 16;
@@ -2250,6 +2251,7 @@ export class Game {
     this.sfx?.setVolume(s.volume);
     this.world.materials.uniforms.uBrightness.value = s.brightness ?? 0.3;
     this.viewModel.bobbing = s.viewBobbing !== false;
+    this.plantSway = s.plantSway !== false;
     this.maxFps = s.maxFps ?? 0;
     if ((s.renderScale ?? 'auto') !== this.renderScale) {
       this.renderScale = s.renderScale ?? 'auto';

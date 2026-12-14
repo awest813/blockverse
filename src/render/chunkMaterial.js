@@ -12,6 +12,7 @@ uniform mat4 modelMatrix;
 uniform mat4 modelViewMatrix;
 uniform mat4 projectionMatrix;
 uniform float uTime;
+uniform float uWind;   // 0 still (settings), 1 a breeze, more in a storm
 out vec3 vUvw;
 out vec2 vLight;
 out vec3 vTint;
@@ -29,8 +30,8 @@ void main() {
     vec3 w = (modelMatrix * vec4(p, 1.0)).xyz;
     float t = uTime * 0.0062832;   // (2 pi / 1000)
     float ph = w.x * 0.45 + w.z * 0.3;
-    p.x += sin(t * 270.0 + ph) * 0.07 + sin(t * 490.0 + w.z * 1.3) * 0.025;
-    p.z += sin(t * 210.0 + ph * 0.8 + 1.7) * 0.05;
+    p.x += (sin(t * 270.0 + ph) * 0.07 + sin(t * 490.0 + w.z * 1.3) * 0.025) * uWind;
+    p.z += sin(t * 210.0 + ph * 0.8 + 1.7) * 0.05 * uWind;
   }
   vWorld = (modelMatrix * vec4(p, 1.0)).xyz;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -84,9 +85,12 @@ void main() {
   float fogF = smoothstep(uFogNear, uFogFar, vFogDepth);
   ${water
     // the sun on open water: a glint off rippling surface, from above only
+    // (the face's slope from screen derivatives, taken outside any branch:
+    // inside one they're undefined)
     ? `float a = tex.a * 0.82;
-  if (abs(vUvw.z - uWaterLayer) < 0.5 && cameraPosition.y > vWorld.y && uGlint != vec3(0.0)
-    && abs(normalize(cross(dFdx(vWorld), dFdy(vWorld))).y) > 0.9) {   // (the surface, not the sides)
+  vec3 fn = cross(dFdx(vWorld), dFdy(vWorld));
+  float up = abs(fn.y) / max(length(fn), 1e-6);
+  if (abs(vUvw.z - uWaterLayer) < 0.5 && cameraPosition.y > vWorld.y && uGlint != vec3(0.0) && up > 0.9) {   // (the surface, not the sides)
     vec3 ww = vWorld + vec3(uTime * 0.3, 0.0, uTime * 0.17);
     vec3 n = normalize(vec3(sin(ww.x * 2.1 + ww.z * 0.7) * 0.09 + sin(ww.z * 4.3 - uTime * 1.3) * 0.05, 1.0,
       cos(ww.z * 1.9 - ww.x * 0.6) * 0.09 + cos(ww.x * 3.7 + uTime * 1.1) * 0.05));
@@ -114,6 +118,7 @@ export function createChunkMaterials(atlas) {
     uFogNear: { value: 80 },
     uFogFar: { value: 140 },
     uTime: { value: 0 },   // seconds, wraps (water drift)
+    uWind: { value: 1 },   // plants' sway (game: the setting, and the weather)
     uWaterLayer: { value: atlas.layerOfName.get('water') ?? -1 },
     uSunDir: { value: new THREE.Vector3(0, 1, 0) },   // (set by the sky)
     uGlint: { value: new THREE.Vector3() },

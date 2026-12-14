@@ -302,6 +302,7 @@ export const DEFAULT_SETTINGS = {
   musicVolume: 0.5,   // the generative music (0 = off)
   brightness: 0.3,
   viewBobbing: true,
+  plantSway: true,   // grass and flowers move in the wind (chunkMaterial)
   crosshair: 'plus',   // 'plus' | 'big' | 'dot' | 'off'
   invertY: false,
   showFps: false,
@@ -316,9 +317,10 @@ export const DEFAULT_SETTINGS = {
 
 // first run on a low-end machine (many Chromebooks): see a little less far;
 // and if the system asks for less motion, the view doesn't bob as you walk
+// and the plants hold still
 function firstRunDefaults() {
   const s = isLowEndDevice() ? { ...DEFAULT_SETTINGS, renderDistance: 6 } : { ...DEFAULT_SETTINGS };
-  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) s.viewBobbing = false; } catch { /* no matchMedia */ }
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) { s.viewBobbing = false; s.plantSway = false; } } catch { /* no matchMedia */ }
   return s;
 }
 
